@@ -58,6 +58,19 @@ input{background:var(--bg);border:1px solid var(--line);color:var(--text);border
 .tile .label{position:absolute;left:10px;bottom:10px;background:#000a;padding:4px 10px;border-radius:8px;font-size:13px}
 .tile.novideo video{visibility:hidden}
 .tile:not(.novideo) .avatar{display:none}
+#chatWrap{flex:1;display:flex;min-height:0}
+#chatMain{flex:1;display:flex;flex-direction:column;min-width:0}
+#membersPanel{width:280px;border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column}
+#membersPanel h3{padding:14px;font-size:14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+#membersPanel h3 button{padding:4px 8px;font-size:12px}
+#memberList{flex:1;overflow-y:auto;padding:8px 0}
+.member{display:flex;gap:10px;align-items:center;padding:8px 14px}
+.member .mi{flex:1;min-width:0}.member .mn{font-weight:600;font-size:14px}.member .ms{color:var(--muted);font-size:12px}
+.member .acts{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}.member .acts button{padding:3px 7px;font-size:11px}
+.member .tag{font-size:10px;background:var(--line);border-radius:6px;padding:2px 6px;margin-left:6px;font-weight:600}
+#addMember{padding:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+#addMember .row{display:flex;gap:6px}
+@media(max-width:760px){#membersPanel{position:fixed;inset:0;width:auto;z-index:15}}
 #callBody{flex:1;display:flex;min-height:0}
 #callBody #tiles{flex:1}
 #callChat{width:320px;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;margin:10px 18px 0 0;border-radius:14px;overflow:hidden}
@@ -82,7 +95,8 @@ input{background:var(--bg);border:1px solid var(--line);color:var(--text);border
 <section id="login">
   <div class="card">
     <h1>📞 <span>Huddle</span> Social</h1>
-    <p>Chat, call and group call your friends.</p>
+    <p id="loginSub">Chat, call and group call your friends.</p>
+    <script>if (new URLSearchParams(location.search).get('join')) document.currentScript.previousElementSibling.textContent = "You've been invited to a Huddle chat. Sign in to join.";</script>
     <button class="primary" id="googleBtn">Continue with Google</button>
     <div class="or">or use email</div>
     <input id="nameIn" placeholder="Display name (for new accounts)">
@@ -108,11 +122,25 @@ input{background:var(--bg);border:1px solid var(--line);color:var(--text);border
         <button id="back" style="display:none">←</button>
         <div class="avatar" id="chatAv"></div>
         <div class="info"><div class="n" id="chatName"></div><div class="s" id="chatSub"></div></div>
+        <button id="shareBtn">🔗 Share link</button>
+        <button id="membersBtn">👥 <span id="memberCount"></span></button>
         <button id="voiceBtn">📞 Voice</button>
         <button class="primary" id="videoBtn">🎥 Video</button>
       </div>
-      <div id="messages"></div>
-      <form id="composer"><input id="msgIn" placeholder="Message…" autocomplete="off"><button class="primary">Send</button></form>
+      <div id="chatWrap">
+        <div id="chatMain">
+          <div id="messages"></div>
+          <form id="composer"><input id="msgIn" placeholder="Message…" autocomplete="off"><button class="primary">Send</button></form>
+        </div>
+        <aside id="membersPanel" class="hidden">
+          <h3><span id="membersTitle">Members</span><button id="closeMembers">Close</button></h3>
+          <div id="memberList"></div>
+          <div id="addMember">
+            <div class="row"><input id="addMemberIn" placeholder="Add by email or friend code"><button class="primary" id="addMemberBtn">Add</button></div>
+            <div class="err" id="addMemberErr"></div>
+          </div>
+        </aside>
+      </div>
     </div>
   </main>
 </section>
@@ -128,6 +156,7 @@ input{background:var(--bg);border:1px solid var(--line);color:var(--text);border
     </aside>
   </div>
   <div id="callCtl">
+    <button id="callShareBtn">🔗 Invite</button>
     <button id="chatToggle">💬 Chat <span class="badge hidden" id="chatBadge">0</span></button>
     <button id="micBtn">🎙️ Mute</button>
     <button id="camBtn">📷 Camera</button>
@@ -136,6 +165,7 @@ input{background:var(--bg);border:1px solid var(--line);color:var(--text);border
   </div>
 </section>
 
+<div id="toast" class="hidden" style="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:10px;z-index:40;font-size:14px"></div>
 <div id="ring" class="hidden">
   <div id="ringText"></div>
   <div class="row"><button class="primary" id="joinRingBtn">Join</button><button class="danger" id="dismissRingBtn">Dismiss</button></div>
@@ -165,7 +195,9 @@ const firebaseConfig = {
   messagingSenderId: "916376403531",
   appId: "1:916376403531:web:650f24a51bcf2fbf0ed7ce"
 };
-const fb = initializeApp(firebaseConfig);
+// the -test copy keeps its own sign-ins so testing never touches real accounts
+const fb = location.pathname.includes('-test') ? initializeApp(firebaseConfig, 'huddle-test') : initializeApp(firebaseConfig);
+if (new URLSearchParams(location.search).get('join')) document.addEventListener('DOMContentLoaded', () => {});
 const auth = getAuth(fb), db = getFirestore(fb);
 const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 
@@ -206,7 +238,7 @@ onAuthStateChanged(auth, async u => {
   onSnapshot(doc(db, 'users', u.uid), s => { if (!s.exists()) return; users[u.uid] = s.data(); $('meName').textContent = s.data().name + (u.isAnonymous ? ' (guest)' : ''); setAvatar($('meAv'), s.data()); });
   setInterval(() => setDoc(doc(db, 'users', u.uid), { online: true, lastSeen: serverTimestamp() }, { merge: true }), 60000);
   addEventListener('beforeunload', () => { setDoc(doc(db, 'users', u.uid), { online: false }, { merge: true }); leaveCall(); });
-  listenChats(); listenCalls();
+  listenChats(); listenCalls(); handleInvite();
   window.huddle = { get me() { return me; }, get call() { return call; }, get chats() { return chats; } };
 });
 
@@ -226,7 +258,7 @@ function watchUser(uid) {
 /* ---------- chats ---------- */
 function listenChats() {
   onSnapshot(query(collection(db, 'chats'), where('members', 'array-contains', me.uid)), snap => {
-    snap.docChanges().forEach(ch => { if (ch.type === 'removed') delete chats[ch.doc.id]; else chats[ch.doc.id] = { id: ch.doc.id, ...ch.doc.data() }; });
+    snap.docChanges().forEach(ch => { if (ch.type === 'removed') { delete chats[ch.doc.id]; if (activeChat === ch.doc.id) { activeChat = null; $('chatView').classList.add('hidden'); $('noChat').classList.remove('hidden'); toast('You were removed from that chat'); } if (call?.chatId === ch.doc.id) leaveCall(); } else chats[ch.doc.id] = { id: ch.doc.id, ...ch.doc.data() }; });
     Object.values(chats).forEach(c => c.members.forEach(watchUser));
     renderChatList(); if (activeChat) renderHead();
   });
@@ -254,6 +286,99 @@ function renderHead() {
   const live = activeCalls[c.id];
   $('voiceBtn').textContent = live ? '📞 Join call' : '📞 Voice';
   $('videoBtn').classList.toggle('hidden', !!live);
+  renderMembers();
+}
+
+function renderMembers() {
+  const c = chats[activeChat]; if (!c) return;
+  $('memberCount').textContent = c.members.length;
+  $('membersTitle').textContent = `${c.isGroup ? 'Group members' : 'People'} (${c.members.length})`;
+  $('addMember').classList.toggle('hidden', !c.isGroup);
+  const live = activeCalls[c.id]?.participants || [];
+  const sorted = [...c.members].sort((a, b) => (b === me.uid) - (a === me.uid) || (isOnline(users[b]) - isOnline(users[a])) || (users[a]?.name || '').localeCompare(users[b]?.name || ''));
+  $('memberList').innerHTML = '';
+  sorted.forEach(uid => {
+    const u = users[uid];
+    const el = document.createElement('div'); el.className = 'member';
+    const av = document.createElement('div'); av.className = 'avatar'; setAvatar(av, u);
+    const tags = (uid === me.uid ? '<span class="tag">You</span>' : '') + (c.createdBy === uid ? '<span class="tag">Admin</span>' : '') + (live.includes(uid) ? '<span class="tag" style="background:#14532d">In call</span>' : '');
+    const amAdmin = c.isGroup && c.createdBy === me.uid && uid !== me.uid;
+    const inCall = live.includes(uid), callId = activeCalls[c.id]?.id;
+    const acts = !amAdmin ? '' : `<div class="acts">${inCall ? `<button data-a="mute">🔇 Mute</button><button data-a="camoff">📷 Cam off</button><button data-a="kick">⛔ Remove from call</button>` : ''}<button class="danger" data-a="remove">Remove from group</button></div>`;
+    el.innerHTML = `<div class="mi"><div class="mn">${esc(u?.name || '…')}${tags}</div><div class="ms">${isOnline(u) ? '● Online' : 'Offline'} · ${esc(u?.code || '')}</div>${acts}</div>`;
+    el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => adminAction(b.dataset.a, c.id, uid, callId));
+    el.prepend(av); $('memberList').appendChild(el);
+  });
+}
+$('membersBtn').onclick = () => { $('membersPanel').classList.toggle('hidden'); renderMembers(); };
+$('closeMembers').onclick = () => $('membersPanel').classList.add('hidden');
+$('addMemberBtn').onclick = async () => {
+  const v = $('addMemberIn').value.trim().toLowerCase(); $('addMemberErr').textContent = '';
+  if (!v || !activeChat) return;
+  const r = await getDocs(query(collection(db, 'users'), where(v.includes('@') ? 'emailLower' : 'code', '==', v)));
+  if (r.empty) return $('addMemberErr').textContent = 'No Huddle account found for that.';
+  const uid = r.docs[0].id, c = chats[activeChat];
+  if (c.members.includes(uid)) return $('addMemberErr').textContent = 'Already in the group.';
+  await updateDoc(doc(db, 'chats', activeChat), { members: arrayUnion(uid) });
+  watchUser(uid); $('addMemberIn').value = '';
+  sendMessage(activeChat, `${users[me.uid].name} added ${r.docs[0].data().name}`, true);
+};
+
+function toast(t) { $('toast').textContent = t; $('toast').classList.remove('hidden'); clearTimeout(toast.h); toast.h = setTimeout(() => $('toast').classList.add('hidden'), 2500); }
+async function shareLink(chatId) {
+  const c = chats[chatId]; if (!c) return;
+  let key = c.inviteCode;
+  if (!key) {
+    key = Math.random().toString(36).slice(2, 10);
+    const upd = { inviteCode: key };
+    if (!c.isGroup) { upd.isGroup = true; upd.name = c.members.map(m => users[m]?.name || 'Friend').join(' & '); upd.createdBy = me.uid; }
+    await updateDoc(doc(db, 'chats', chatId), upd);
+  }
+  const link = `${location.origin}${location.pathname}?join=${chatId}&k=${key}`;
+  try { await navigator.clipboard.writeText(link); toast('Invite link copied! Anyone with it can join this chat and its calls.'); }
+  catch (e) { prompt('Copy this invite link:', link); }
+  return link;
+}
+$('shareBtn').onclick = () => shareLink(activeChat);
+$('callShareBtn').onclick = () => call && shareLink(call.chatId);
+
+async function handleInvite() {
+  const p = new URLSearchParams(location.search), id = p.get('join'), k = p.get('k');
+  if (!id || !k) return;
+  history.replaceState(null, '', location.pathname);
+  try { await updateDoc(doc(db, 'chats', id), { members: arrayUnion(me.uid), joinKey: k }); }
+  catch (e) { return alert('That invite link is invalid or expired.'); }
+  for (let i = 0; i < 40 && !chats[id]; i++) await new Promise(r => setTimeout(r, 250));
+  if (!chats[id]) return;
+  openChat(id);
+  const callId = chats[id].activeCall;
+  if (callId) {
+    const cs = await getDoc(doc(db, 'calls', callId)).catch(() => null);
+    if (cs?.data()?.active) {
+      $('ringText').innerHTML = `📹 There's a call going on in <b>${esc(chatTitle(chats[id]))}</b>`;
+      $('joinRingBtn').onclick = () => { $('ring').classList.add('hidden'); dismissed.add(callId); joinCall(id, cs.data().video, { id: callId, ...cs.data() }); };
+      $('dismissRingBtn').onclick = () => { $('ring').classList.add('hidden'); dismissed.add(callId); };
+      $('ring').classList.remove('hidden');
+    }
+  }
+}
+
+/* ---------- admin controls (group owner) ---------- */
+async function adminCmd(callId, to, what) {
+  await addDoc(collection(db, 'calls', callId, 'signals'), { from: me.uid, to, type: 'cmd', data: { what }, at: serverTimestamp() });
+}
+async function adminAction(what, chatId, uid, callId) {
+  const name = users[uid]?.name || 'them';
+  if (what === 'remove') {
+    if (!confirm(`Remove ${name} from this group?`)) return;
+    if (callId) await adminCmd(callId, uid, 'kick').catch(() => {});
+    await updateDoc(doc(db, 'chats', chatId), { members: arrayRemove(uid) });
+    sendMessage(chatId, `${users[me.uid].name} removed ${name}`, true);
+  } else if (callId) {
+    await adminCmd(callId, uid, what);
+    toast(what === 'mute' ? `Muted ${name}` : what === 'camoff' ? `Turned off ${name}'s camera` : `Removed ${name} from the call`);
+    if (what === 'kick') sendMessage(chatId, `${users[me.uid].name} removed ${name} from the call`, true);
+  }
 }
 
 function openChat(id) {
@@ -346,7 +471,7 @@ function listenCalls() {
 $('voiceBtn').onclick = () => joinCall(activeChat, activeCalls[activeChat]?.video ?? false);
 $('videoBtn').onclick = () => joinCall(activeChat, true);
 
-async function joinCall(chatId, video) {
+async function joinCall(chatId, video, known) {
   if (call) return;
   const c = chats[chatId]; if (!c) return;
   let stream;
@@ -355,14 +480,15 @@ async function joinCall(chatId, video) {
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); video = false; }
     catch (e2) { return alert('Could not access your microphone: ' + e2.message); }
   }
-  const existing = activeCalls[chatId];
+  const existing = activeCalls[chatId] || known;
   let callId, startedNew = false;
   if (existing) {
     callId = existing.id;
-    await updateDoc(doc(db, 'calls', callId), { participants: arrayUnion(me.uid) });
+    await updateDoc(doc(db, 'calls', callId), { participants: arrayUnion(me.uid), members: arrayUnion(me.uid) });
   } else {
     const r = await addDoc(collection(db, 'calls'), { chatId, members: c.members, startedBy: me.uid, video, active: true, participants: [me.uid], createdAt: serverTimestamp() });
     callId = r.id; startedNew = true;
+    updateDoc(doc(db, 'chats', chatId), { activeCall: callId }).catch(() => {});
   }
   call = { id: callId, chatId, video, stream, screen: null, peers: {}, unsubs: [], joinedAt: Date.now() };
   dismissed.add(callId);
@@ -386,6 +512,14 @@ async function joinCall(chatId, video) {
   for (const uid of snap.data().participants) if (uid !== me.uid) makeOffer(uid);
 }
 
+// Prefer VP8: hardware H.264 on some laptops sends pink/purple washed-out video
+function preferVP8(tx) {
+  try {
+    const caps = RTCRtpReceiver.getCapabilities?.('video')?.codecs; if (!caps || !tx.setCodecPreferences) return;
+    const rank = c => /vp8/i.test(c.mimeType) ? 0 : /vp9/i.test(c.mimeType) ? 1 : /h264/i.test(c.mimeType) ? 3 : 2;
+    tx.setCodecPreferences([...caps].sort((a, b) => rank(a) - rank(b)));
+  } catch (e) {}
+}
 function newPeer(uid, offerer) {
   const pc = new RTCPeerConnection(ICE);
   const remote = new MediaStream();
@@ -395,6 +529,7 @@ function newPeer(uid, offerer) {
     // one audio + one video slot; the video slot exists even in voice calls so screen share works
     peer.audioTx = pc.addTransceiver(call.stream.getAudioTracks()[0] || 'audio', { direction: 'sendrecv', streams: [call.stream] });
     peer.videoTx = pc.addTransceiver(call.screen || call.stream.getVideoTracks()[0] || 'video', { direction: 'sendrecv', streams: [call.stream] });
+    preferVP8(peer.videoTx);
   }
   pc.ontrack = e => {
     remote.getTracks().filter(t => t.kind === e.track.kind).forEach(t => remote.removeTrack(t));
@@ -416,6 +551,14 @@ async function makeOffer(uid) {
 }
 async function onSignal({ from, type, data }) {
   if (!call) return;
+  if (type === 'cmd') {
+    if (from !== chats[call.chatId]?.createdBy) return;   // only the group owner can do this
+    const by = users[from]?.name || 'The admin';
+    if (data.what === 'mute') { call.stream.getAudioTracks().forEach(t => t.enabled = false); updateCtl(); toast(`${by} muted you`); }
+    if (data.what === 'camoff') { call.stream.getVideoTracks().forEach(t => t.enabled = false); if (call.screen) await stopScreen(); updateCtl(); renderTiles(); toast(`${by} turned your camera off`); }
+    if (data.what === 'kick') { await leaveCall(); alert(`${by} removed you from the call.`); }
+    return;
+  }
   if (type === 'offer') {
     if (call.peers[from]) dropPeer(from);
     const p = newPeer(from, false);
@@ -423,7 +566,7 @@ async function onSignal({ from, type, data }) {
     for (const tx of p.pc.getTransceivers()) {
       tx.direction = 'sendrecv';
       if (tx.receiver.track.kind === 'audio') { p.audioTx = tx; await tx.sender.replaceTrack(call.stream.getAudioTracks()[0] || null); }
-      else { p.videoTx = tx; await tx.sender.replaceTrack(call.screen || call.stream.getVideoTracks()[0] || null); }
+      else { p.videoTx = tx; preferVP8(tx); await tx.sender.replaceTrack(call.screen || call.stream.getVideoTracks()[0] || null); }
       tx.sender.setStreams?.(call.stream);
     }
     await p.pc.setLocalDescription(await p.pc.createAnswer());
@@ -466,6 +609,13 @@ function renderTiles() {
     const st = p.pc.connectionState;
     const el = tile(uid, (users[uid]?.name || '…') + (st !== 'connected' ? ' · connecting…' : ''), users[uid]);
     const rv = el.querySelector('video'); if (rv.srcObject !== p.remote) rv.srcObject = p.remote;
+    if (chats[call.chatId]?.createdBy === me.uid && !el.querySelector('.tadmin')) {
+      const box = document.createElement('div'); box.className = 'tadmin';
+      box.style.cssText = 'position:absolute;top:8px;right:8px;display:flex;gap:4px;z-index:2';
+      box.innerHTML = '<button data-a="mute" title="Mute">🔇</button><button data-a="camoff" title="Camera off">📷</button><button data-a="kick" title="Remove from call">⛔</button>';
+      box.querySelectorAll('button').forEach(b => { b.style.padding = '4px 7px'; b.onclick = () => adminAction(b.dataset.a, call.chatId, uid, call.id); });
+      el.appendChild(box);
+    }
     const vt = p.remote.getVideoTracks()[0];
     el.classList.toggle('novideo', !vt || vt.muted || vt.readyState !== 'live');
     $('tiles').appendChild(el);
@@ -538,7 +688,7 @@ async function leaveCall() {
     const s = await getDoc(doc(db, 'calls', c.id));
     const left = (s.data()?.participants || []).filter(u => u !== me.uid);
     await updateDoc(doc(db, 'calls', c.id), left.length ? { participants: arrayRemove(me.uid) } : { participants: [], active: false });
-    if (!left.length) sendMessage(c.chatId, `Call ended`, true);
+    if (!left.length) { updateDoc(doc(db, 'chats', c.chatId), { activeCall: null }).catch(() => {}); sendMessage(c.chatId, `Call ended`, true); }
   } catch (e) {}
 }
 </script>
