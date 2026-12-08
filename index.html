@@ -135,7 +135,7 @@ input{background:var(--bg);border:1px solid var(--line);color:var(--text);border
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInAnonymously, updateProfile, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInAnonymously, updateProfile, signOut, setPersistence, browserSessionPersistence } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, setDoc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, collection, query, where, onSnapshot, orderBy, limit, serverTimestamp, arrayUnion, arrayRemove } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const firebaseConfig = {
@@ -167,7 +167,7 @@ $('signUpBtn').onclick = async () => {
 };
 $('guestBtn').onclick = async () => {
   const n = $('nameIn').value.trim(); if (!n) return showErr('Type a display name first');
-  try { const c = await signInAnonymously(auth); await updateProfile(c.user, { displayName: n }); await saveProfile(c.user); } catch (e) { showErr(e); }
+  try { await setPersistence(auth, browserSessionPersistence); const c = await signInAnonymously(auth); await updateProfile(c.user, { displayName: n }); await saveProfile(c.user); } catch (e) { showErr(e); }
 };
 $('outBtn').onclick = async () => { await setDoc(doc(db, 'users', me.uid), { online: false }, { merge: true }); signOut(auth); location.reload(); };
 
