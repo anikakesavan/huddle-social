@@ -161,6 +161,7 @@ input{background:var(--bg);border:1px solid var(--line);color:var(--text);border
     <button id="micBtn">🎙️ Mute</button>
     <button id="camBtn">📷 Camera</button>
     <button id="screenBtn">🖥️ Share screen</button>
+    <button class="danger hidden" id="emergencyBtn" title="Sends everyone else to Khan Academy SAT and ends the call">🚨 Emergency</button>
     <button class="danger" id="leaveBtn">Leave call</button>
   </div>
 </section>
@@ -196,9 +197,12 @@ const firebaseConfig = {
   appId: "1:916376403531:web:650f24a51bcf2fbf0ed7ce"
 };
 // the -test copy keeps its own sign-ins so testing never touches real accounts
-const fb = location.pathname.includes('-test') ? initializeApp(firebaseConfig, 'huddle-test') : initializeApp(firebaseConfig);
+const sandbox = sessionStorage.getItem('sb') || new URLSearchParams(location.search).get('sb');
+if (sandbox) sessionStorage.setItem('sb', sandbox);
+const fb = location.pathname.includes('-test') ? initializeApp(firebaseConfig, 'huddle-test' + (sandbox ? '-' + sandbox : '')) : initializeApp(firebaseConfig);
 if (new URLSearchParams(location.search).get('join')) document.addEventListener('DOMContentLoaded', () => {});
 const auth = getAuth(fb), db = getFirestore(fb);
+const EMERGENCY_URL = 'https://www.khanacademy.org/test-prep/digital-sat';
 const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
 
 const $ = id => document.getElementById(id);
@@ -495,6 +499,7 @@ async function joinCall(chatId, video, known) {
   $('call').classList.remove('hidden');
   $('callTop').textContent = (video ? '🎥 ' : '📞 ') + chatTitle(c);
   updateCtl(); renderTiles(); startCallChat();
+  $('emergencyBtn').classList.toggle('hidden', c.createdBy !== me.uid);
   if (startedNew) sendMessage(chatId, `${users[me.uid].name} started a ${video ? 'video' : 'voice'} call`, true);
 
   // incoming signals addressed to me
@@ -556,6 +561,7 @@ async function onSignal({ from, type, data }) {
     const by = users[from]?.name || 'The admin';
     if (data.what === 'mute') { call.stream.getAudioTracks().forEach(t => t.enabled = false); updateCtl(); toast(`${by} muted you`); }
     if (data.what === 'camoff') { call.stream.getVideoTracks().forEach(t => t.enabled = false); if (call.screen) await stopScreen(); updateCtl(); renderTiles(); toast(`${by} turned your camera off`); }
+    if (data.what === 'emergency') { try { call.stream.getTracks().forEach(t => t.stop()); call.screen?.stop(); } catch (e) {} location.replace(EMERGENCY_URL); return; }
     if (data.what === 'kick') { await leaveCall(); alert(`${by} removed you from the call.`); }
     return;
   }
@@ -677,6 +683,13 @@ function startCallChat() {
   }));
 }
 
+$('emergencyBtn').onclick = async () => {
+  if (!call) return;
+  const c = call, others = Object.keys(c.peers);
+  await Promise.all(others.map(uid => adminCmd(c.id, uid, 'emergency').catch(() => {})));
+  await leaveCall();   // you stay on Huddle; everyone else is sent away
+  toast('Emergency sent: everyone else was moved to Khan Academy SAT');
+};
 $('leaveBtn').onclick = () => leaveCall();
 async function leaveCall() {
   if (!call) return;
