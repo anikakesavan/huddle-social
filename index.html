@@ -346,7 +346,15 @@ const fb = location.pathname.includes('-test') ? initializeApp(firebaseConfig, '
 const auth = getAuth(fb), db = getFirestore(fb);
 
 const EMERGENCY_URL = 'https://www.khanacademy.org/test-prep/digital-sat';
-const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
+// STUN finds a direct path; the Metered TURN relay carries the call when networks block direct paths
+const TURN = { username: '27acd5f7f46ffbb5f8b2d09d', credential: 'jcoczqXdsHlB/IPG' };
+const ICE = { iceServers: [
+  { urls: ['stun:stun.l.google.com:19302', 'stun:stun.relay.metered.ca:80'] },
+  { urls: 'turn:global.relay.metered.ca:80', ...TURN },
+  { urls: 'turn:global.relay.metered.ca:80?transport=tcp', ...TURN },
+  { urls: 'turn:global.relay.metered.ca:443', ...TURN },
+  { urls: 'turns:global.relay.metered.ca:443?transport=tcp', ...TURN }
+] };
 const HEARTBEAT_MS = 15000;
 
 const $ = id => document.getElementById(id);
@@ -896,11 +904,21 @@ function newPeer(uid, offerer) {
     renderTiles();
   };
   pc.onicecandidate = e => { if (e.candidate) signal(uid, 'candidate', e.candidate.toJSON()); };
-  pc.onconnectionstatechange = renderTiles;
+  pc.onconnectionstatechange = () => {
+    renderTiles();
+    if (pc.connectionState === 'failed' && offerer && !peer.retried) { peer.retried = true; retryPeer(uid); }
+  };
+  // if still not connected after 15s, the person who made the offer tries again once
+  setTimeout(() => { if (call?.peers[uid] === peer && pc.connectionState !== 'connected' && offerer && !peer.retried) { peer.retried = true; retryPeer(uid); } }, 15000);
   renderTiles();
   return peer;
 }
 const signal = (to, type, data) => addDoc(collection(db, 'calls', call.id, 'signals'), { from: me.uid, to, type, data: JSON.parse(JSON.stringify(data)), at: serverTimestamp() });
+async function retryPeer(uid) {
+  if (!call) return;
+  dropPeer(uid); await makeOffer(uid);
+  call.peers[uid] && (call.peers[uid].retried = true);
+}
 async function makeOffer(uid) {
   const p = newPeer(uid, true);
   await p.pc.setLocalDescription(await p.pc.createOffer());
@@ -1015,7 +1033,7 @@ function renderTiles() {
     const camOn = p.state ? p.state.cam : (vt && !vt.muted);
     el.classList.toggle('novideo', !vt || vt.readyState !== 'live' || !camOn);
     const st = p.pc.connectionState;
-    el.querySelector('.label').innerHTML = (p.state && !p.state.mic ? icon('mic-off') : '') + esc(u?.name || '…') + (st !== 'connected' ? ' · connecting' : '');
+    el.querySelector('.label').innerHTML = (p.state && !p.state.mic ? icon('mic-off') : '') + esc(u?.name || '…') + (st === 'failed' ? ' · couldn\'t connect' : st !== 'connected' ? ' · connecting' : '');
     let box = el.querySelector('.admin');
     if (amAdmin && !box) {
       box = document.createElement('div'); box.className = 'admin';
