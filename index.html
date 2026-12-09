@@ -177,6 +177,12 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 #alarmRing .field{max-width:220px;text-align:center;font-size:22px;height:52px;color:#1d1d1f;background:#fff}
 #alarmRing .btn{height:44px;padding:0 22px;font-size:16px;background:rgba(255,255,255,.25);color:#fff}
 #alarmRing .btn.primary{background:#fff;color:#ff3b30}
+#buzzRing{position:fixed;inset:0;z-index:101;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px;animation:buzzFlash .35s infinite}
+@keyframes buzzFlash{0%,100%{background:#ff3b30}50%{background:#5e5ce6}}
+#buzzRing .big{font-size:56px;font-weight:800;letter-spacing:-1.5px;line-height:1.05}
+#buzzRing .shake{animation:shake .3s}
+#buzzRing .btn{height:52px;padding:0 30px;font-size:18px;background:#fff;color:#ff3b30}
+.cbtn.wake{color:#ffd60a}.cbtn.wake[disabled]{opacity:.4}
 #alarmRing .shake{animation:shake .3s}@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 .swatch{width:28px;height:28px;border-radius:50%;cursor:pointer;border:3px solid transparent}
 .swatch.on{border-color:var(--text)}
@@ -231,6 +237,7 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0M3 8.5a9 9 0 0 1 2.5-4.5M21 8.5A9 9 0 0 0 18.5 4"/></symbol>
   <symbol id="i-alarm" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.8M4.5 4.5 2 7M19.5 4.5 22 7"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.3"/></symbol>
   <symbol id="i-remove" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 9h6"/></symbol>
@@ -333,6 +340,7 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
     <button class="cbtn" id="screenBtn" data-tip="Share screen"><svg class="i"><use href="#i-screen"/></svg></button>
     <button class="cbtn" id="chatToggle" data-tip="Chat"><svg class="i"><use href="#i-chat"/></svg><span class="b hidden" id="chatBadge">0</span></button>
     <button class="cbtn" id="alarmBtn" data-tip="Nap alarm"><svg class="i"><use href="#i-alarm"/></svg></button>
+    <button class="cbtn wake" id="wakeBtn" data-tip="Wake them up (super loud)"><svg class="i"><use href="#i-bell"/></svg></button>
     <button class="cbtn" id="callShareBtn" data-tip="Copy invite link"><svg class="i"><use href="#i-link"/></svg></button>
     <button class="cbtn sos hidden" id="emergencyBtn" data-tip="Emergency: send everyone else to Khan Academy"><svg class="i"><use href="#i-alert"/></svg></button>
     <button class="cbtn end" id="leaveBtn" data-tip="Leave"><svg class="i"><use href="#i-end"/></svg></button>
@@ -367,6 +375,14 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
 </div>
 
 <div id="alarmPill" class="hidden"><svg class="i"><use href="#i-alarm"/></svg><span id="alarmPillTxt"></span><button class="btn small" id="alarmOff">Cancel</button></div>
+
+<div id="buzzRing" class="hidden">
+  <div class="big" id="buzzWho"></div>
+  <div style="font-size:20px;font-weight:600;opacity:.9">is waking you up!</div>
+  <div style="font-size:22px;font-weight:700" id="buzzQ"></div>
+  <input class="field" id="buzzA" inputmode="numeric" autocomplete="off" placeholder="Answer to stop it" style="max-width:240px;text-align:center;font-size:22px;height:52px;color:#1d1d1f;background:#fff">
+  <button class="btn" id="buzzOk">I'm up</button>
+</div>
 
 <div id="alarmRing" class="hidden">
   <div style="font-size:20px;font-weight:700">Wake up!</div>
@@ -1104,6 +1120,8 @@ async function makeOffer(uid) {
 async function onSignal({ from, type, data }) {
   if (!call) return;
   if (type === 'cmd') return onCommand(from, data.what);
+  if (type === 'buzz') return onBuzz(from);
+  if (type === 'buzzack') return toast(`${users[from]?.name || 'They'} is up`, 'They turned off the wake-up alarm.', { user: users[from] });
   if (type === 'state') { const p = call.peers[from]; if (p) { p.state = data; renderTiles(); } return; }
   if (type === 'offer') {
     if (call.peers[from]) dropPeer(from);
@@ -1274,6 +1292,48 @@ function startCallChat() {
     first = false;
   }));
 }
+
+/* ---------- wake them up: a loud siren on the other person's device ---------- */
+let siren = null, sirenTimer = null, buzzFrom = null, buzzQ = null, buzzVibe = null;
+const BUZZ_MAX_S = 300;   // keeps going until they solve the problem, up to 5 minutes
+function playSiren(seconds = 15) {
+  unlockAudio(); stopSiren();
+  const t = actx.currentTime, out = actx.createGain(), shaper = actx.createWaveShaper(), curve = new Float32Array(256);
+  for (let i = 0; i < 256; i++) curve[i] = Math.max(-1, Math.min(1, (i / 128 - 1) * 4));   // hard clipping: as loud as the speaker allows
+  shaper.curve = curve; out.gain.value = 1; shaper.connect(out); out.connect(actx.destination);
+  const oscs = [['sawtooth', 1], ['square', 1.5]].map(([type, mul]) => {
+    const o = actx.createOscillator(); o.type = type;
+    for (let k = 0; k < seconds * 2; k++) {   // whoop-whoop: sweep up twice a second
+      o.frequency.setValueAtTime(700 * mul, t + k * .5); o.frequency.linearRampToValueAtTime(1500 * mul, t + k * .5 + .45);
+    }
+    o.connect(shaper); o.start(t); o.stop(t + seconds); return o;
+  });
+  siren = { out, oscs };
+}
+function stopSiren() { if (!siren) return; siren.oscs.forEach(o => { try { o.stop(); } catch (e) {} }); siren.out.disconnect(); siren = null; }
+function onBuzz(from) {
+  buzzFrom = from; $('buzzWho').textContent = users[from]?.name || 'Someone';
+  if (siren) return;   // already going, a second press doesn't restart it
+  buzzQ = makeWakeChallenge(); $('buzzQ').textContent = buzzQ.q; $('buzzA').value = '';
+  $('buzzRing').classList.remove('hidden'); playSiren(BUZZ_MAX_S);
+  const vibe = () => navigator.vibrate?.([900, 150, 900, 150]); vibe(); buzzVibe = setInterval(vibe, 2100);
+  clearTimeout(sirenTimer); sirenTimer = setTimeout(endBuzz, BUZZ_MAX_S * 1000);
+  setTimeout(() => $('buzzA').focus(), 50);
+}
+function endBuzz() { clearTimeout(sirenTimer); clearInterval(buzzVibe); stopSiren(); navigator.vibrate?.(0); $('buzzRing').classList.add('hidden'); }
+$('buzzOk').onclick = () => {
+  if (+$('buzzA').value.trim() !== buzzQ?.a) { $('buzzA').value = ''; $('buzzA').classList.remove('shake'); void $('buzzA').offsetWidth; $('buzzA').classList.add('shake'); $('buzzA').focus(); return; }
+  endBuzz(); if (call && buzzFrom) signal(buzzFrom, 'buzzack', {}).catch(() => {});
+};
+$('buzzA').onkeydown = e => { if (e.key === 'Enter') $('buzzOk').click(); };
+$('wakeBtn').onclick = async () => {
+  if (!call) return;
+  const targets = Object.keys(call.peers);
+  if (!targets.length) return toast('No one to wake up', 'Nobody else is in the call yet.');
+  $('wakeBtn').disabled = true; setTimeout(() => $('wakeBtn').disabled = false, 10000);   // 10s cooldown so it can't be spammed
+  await Promise.all(targets.map(uid => signal(uid, 'buzz', {}).catch(() => {})));
+  toast('Wake-up alarm sent', targets.length === 1 ? `Playing on ${users[targets[0]]?.name ? users[targets[0]].name + "'s" : 'their'} device.` : `Playing on ${targets.length} devices.`);
+};
 
 /* ---------- nap alarm ---------- */
 // Rings on this device only. Saved in localStorage so a refresh doesn't lose it.
