@@ -2,191 +2,334 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Huddle Social</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Huddle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+// pick the theme before the page draws, so there's no white flash in dark mode
+(function(){ var t = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); document.documentElement.dataset.theme = t; })();
+</script>
 <style>
-:root{--bg:#0f1115;--panel:#161920;--panel2:#1d212a;--line:#262a33;--text:#e8eaf0;--muted:#8a90a0;--accent:#4f7cff;--red:#ef4444;--green:#22c55e}
+:root{
+  --bg:#f5f5f7; --surface:#fff; --surface2:#f2f2f7; --line:#e5e5ea; --text:#1d1d1f; --muted:#6e6e73; --faint:#aeaeb2;
+  --accent:#0a84ff; --accent-soft:#e8f1ff; --green:#34c759; --red:#ff3b30; --bubble:#e9e9eb;
+  --r:14px; --shadow:0 1px 2px rgba(0,0,0,.04),0 4px 16px rgba(0,0,0,.06);
+  --hover:#e8e8ed; --glass:rgba(255,255,255,.85); --glass2:rgba(255,255,255,.92); --danger-bg:#fff0ef; --danger-hover:#ffe2e0; --live-bg:#e6f7eb; --live-fg:#1f8a3c; --overlay:rgba(0,0,0,.3);
+  color-scheme:light;
+}
+:root[data-theme=dark]{
+  --bg:#000; --surface:#1c1c1e; --surface2:#2c2c2e; --line:#38383a; --text:#f5f5f7; --muted:#98989d; --faint:#636366;
+  --accent:#0a84ff; --accent-soft:#0a84ff26; --bubble:#3a3a3c; --hover:#3a3a3c;
+  --glass:rgba(28,28,30,.85); --glass2:rgba(44,44,46,.92); --danger-bg:#ff453a26; --danger-hover:#ff453a40; --live-bg:#30d15826; --live-fg:#30d158; --overlay:rgba(0,0,0,.55);
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.4); --red:#ff453a; --green:#30d158;
+  color-scheme:dark;
+}
+body,#side,#chat,#panel,.card,.composer .pill{transition:background .2s,border-color .2s,color .2s}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden}
-button{border:0;border-radius:10px;padding:9px 14px;font-size:14px;font-weight:600;cursor:pointer;background:var(--line);color:var(--text)}
-button:hover{filter:brightness(1.2)}button.primary{background:var(--accent)}button.danger{background:var(--red)}button.off{background:#3a2020;color:#f99}
-input{background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 12px;font-size:14px;width:100%}
+html,body{height:100%}
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:15px;-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
+input{font:inherit;color:inherit}
 .hidden{display:none!important}
-.avatar{width:36px;height:36px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;position:relative;font-size:14px;background-size:cover;background-position:center}
-.avatar.group{background:#7c3aed}
-.avatar .pres{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;border:2px solid var(--panel);background:var(--muted)}
-.avatar .pres.on{background:var(--green)}
+svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;font-weight:600;font-size:14px;background:var(--surface2);transition:background .15s}
+.btn:hover{background:var(--hover)}
+.btn.primary{background:var(--accent);color:#fff}.btn.primary:hover{background:#0071e3}
+.btn.danger{background:var(--danger-bg);color:var(--red)}.btn.danger:hover{background:var(--danger-hover)}
+.btn.small{height:28px;padding:0 10px;font-size:13px}
+.icon-btn{width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:var(--accent)}
+.icon-btn:hover{background:var(--surface2)}
+.field{width:100%;height:42px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);outline:none;transition:border .15s,box-shadow .15s}
+.field:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+
+/* avatar */
+.av{width:40px;height:40px;border-radius:50%;flex-shrink:0;position:relative;display:flex;align-items:center;justify-content:center;font-weight:600;color:#fff;font-size:15px;background-size:cover;background-position:center}
+.av.sm{width:32px;height:32px;font-size:13px}.av.lg{width:88px;height:88px;font-size:32px}
+.av .dot{position:absolute;right:0;bottom:0;width:11px;height:11px;border-radius:50%;background:var(--green);border:2px solid var(--surface)}
+
 /* login */
-#login{height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:30px;width:100%;max-width:400px;display:flex;flex-direction:column;gap:12px}
-.card h1{font-size:28px}.card h1 span{color:var(--accent)}.card p{color:var(--muted);font-size:14px}
-.err{color:#f88;font-size:13px;min-height:16px}
-.or{text-align:center;color:var(--muted);font-size:12px}
-/* app */
-#app{display:flex;height:100vh}
-#side{width:300px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column}
-.me{display:flex;align-items:center;gap:10px;padding:14px;border-bottom:1px solid var(--line)}
-.me .name{flex:1;font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.me button{padding:6px 10px;font-size:12px}
-.sidebtns{display:flex;gap:8px;padding:12px}.sidebtns button{flex:1;font-size:13px}
-#chatList{flex:1;overflow-y:auto}
-.chatItem{display:flex;gap:10px;align-items:center;padding:10px 14px;cursor:pointer;border-left:3px solid transparent}
-.chatItem:hover{background:var(--panel2)}.chatItem.active{background:var(--panel2);border-left-color:var(--accent)}
-.chatItem .meta{flex:1;min-width:0}.chatItem .t{font-weight:600;font-size:14px;display:flex;justify-content:space-between;gap:6px}
-.chatItem .t .live{color:var(--green);font-size:11px}
-.chatItem .l{color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#main{flex:1;display:flex;flex-direction:column;min-width:0}
-.empty{flex:1;display:flex;align-items:center;justify-content:center;color:var(--muted);text-align:center;padding:30px;line-height:1.6}
-#chatHead{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line)}
-#chatHead .info{flex:1;min-width:0}#chatHead .n{font-weight:700}#chatHead .s{color:var(--muted);font-size:12px}
-#messages{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:6px}
-.msg{max-width:65%;padding:8px 12px;border-radius:14px;font-size:14px;line-height:1.4;word-wrap:break-word}
-.msg.me{align-self:flex-end;background:var(--accent);border-bottom-right-radius:4px}
-.msg.them{align-self:flex-start;background:var(--panel2);border-bottom-left-radius:4px}
-.msg .who{font-size:11px;font-weight:700;color:#9db4ff;margin-bottom:2px}
-.msg small{display:block;opacity:.6;font-size:10px;margin-top:2px}
-.msg.sys{align-self:center;background:none;color:var(--muted);font-size:12px}
-#composer{display:flex;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
-/* call */
-#call{position:fixed;inset:0;background:#07080b;display:flex;flex-direction:column;z-index:10}
-#callTop{padding:12px 18px;color:var(--muted);font-size:14px}
-#tiles{flex:1;display:grid;gap:10px;padding:10px 18px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));grid-auto-rows:minmax(200px,1fr);min-height:0;overflow:auto}
-.tile{position:relative;background:#14161c;border-radius:14px;overflow:hidden;display:flex;align-items:center;justify-content:center}
-.tile video{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
-.tile video.mirror{transform:scaleX(-1)}
-.tile .big{width:84px;height:84px;font-size:30px}
-.tile .label{position:absolute;left:10px;bottom:10px;background:#000a;padding:4px 10px;border-radius:8px;font-size:13px}
+#login{height:100%;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{position:relative;background:var(--surface);border-radius:20px;box-shadow:var(--shadow);padding:32px;width:100%;max-width:380px;display:flex;flex-direction:column;gap:12px}
+.logo{display:flex;align-items:center;gap:10px;font-size:26px;font-weight:700;letter-spacing:-.02em}
+.logo .mark{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#34c759,#0a84ff);display:flex;align-items:center;justify-content:center;color:#fff}
+.sub{color:var(--muted);font-size:14px;line-height:1.45}
+.divider{display:flex;align-items:center;gap:10px;color:var(--faint);font-size:12px}.divider:before,.divider:after{content:"";flex:1;height:1px;background:var(--line)}
+.err{color:var(--red);font-size:13px;min-height:16px}
+.gbtn{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600}
+.gbtn:hover{background:var(--surface2)}
+
+/* layout */
+#app{display:flex;height:100%}
+#side{width:340px;background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.side-top{padding:16px 16px 8px;display:flex;align-items:center;gap:10px}
+.side-top h1{flex:1;font-size:24px;font-weight:700;letter-spacing:-.02em}
+.search{position:relative;margin:0 16px 8px}
+.search svg{position:absolute;left:11px;top:9px;width:18px;height:18px;color:var(--faint)}
+.search input{width:100%;height:36px;border-radius:10px;border:0;background:var(--surface2);padding:0 12px 0 36px;outline:none}
+.list{flex:1;overflow-y:auto;padding:4px 8px 12px}
+.section{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding:12px 10px 6px}
+.row{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:12px;cursor:pointer}
+.row:hover{background:var(--surface2)}.row.active{background:var(--accent-soft)}
+.row .meta{flex:1;min-width:0}
+.row .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.row .name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .time{font-size:12px;color:var(--faint);flex-shrink:0}
+.row .last{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.row.unread .name{color:var(--text)}.row.unread .last{color:var(--text);font-weight:600}
+.badge{min-width:20px;height:20px;border-radius:10px;background:var(--accent);color:#fff;font-size:12px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
+.live-pill{font-size:11px;font-weight:600;color:var(--live-fg);background:var(--live-bg);border-radius:999px;padding:2px 8px;display:inline-flex;align-items:center;gap:4px}
+.live-pill:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--green)}
+.handle{font-size:13px;color:var(--muted)}
+
+#main{flex:1;display:flex;min-width:0;min-height:0}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--muted);text-align:center;padding:30px}
+.empty h2{color:var(--text);font-size:20px;font-weight:600}
+#chat{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--surface)}
+.chat-head{height:64px;display:flex;align-items:center;gap:12px;padding:0 12px 0 16px;border-bottom:1px solid var(--line);background:var(--glass);backdrop-filter:blur(20px)}
+.chat-head .info{flex:1;min-width:0;cursor:pointer}
+.chat-head .n{font-weight:600}.chat-head .s{font-size:12px;color:var(--muted)}
+#back{display:none}
+#messages{flex:1;overflow-y:auto;padding:16px 20px;display:flex;flex-direction:column;gap:2px}
+.msg-group{display:flex;flex-direction:column;gap:2px;margin-top:10px}
+.msg-group.me{align-items:flex-end}.msg-group.them{align-items:flex-start}
+.msg-group .who{font-size:12px;color:var(--muted);margin:0 0 2px 12px}
+.bubble{max-width:min(70%,520px);padding:8px 13px;border-radius:18px;line-height:1.38;word-wrap:break-word;white-space:pre-wrap}
+.me .bubble{background:var(--accent);color:#fff}
+.them .bubble{background:var(--bubble)}
+.bubble.img{padding:0;background:none!important;overflow:hidden;border-radius:16px}
+.bubble.img img{display:block;max-width:min(320px,70vw);max-height:360px;border-radius:16px;cursor:zoom-in;border:1px solid var(--line)}
+.stamp{font-size:11px;color:var(--faint);margin:2px 8px 0}
+.sys{align-self:center;font-size:12px;color:var(--muted);margin:10px 0;text-align:center}
+.composer{display:flex;align-items:flex-end;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line)}
+.composer .pill{flex:1;display:flex;align-items:center;min-height:38px;border:1px solid var(--line);border-radius:20px;padding:0 6px 0 14px;background:var(--surface)}
+.composer input[type=text]{flex:1;border:0;outline:none;height:36px;background:none}
+.send{width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;display:inline-flex;align-items:center;justify-content:center}
+.send svg{width:16px;height:16px;stroke-width:2.4}
+.send:disabled{background:var(--faint)}
+.drop-hint{position:absolute;inset:0;background:rgba(10,132,255,.08);border:2px dashed var(--accent);border-radius:16px;display:flex;align-items:center;justify-content:center;font-weight:600;color:var(--accent);pointer-events:none}
+
+/* side panel (members) */
+#panel{width:320px;border-left:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column}
+.panel-head{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 16px;border-bottom:1px solid var(--line);font-weight:600}
+.panel-hero{display:flex;flex-direction:column;align-items:center;gap:8px;padding:20px 16px 8px;text-align:center}
+.panel-hero .n{font-size:18px;font-weight:600}
+.panel-actions{display:flex;gap:8px;justify-content:center;padding:4px 16px 12px}
+.member .acts{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.tag{font-size:11px;font-weight:600;color:var(--muted);background:var(--surface2);border-radius:6px;padding:1px 6px;margin-left:6px}
+
+/* call (FaceTime style) */
+#call{position:fixed;inset:0;background:#0b0b0d;color:#fff;display:flex;flex-direction:column;z-index:20}
+.call-top{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;font-weight:600}
+.call-top .s{font-weight:400;color:#a1a1a6;font-size:13px}
+.call-body{flex:1;display:flex;min-height:0;gap:12px;padding:0 16px}
+#tiles{flex:1;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));grid-auto-rows:minmax(180px,1fr);min-height:0;overflow:auto;align-content:center}
+.tile{position:relative;background:#1c1c1e;border-radius:18px;overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:180px}
+.tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tile video.mirror{transform:scaleX(-1)}.tile video.contain{object-fit:contain;background:#000}
 .tile.novideo video{visibility:hidden}
-.tile:not(.novideo) .avatar{display:none}
-#chatWrap{flex:1;display:flex;min-height:0}
-#chatMain{flex:1;display:flex;flex-direction:column;min-width:0}
-#membersPanel{width:280px;border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column}
-#membersPanel h3{padding:14px;font-size:14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
-#membersPanel h3 button{padding:4px 8px;font-size:12px}
-#memberList{flex:1;overflow-y:auto;padding:8px 0}
-.member{display:flex;gap:10px;align-items:center;padding:8px 14px}
-.member .mi{flex:1;min-width:0}.member .mn{font-weight:600;font-size:14px}.member .ms{color:var(--muted);font-size:12px}
-.member .acts{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}.member .acts button{padding:3px 7px;font-size:11px}
-.member .tag{font-size:10px;background:var(--line);border-radius:6px;padding:2px 6px;margin-left:6px;font-weight:600}
-#addMember{padding:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
-#addMember .row{display:flex;gap:6px}
-@media(max-width:760px){#membersPanel{position:fixed;inset:0;width:auto;z-index:15}}
-#callBody{flex:1;display:flex;min-height:0}
-#callBody #tiles{flex:1}
-#callChat{width:320px;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;margin:10px 18px 0 0;border-radius:14px;overflow:hidden}
-#callChat h3{padding:12px 14px;font-size:14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
-#callChat h3 button{padding:4px 8px;font-size:12px}
-#callMsgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:6px}
-#callMsgs .msg{max-width:85%}
-#callComposer{display:flex;gap:6px;padding:10px;border-top:1px solid var(--line)}
-#chatToggle{position:relative}
-#chatToggle .badge{position:absolute;top:-6px;right:-6px;background:var(--red);border-radius:10px;font-size:11px;padding:1px 6px}
-@media(max-width:760px){#callBody{flex-direction:column}#callChat{width:auto;height:40vh;margin:0 10px;border-left:0}}
-#callCtl{display:flex;gap:10px;justify-content:center;padding:16px;flex-wrap:wrap}
-/* modal + toast */
-.modal{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:20;padding:20px}
-#ring{position:fixed;right:20px;top:20px;z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;width:300px;box-shadow:0 10px 40px #000;display:flex;flex-direction:column;gap:10px}
-#ring .row{display:flex;gap:8px}#ring .row button{flex:1}
-@media(max-width:760px){#side{width:100%}#app.inchat #side{display:none}#app:not(.inchat) #main{display:none}#back{display:inline-block!important}}
+.tile:not(.novideo) .av{display:none}
+.tile .label{position:absolute;left:12px;bottom:12px;background:rgba(0,0,0,.45);backdrop-filter:blur(10px);padding:4px 10px;border-radius:999px;font-size:13px;display:flex;align-items:center;gap:6px}
+.tile .label svg{width:14px;height:14px}
+.tile .admin{position:absolute;top:10px;right:10px;display:flex;gap:6px;z-index:3}
+.tile .admin button{width:32px;height:32px;border-radius:50%;background:rgba(0,0,0,.5);backdrop-filter:blur(10px);display:inline-flex;align-items:center;justify-content:center;color:#fff}
+.tile .admin button:hover{background:rgba(0,0,0,.75)}
+.tile .admin svg{width:16px;height:16px}
+.call-chat{width:320px;background:#1c1c1e;border-radius:18px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.call-chat .hd{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;font-weight:600;border-bottom:1px solid #2c2c2e}
+.call-chat #callMsgs{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.call-chat .them .bubble{background:#2c2c2e;color:#fff}
+.call-chat .sys{color:#8e8e93}
+.call-chat .composer{border-top:1px solid #2c2c2e}
+.call-chat .composer .pill{background:#2c2c2e;border-color:#2c2c2e}
+.call-bar{display:flex;justify-content:center;align-items:center;gap:14px;padding:18px}
+.cbtn{width:52px;height:52px;border-radius:50%;background:#2c2c2e;color:#fff;display:inline-flex;align-items:center;justify-content:center;position:relative}
+.cbtn:hover{background:#3a3a3c}.cbtn.off{background:#fff;color:#000}
+.cbtn.end{background:var(--red)}.cbtn.end:hover{background:#e0352b}
+.cbtn.sos{background:transparent;border:2px solid var(--red);color:var(--red)}
+.cbtn svg{width:22px;height:22px}
+.cbtn .b{position:absolute;top:-2px;right:-2px;background:var(--red);font-size:11px;font-weight:700;border-radius:9px;min-width:18px;height:18px;display:flex;align-items:center;justify-content:center;padding:0 4px}
+.cbtn[data-tip]:hover:after{content:attr(data-tip);position:absolute;bottom:62px;white-space:nowrap;background:#2c2c2e;padding:4px 8px;border-radius:6px;font-size:12px}
+
+/* notifications */
+#toasts{position:fixed;top:14px;right:14px;z-index:50;display:flex;flex-direction:column;gap:8px;width:340px;max-width:calc(100vw - 28px)}
+.toast{background:var(--glass2);backdrop-filter:blur(20px);border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.15);padding:12px 14px;display:flex;gap:12px;align-items:center;animation:in .25s ease;cursor:pointer;color:var(--text)}
+.toast .t{font-weight:600;font-size:14px}.toast .d{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toast .meta{flex:1;min-width:0}
+.toast.ring{cursor:default;flex-wrap:wrap}
+.toast.ring .acts{display:flex;gap:8px;width:100%}.toast.ring .acts .btn{flex:1}
+.toast.out{animation:out .3s ease forwards}
+@keyframes in{from{opacity:0;transform:translateY(-10px)}}
+@keyframes out{to{opacity:0;transform:translateY(-10px)}}
+.ringing .av{animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(52,199,89,.25)}}
+
+/* modal */
+.modal{position:fixed;inset:0;background:var(--overlay);display:flex;align-items:center;justify-content:center;z-index:40;padding:20px}
+.modal .card h2{font-size:20px;font-weight:700}
+.viewer{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:60;display:flex;align-items:center;justify-content:center;cursor:zoom-out}
+.viewer img{max-width:94vw;max-height:94vh;border-radius:8px}
+
+@media(max-width:760px){
+  #side{width:100%;border:0}#app.inchat #side{display:none}#app:not(.inchat) #main{display:none}
+  #back{display:inline-flex}#panel{position:fixed;inset:0;width:auto;z-index:30}
+  .call-body{flex-direction:column}.call-chat{width:auto;height:38vh}
+  .call-bar{gap:10px}.cbtn{width:46px;height:46px}
+}
 </style>
 </head>
 <body>
 
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.7c2 .7 3.2 2.5 3.5 5.3"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 3.5h3.2l1.6 4.3-2.1 1.4a11 11 0 0 0 5.1 5.1l1.4-2.1 4.3 1.6V17a2.5 2.5 0 0 1-2.7 2.5C9.6 19 5 14.4 4.5 8.2A2.5 2.5 0 0 1 5 3.5z"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/></symbol>
+  <symbol id="i-video-off" viewBox="0 0 24 24"><path d="M15.5 10.5l6-3.5v10l-6-3.5M10 6h2.5a3 3 0 0 1 3 3v3M15.5 15.5V15a3 3 0 0 1-3 3h-7a3 3 0 0 1-3-3V9a3 3 0 0 1 2-2.8M3 3l18 18"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol>
+  <symbol id="i-mic-off" viewBox="0 0 24 24"><path d="M15 10V6a3 3 0 0 0-5.7-1.3M9 9v2a3 3 0 0 0 4.6 2.5M5.5 11a6.5 6.5 0 0 0 10.3 5.3M18.5 11c0 .9-.2 1.8-.5 2.6M12 17.5V21M3 3l18 18"/></symbol>
+  <symbol id="i-screen" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2.5"/><path d="M8 21h8M12 17v4M9 10.5l3-3 3 3M12 7.5v6"/></symbol>
+  <symbol id="i-end" viewBox="0 0 24 24"><path d="M3 14.5c5.3-4.7 12.7-4.7 18 0l-1.8 2.6-3.6-1.3v-2.6a12 12 0 0 0-7.2 0v2.6l-3.6 1.3z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20.5 12a8 8 0 0 1-11.9 7L3.5 20.5 5 15.9A8 8 0 1 1 20.5 12z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3.5" width="18" height="17" rx="3"/><circle cx="8.5" cy="9" r="1.8"/><path d="m21 15.5-5-5-9.5 10"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.3"/></symbol>
+  <symbol id="i-remove" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 9h6"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 16l-4-4 4-4M5 12h10"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+  <symbol id="i-user-plus" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5M19 8v6M16 11h6"/></symbol>
+</svg>
+
 <section id="login">
   <div class="card">
-    <h1>📞 <span>Huddle</span> Social</h1>
-    <p id="loginSub">Chat, call and group call your friends.</p>
-    <script>if (new URLSearchParams(location.search).get('join')) document.currentScript.previousElementSibling.textContent = "You've been invited to a Huddle chat. Sign in to join.";</script>
-    <button class="primary" id="googleBtn">Continue with Google</button>
-    <div class="or">or use email</div>
-    <input id="nameIn" placeholder="Display name (for new accounts)">
-    <input id="emailIn" type="email" placeholder="Email">
-    <input id="passIn" type="password" placeholder="Password (6+ characters)">
-    <div style="display:flex;gap:8px"><button style="flex:1" id="signInBtn">Sign in</button><button style="flex:1" id="signUpBtn">Create account</button></div>
-    <div class="or">or</div>
-    <button id="guestBtn">Try as guest</button>
+    <button class="icon-btn themeBtn" style="position:absolute;top:14px;right:14px" title="Light / dark mode"></button>
+    <div class="logo"><div class="mark"><svg class="i"><use href="#i-chat"/></svg></div>Huddle</div>
+    <p class="sub" id="loginSub">Message, call and video chat with your friends.</p>
+    <button class="gbtn" id="googleBtn"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.8 6C12.3 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4 7.1-10 7.1-17.5z"/><path fill="#FBBC05" d="M10.4 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.8-6A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.7z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.7-4.1-13.6-9.8l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg>Continue with Google</button>
+    <div class="divider">or</div>
+    <input class="field" id="nameIn" placeholder="Your name">
+    <input class="field" id="emailIn" type="email" placeholder="Email">
+    <input class="field" id="passIn" type="password" placeholder="Password (6+ characters)">
+    <div style="display:flex;gap:8px"><button class="btn" style="flex:1;height:42px" id="signInBtn">Sign in</button><button class="btn primary" style="flex:1;height:42px" id="signUpBtn">Create account</button></div>
+    <button class="btn" style="height:42px;background:none;color:var(--accent)" id="guestBtn">Continue as guest</button>
     <div class="err" id="loginErr"></div>
   </div>
 </section>
 
 <section id="app" class="hidden">
   <aside id="side">
-    <div class="me"><div class="avatar" id="meAv"></div><div class="name"><div id="meName"></div><div style="color:var(--muted);font-size:12px;font-weight:400">Friend code: <b id="meCode" style="color:var(--text);user-select:all"></b></div></div><button id="outBtn">Log out</button></div>
-    <div class="sidebtns"><button class="primary" id="newChatBtn">+ Chat</button><button id="newGroupBtn">+ Group</button></div>
-    <div id="chatList"></div>
-  </aside>
-  <main id="main">
-    <div class="empty" id="noChat">👋 Pick a chat, or start one with <b>+ Chat</b>.<br>Friends find you by your email or friend code.</div>
-    <div id="chatView" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0">
-      <div id="chatHead">
-        <button id="back" style="display:none">←</button>
-        <div class="avatar" id="chatAv"></div>
-        <div class="info"><div class="n" id="chatName"></div><div class="s" id="chatSub"></div></div>
-        <button id="shareBtn">🔗 Share link</button>
-        <button id="membersBtn">👥 <span id="memberCount"></span></button>
-        <button id="voiceBtn">📞 Voice</button>
-        <button class="primary" id="videoBtn">🎥 Video</button>
-      </div>
-      <div id="chatWrap">
-        <div id="chatMain">
-          <div id="messages"></div>
-          <form id="composer"><input id="msgIn" placeholder="Message…" autocomplete="off"><button class="primary">Send</button></form>
-        </div>
-        <aside id="membersPanel" class="hidden">
-          <h3><span id="membersTitle">Members</span><button id="closeMembers">Close</button></h3>
-          <div id="memberList"></div>
-          <div id="addMember">
-            <div class="row"><input id="addMemberIn" placeholder="Add by email or friend code"><button class="primary" id="addMemberBtn">Add</button></div>
-            <div class="err" id="addMemberErr"></div>
-          </div>
-        </aside>
-      </div>
+    <div class="side-top">
+      <div class="av sm" id="meAv"></div>
+      <h1>Chats</h1>
+      <button class="icon-btn" id="newGroupBtn" title="New group"><svg class="i"><use href="#i-users"/></svg></button>
+      <button class="icon-btn themeBtn" title="Light / dark mode"></button>
+      <button class="icon-btn" id="outBtn" title="Log out"><svg class="i"><use href="#i-logout"/></svg></button>
     </div>
+    <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="searchIn" placeholder="Search or add people" autocomplete="off"></div>
+    <div class="list" id="list"></div>
+  </aside>
+
+  <main id="main">
+    <div class="empty" id="noChat">
+      <div class="av lg" id="emptyAv"></div>
+      <h2 id="hello"></h2>
+      <div id="myHandle" class="handle"></div>
+      <p>Search a username above to start a chat.</p>
+    </div>
+
+    <div id="chat" class="hidden">
+      <div class="chat-head">
+        <button class="icon-btn" id="back"><svg class="i"><use href="#i-back"/></svg></button>
+        <div class="av" id="chatAv"></div>
+        <div class="info" id="chatInfo"><div class="n" id="chatName"></div><div class="s" id="chatSub"></div></div>
+        <button class="icon-btn" id="voiceBtn" title="Voice call"><svg class="i"><use href="#i-phone"/></svg></button>
+        <button class="icon-btn" id="videoBtn" title="Video call"><svg class="i"><use href="#i-video"/></svg></button>
+        <button class="icon-btn" id="membersBtn" title="Details"><svg class="i"><use href="#i-users"/></svg></button>
+      </div>
+      <div style="position:relative;flex:1;display:flex;flex-direction:column;min-height:0" id="dropZone">
+        <div id="messages"></div>
+        <div class="drop-hint hidden" id="dropHint">Drop image to send</div>
+      </div>
+      <form class="composer" id="composer">
+        <button type="button" class="icon-btn" id="attachBtn" title="Send a photo"><svg class="i"><use href="#i-image"/></svg></button>
+        <div class="pill"><input type="text" id="msgIn" placeholder="Message" autocomplete="off"><button class="send" id="sendBtn"><svg class="i"><use href="#i-up"/></svg></button></div>
+        <input type="file" id="fileIn" accept="image/*" class="hidden">
+      </form>
+    </div>
+
+    <aside id="panel" class="hidden">
+      <div class="panel-head"><span>Details</span><button class="icon-btn" id="closePanel"><svg class="i"><use href="#i-x"/></svg></button></div>
+      <div class="panel-hero"><div class="av lg" id="panelAv"></div><div class="n" id="panelName"></div><div class="handle" id="panelSub"></div></div>
+      <div class="panel-actions"><button class="btn small" id="shareBtn"><svg class="i" style="width:16px;height:16px"><use href="#i-link"/></svg>Copy invite link</button></div>
+      <div class="section" id="membersTitle" style="padding-left:16px">Members</div>
+      <div class="list" id="memberList" style="padding-top:0"></div>
+      <div id="addMember" style="padding:12px 16px;border-top:1px solid var(--line)">
+        <div style="display:flex;gap:8px"><input class="field" id="addMemberIn" placeholder="Add by @username" style="height:36px"><button class="btn primary small" style="height:36px" id="addMemberBtn">Add</button></div>
+        <div class="err" id="addMemberErr" style="margin-top:6px"></div>
+      </div>
+    </aside>
   </main>
 </section>
 
 <section id="call" class="hidden">
-  <div id="callTop"></div>
-  <div id="callBody">
+  <div class="call-top"><div><div id="callTitle"></div><div class="s" id="callSub"></div></div></div>
+  <div class="call-body">
     <div id="tiles"></div>
-    <aside id="callChat">
-      <h3><span>💬 Chat</span><button id="closeCallChat">Hide</button></h3>
+    <aside class="call-chat" id="callChat">
+      <div class="hd"><span>Chat</span><button class="icon-btn" style="color:#fff" id="closeCallChat"><svg class="i"><use href="#i-x"/></svg></button></div>
       <div id="callMsgs"></div>
-      <form id="callComposer"><input id="callMsgIn" placeholder="Message everyone…" autocomplete="off"><button class="primary">Send</button></form>
+      <form class="composer" id="callComposer"><div class="pill"><input type="text" id="callMsgIn" placeholder="Message everyone" autocomplete="off"><button class="send"><svg class="i"><use href="#i-up"/></svg></button></div></form>
     </aside>
   </div>
-  <div id="callCtl">
-    <button id="callShareBtn">🔗 Invite</button>
-    <button id="chatToggle">💬 Chat <span class="badge hidden" id="chatBadge">0</span></button>
-    <button id="micBtn">🎙️ Mute</button>
-    <button id="camBtn">📷 Camera</button>
-    <button id="screenBtn">🖥️ Share screen</button>
-    <button class="danger hidden" id="emergencyBtn" title="Sends everyone else to Khan Academy SAT and ends the call">🚨 Emergency</button>
-    <button class="danger" id="leaveBtn">Leave call</button>
+  <div class="call-bar">
+    <button class="cbtn" id="micBtn" data-tip="Mute"><svg class="i"><use href="#i-mic"/></svg></button>
+    <button class="cbtn" id="camBtn" data-tip="Camera"><svg class="i"><use href="#i-video"/></svg></button>
+    <button class="cbtn" id="screenBtn" data-tip="Share screen"><svg class="i"><use href="#i-screen"/></svg></button>
+    <button class="cbtn" id="chatToggle" data-tip="Chat"><svg class="i"><use href="#i-chat"/></svg><span class="b hidden" id="chatBadge">0</span></button>
+    <button class="cbtn" id="callShareBtn" data-tip="Copy invite link"><svg class="i"><use href="#i-link"/></svg></button>
+    <button class="cbtn sos hidden" id="emergencyBtn" data-tip="Emergency: send everyone else to Khan Academy"><svg class="i"><use href="#i-alert"/></svg></button>
+    <button class="cbtn end" id="leaveBtn" data-tip="Leave"><svg class="i"><use href="#i-end"/></svg></button>
   </div>
 </section>
 
-<div id="toast" class="hidden" style="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:10px;z-index:40;font-size:14px"></div>
-<div id="ring" class="hidden">
-  <div id="ringText"></div>
-  <div class="row"><button class="primary" id="joinRingBtn">Join</button><button class="danger" id="dismissRingBtn">Dismiss</button></div>
-</div>
+<div id="toasts"></div>
 
 <div id="modal" class="modal hidden">
   <div class="card">
     <h2 id="mTitle"></h2>
-    <p id="mHelp"></p>
-    <input id="mName" placeholder="Group name">
-    <input id="mEmails" placeholder="Email">
+    <p class="sub" id="mHelp"></p>
+    <input class="field" id="mName" placeholder="Group name">
+    <input class="field" id="mPeople" placeholder="@username, @username">
     <div class="err" id="mErr"></div>
-    <div style="display:flex;gap:8px"><button style="flex:1" id="mCancel">Cancel</button><button class="primary" style="flex:1" id="mOk">Start</button></div>
+    <div style="display:flex;gap:8px"><button class="btn" style="flex:1" id="mCancel">Cancel</button><button class="btn primary" style="flex:1" id="mOk">Create</button></div>
   </div>
 </div>
+
+<div id="userModal" class="modal hidden">
+  <div class="card">
+    <h2>Pick a username</h2>
+    <p class="sub">This is how friends find you. Letters, numbers, dots and underscores, 3 to 20 characters.</p>
+    <div style="position:relative"><span style="position:absolute;left:14px;top:11px;color:var(--muted)">@</span><input class="field" id="userIn" style="padding-left:30px" autocomplete="off" maxlength="20"></div>
+    <div class="err" id="userErr"></div>
+    <button class="btn primary" style="height:42px" id="userOk">Continue</button>
+  </div>
+</div>
+
+<div id="viewer" class="viewer hidden"><img id="viewerImg" alt=""></div>
+
+<script>if (new URLSearchParams(location.search).get('join')) document.getElementById('loginSub').textContent = "You've been invited to a Huddle chat. Sign in to join.";</script>
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInAnonymously, updateProfile, signOut, setPersistence, browserSessionPersistence } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, doc, setDoc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, collection, query, where, onSnapshot, orderBy, limit, serverTimestamp, arrayUnion, arrayRemove } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, doc, setDoc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, collection, query, where, onSnapshot, orderBy, limit, serverTimestamp, arrayUnion, arrayRemove, runTransaction, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const firebaseConfig = {
   apiKey: "AIzaSyCqL-Jnp6HhQMhyTMIbfpZUe8q8aNDlHfY",
@@ -196,139 +339,420 @@ const firebaseConfig = {
   messagingSenderId: "916376403531",
   appId: "1:916376403531:web:650f24a51bcf2fbf0ed7ce"
 };
-// the -test copy keeps its own sign-ins so testing never touches real accounts
+// the -test copy keeps its own sign-ins (and ?sb= sandboxes) so testing never touches real accounts
 const sandbox = sessionStorage.getItem('sb') || new URLSearchParams(location.search).get('sb');
 if (sandbox) sessionStorage.setItem('sb', sandbox);
 const fb = location.pathname.includes('-test') ? initializeApp(firebaseConfig, 'huddle-test' + (sandbox ? '-' + sandbox : '')) : initializeApp(firebaseConfig);
-if (new URLSearchParams(location.search).get('join')) document.addEventListener('DOMContentLoaded', () => {});
 const auth = getAuth(fb), db = getFirestore(fb);
+
 const EMERGENCY_URL = 'https://www.khanacademy.org/test-prep/digital-sat';
 const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
+const HEARTBEAT_MS = 15000;
 
 const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let pendingName = '', me = null, users = {}, chats = {}, activeChat = null, unsubMsgs = null, activeCalls = {}, dismissed = new Set();
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const icon = n => `<svg class="i"><use href="#i-${n}"/></svg>`;
+let me = null, users = {}, chats = {}, activeChat = null, unsubMsgs = null, activeCalls = {}, dismissed = new Set(), pendingName = '';
+const startedAt = Date.now();
+
+/* ---------- small helpers ---------- */
+const COLORS = ['#ff9500', '#ff2d55', '#af52de', '#5856d6', '#0a84ff', '#30b0c7', '#34c759', '#a2845e'];
+const colorFor = s => COLORS[[...String(s || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
+function setAvatar(el, u, opts = {}) {
+  const name = opts.group ? opts.name : (u?.name || '?');
+  el.style.background = !opts.group && u?.photo ? `center/cover url("${u.photo}")` : colorFor(name);
+  el.innerHTML = (!opts.group && u?.photo ? '' : esc(initials(name))) + (!opts.group && opts.dot && isOnline(u) ? '<span class="dot"></span>' : '');
+}
+const initials = n => String(n).trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
+const isOnline = u => !!(u?.online && u.lastSeen?.toMillis && Date.now() - u.lastSeen.toMillis() < 150000);
+const ms = t => t?.toMillis ? t.toMillis() : (typeof t === 'number' ? t : 0);
+function when(t) {
+  const d = new Date(ms(t)); if (!ms(t)) return '';
+  const now = new Date();
+  if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  if (now - d < 6 * 864e5) return d.toLocaleDateString([], { weekday: 'short' });
+  return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+}
+
+/* ---------- light / dark mode ---------- */
+function paintThemeBtns() {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  document.querySelectorAll('.themeBtn').forEach(b => { b.innerHTML = icon(dark ? 'sun' : 'moon'); b.title = dark ? 'Switch to light mode' : 'Switch to dark mode'; });
+}
+function setTheme(t, save = true) { document.documentElement.dataset.theme = t; if (save) localStorage.setItem('theme', t); paintThemeBtns(); }
+document.querySelectorAll('.themeBtn').forEach(b => b.onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+// follow the device setting live, unless the person picked one themselves
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => { if (!localStorage.getItem('theme')) setTheme(e.matches ? 'dark' : 'light', false); });
+paintThemeBtns();
+
+/* ---------- sounds (made in the browser, no files) ---------- */
+let actx;
+function tone(freqs, dur = .18, gap = .02, vol = .18) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    let t = actx.currentTime;
+    for (const f of freqs) {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'sine'; o.frequency.value = f; o.connect(g); g.connect(actx.destination);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+      o.start(t); o.stop(t + dur + .02); t += dur + gap;
+    }
+  } catch (e) {}
+}
+const ding = () => tone([880, 1318.5], .14, .03, .12);
+let ringTimer = null;
+function startRing() { stopRing(); const r = () => tone([659.3, 784, 659.3, 784], .16, .04, .16); r(); ringTimer = setInterval(r, 2200); }
+function stopRing() { clearInterval(ringTimer); ringTimer = null; }
+addEventListener('pointerdown', () => { try { actx = actx || new AudioContext(); actx.resume(); } catch (e) {} if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); }, { once: true });
+function sysNotify(title, body) { try { if (document.hidden && 'Notification' in window && Notification.permission === 'granted') new Notification(title, { body, silent: true }); } catch (e) {} }
+
+/* ---------- banners that fade out ---------- */
+function toast(title, desc = '', opts = {}) {
+  const el = document.createElement('div'); el.className = 'toast' + (opts.ring ? ' ring ringing' : '');
+  const av = document.createElement('div'); av.className = 'av sm';
+  if (opts.user || opts.group) setAvatar(av, opts.user, { group: opts.group, name: opts.groupName }); else av.classList.add('hidden');
+  el.innerHTML = `<div class="meta"><div class="t">${esc(title)}</div>${desc ? `<div class="d">${esc(desc)}</div>` : ''}</div>`;
+  el.prepend(av);
+  if (opts.actions) {
+    const a = document.createElement('div'); a.className = 'acts';
+    opts.actions.forEach(([label, cls, fn]) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = label; b.onclick = e => { e.stopPropagation(); close(); fn(); }; a.appendChild(b); });
+    el.appendChild(a);
+  }
+  const close = () => { if (!el.isConnected) return; el.classList.add('out'); setTimeout(() => el.remove(), 300); opts.onClose?.(); };
+  if (opts.onClick) el.onclick = () => { close(); opts.onClick(); };
+  $('toasts').prepend(el);
+  const t = setTimeout(close, opts.ms ?? 4500);
+  el.close = () => { clearTimeout(t); close(); };
+  return el;
+}
 
 /* ---------- auth ---------- */
-const showErr = e => $('loginErr').textContent = (e.code || e.message || e).toString().replace('auth/', '').replace(/-/g, ' ');
+const showErr = e => $('loginErr').textContent = String(e.code || e.message || e).replace('auth/', '').replace(/-/g, ' ');
 $('googleBtn').onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(showErr);
 $('signInBtn').onclick = () => signInWithEmailAndPassword(auth, $('emailIn').value.trim(), $('passIn').value).catch(showErr);
 $('signUpBtn').onclick = async () => {
   try {
     pendingName = $('nameIn').value.trim() || $('emailIn').value.split('@')[0];
     const c = await createUserWithEmailAndPassword(auth, $('emailIn').value.trim(), $('passIn').value);
-    const n = $('nameIn').value.trim() || $('emailIn').value.split('@')[0];
-    await updateProfile(c.user, { displayName: n }); await saveProfile(c.user);
+    await updateProfile(c.user, { displayName: pendingName }); await saveProfile(c.user);
   } catch (e) { showErr(e); }
 };
 $('guestBtn').onclick = async () => {
-  const n = $('nameIn').value.trim(); if (!n) return showErr('Type a display name first'); pendingName = n;
+  const n = $('nameIn').value.trim(); if (!n) return showErr('Type your name first'); pendingName = n;
   try { await setPersistence(auth, browserSessionPersistence); const c = await signInAnonymously(auth); await updateProfile(c.user, { displayName: n }); await saveProfile(c.user); } catch (e) { showErr(e); }
 };
-$('outBtn').onclick = async () => { await setDoc(doc(db, 'users', me.uid), { online: false }, { merge: true }); signOut(auth); location.reload(); };
+$('outBtn').onclick = async () => { await setDoc(doc(db, 'users', me.uid), { online: false }, { merge: true }); await leaveCall(); signOut(auth); location.reload(); };
 
 async function saveProfile(u) {
   const name = u.displayName || pendingName || (u.email ? u.email.split('@')[0] : 'Guest');
-  await setDoc(doc(db, 'users', u.uid), { name, email: u.email || '', emailLower: (u.email || '').toLowerCase(), code: u.uid.slice(0, 6).toLowerCase(), photo: u.photoURL || '', online: true, lastSeen: serverTimestamp() }, { merge: true });
+  await setDoc(doc(db, 'users', u.uid), { name, email: u.email || '', emailLower: (u.email || '').toLowerCase(), photo: u.photoURL || '', online: true, lastSeen: serverTimestamp() }, { merge: true });
 }
 
 onAuthStateChanged(auth, async u => {
   if (!u) { $('login').classList.remove('hidden'); $('app').classList.add('hidden'); return; }
   me = u; await saveProfile(u);
   $('login').classList.add('hidden'); $('app').classList.remove('hidden');
-  const myDoc = await getDoc(doc(db, 'users', u.uid)); users[u.uid] = myDoc.data();
-  $('meName').textContent = users[u.uid].name + (u.isAnonymous ? ' (guest)' : '');
-  setAvatar($('meAv'), users[u.uid]); $('meCode').textContent = users[u.uid].code;
-  onSnapshot(doc(db, 'users', u.uid), s => { if (!s.exists()) return; users[u.uid] = s.data(); $('meName').textContent = s.data().name + (u.isAnonymous ? ' (guest)' : ''); setAvatar($('meAv'), s.data()); });
+  onSnapshot(doc(db, 'users', u.uid), s => {
+    if (!s.exists()) return; users[u.uid] = s.data(); const d = s.data();
+    setAvatar($('meAv'), d); setAvatar($('emptyAv'), d);
+    $('hello').textContent = `Hi, ${d.name.split(' ')[0]}`;
+    $('myHandle').textContent = d.username ? '@' + d.username : '';
+    if (!d.username) askUsername();
+  });
   setInterval(() => setDoc(doc(db, 'users', u.uid), { online: true, lastSeen: serverTimestamp() }, { merge: true }), 60000);
   addEventListener('beforeunload', () => { setDoc(doc(db, 'users', u.uid), { online: false }, { merge: true }); leaveCall(); });
   listenChats(); listenCalls(); handleInvite();
-  window.huddle = { get me() { return me; }, get call() { return call; }, get chats() { return chats; } };
+  window.huddle = { get me() { return me; }, get call() { return call; }, get chats() { return chats; }, get activeCalls() { return activeCalls; } };
 });
 
-/* ---------- people ---------- */
-function setAvatar(el, u, group) {
-  el.classList.toggle('group', !!group);
-  el.style.backgroundImage = !group && u?.photo ? `url(${u.photo})` : '';
-  el.innerHTML = (!group && u?.photo ? '' : esc((u?.name || '?')[0].toUpperCase())) + (!group && u ? `<span class="pres ${isOnline(u) ? 'on' : ''}"></span>` : '');
+/* ---------- usernames ---------- */
+let askedUser = false;
+function askUsername() {
+  if (askedUser) return; askedUser = true;
+  const base = (users[me.uid]?.name || 'user').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 14) || 'user';
+  $('userIn').value = base + Math.floor(Math.random() * 90 + 10);
+  $('userModal').classList.remove('hidden'); $('userIn').focus(); $('userIn').select();
 }
-const isOnline = u => u?.online && u.lastSeen && (Date.now() - u.lastSeen.toMillis() < 150000);
-const watched = new Set();
-function watchUser(uid) {
-  if (watched.has(uid)) return; watched.add(uid);
-  onSnapshot(doc(db, 'users', uid), s => { users[uid] = s.data(); renderChatList(); if (activeChat) renderHead(); renderTiles(); });
+$('userIn').oninput = () => { $('userIn').value = $('userIn').value.toLowerCase().replace(/[^a-z0-9._]/g, ''); $('userErr').textContent = ''; };
+$('userIn').onkeydown = e => { if (e.key === 'Enter') $('userOk').click(); };
+$('userOk').onclick = async () => {
+  const name = $('userIn').value;
+  if (!/^[a-z0-9._]{3,20}$/.test(name)) return $('userErr').textContent = 'Use 3 to 20 letters, numbers, dots or underscores.';
+  try {
+    await runTransaction(db, async tx => {
+      const ref = doc(db, 'usernames', name);
+      if ((await tx.get(ref)).exists()) throw new Error('taken');
+      tx.set(ref, { uid: me.uid });
+      tx.set(doc(db, 'users', me.uid), { username: name }, { merge: true });
+    });
+    $('userModal').classList.add('hidden');
+    toast('You\'re @' + name, 'Friends can now find you by searching that.');
+  } catch (e) { $('userErr').textContent = e.message === 'taken' ? `@${name} is taken. Try another.` : 'Could not save, try again.'; }
+};
+async function findUser(q) {
+  q = q.trim().toLowerCase().replace(/^@/, '');
+  if (!q) return null;
+  const r = await getDocs(query(collection(db, 'users'), where(q.includes('@') ? 'emailLower' : 'username', '==', q), limit(1)));
+  return r.empty ? null : { uid: r.docs[0].id, ...r.docs[0].data() };
 }
 
-/* ---------- chats ---------- */
+/* ---------- chats + sidebar ---------- */
+const lastRead = id => +(localStorage.getItem('read:' + id) || 0);
+const markRead = id => localStorage.setItem('read:' + id, Date.now());
+const isUnread = c => c.lastFrom && c.lastFrom !== me.uid && ms(c.updatedAt) > lastRead(c.id);
+
 function listenChats() {
   onSnapshot(query(collection(db, 'chats'), where('members', 'array-contains', me.uid)), snap => {
-    snap.docChanges().forEach(ch => { if (ch.type === 'removed') { delete chats[ch.doc.id]; if (activeChat === ch.doc.id) { activeChat = null; $('chatView').classList.add('hidden'); $('noChat').classList.remove('hidden'); toast('You were removed from that chat'); } if (call?.chatId === ch.doc.id) leaveCall(); } else chats[ch.doc.id] = { id: ch.doc.id, ...ch.doc.data() }; });
+    snap.docChanges().forEach(ch => {
+      const id = ch.doc.id, d = ch.doc.data(), old = chats[id];
+      if (ch.type === 'removed') {
+        delete chats[id];
+        if (activeChat === id) { closeChat(); toast('You were removed from that chat'); }
+        if (call?.chatId === id) leaveCall();
+        return;
+      }
+      chats[id] = { id, ...d };
+      // new message notification: not mine, newer than page load, and I'm not looking at that chat
+      if (old && d.lastFrom && d.lastFrom !== me.uid && ms(d.updatedAt) > ms(old.updatedAt) && ms(d.updatedAt) > startedAt && !d.lastSys) {
+        const looking = activeChat === id && !document.hidden;
+        if (!looking) {
+          ding();
+          const c = chats[id], from = users[d.lastFrom];
+          const title = c.isGroup ? `${c.name}` : (from?.name || 'New message');
+          const body = c.isGroup ? `${from?.name || ''}: ${d.lastMessage}` : d.lastMessage;
+          toast(title, body, { user: from, onClick: () => openChat(id) });
+          sysNotify(title, body);
+        } else markRead(id);
+      }
+    });
     Object.values(chats).forEach(c => c.members.forEach(watchUser));
-    renderChatList(); if (activeChat) renderHead();
-  });
+    renderList(); if (activeChat) renderHead();
+  }, e => console.warn('chats', e));
+}
+const watched = new Set();
+function watchUser(uid) {
+  if (watched.has(uid) || uid === me?.uid) return; watched.add(uid);
+  onSnapshot(doc(db, 'users', uid), s => { users[uid] = s.data(); renderList(); if (activeChat) renderHead(); renderTiles(); });
 }
 const others = c => c.members.filter(m => m !== me.uid);
-const chatTitle = c => c.isGroup ? c.name : (users[others(c)[0]]?.name || 'Loading…');
+const chatTitle = c => c.isGroup ? (c.name || 'Group') : (users[others(c)[0]]?.name || '…');
+const chatAvatar = (el, c) => c.isGroup ? setAvatar(el, null, { group: true, name: c.name }) : setAvatar(el, users[others(c)[0]], { dot: true });
+const isAdmin = (c, uid = me.uid) => c && (c.isGroup ? c.createdBy === uid : c.members.includes(uid));   // in 1:1 chats, both people have the controls
 
-function renderChatList() {
-  const list = Object.values(chats).sort((a, b) => (b.updatedAt?.toMillis?.() || 9e15) - (a.updatedAt?.toMillis?.() || 9e15));
-  $('chatList').innerHTML = '';
+let searchQ = '', searchResults = [];
+$('searchIn').oninput = async () => {
+  searchQ = $('searchIn').value.trim().toLowerCase().replace(/^@/, '');
+  if (!searchQ) { searchResults = []; return renderList(); }
+  const q = searchQ;
+  const r = await getDocs(query(collection(db, 'users'), where('username', '>=', q), where('username', '<=', q + ''), limit(8))).catch(() => null);
+  if (q !== searchQ) return;
+  searchResults = r ? r.docs.filter(d => d.id !== me.uid).map(d => ({ uid: d.id, ...d.data() })) : [];
+  if (q.includes('@')) { const e = await findUser(q); if (e && e.uid !== me.uid && !searchResults.some(s => s.uid === e.uid)) searchResults.unshift(e); }
+  renderList();
+};
+const dmWith = uid => Object.values(chats).find(c => !c.isGroup && c.members.length === 2 && c.members.includes(uid));
+async function startDM(uid) {
+  const existing = dmWith(uid); if (existing) return openChat(existing.id);
+  const id = [me.uid, uid].sort().join('_');
+  await setDoc(doc(db, 'chats', id), { members: [me.uid, uid].sort(), isGroup: false, updatedAt: serverTimestamp() }, { merge: true });
+  watchUser(uid); $('searchIn').value = ''; searchQ = ''; searchResults = [];
+  setTimeout(() => openChat(id), 250);
+}
+
+function personRow(u, btnLabel, fn) {
+  const el = document.createElement('div'); el.className = 'row';
+  const av = document.createElement('div'); av.className = 'av'; setAvatar(av, u, { dot: true });
+  el.innerHTML = `<div class="meta"><div class="name">${esc(u.name)}</div><div class="last">${u.username ? '@' + esc(u.username) : ''}</div></div>`;
+  el.prepend(av);
+  const b = document.createElement('button'); b.className = 'btn small ' + (btnLabel === 'Add' ? 'primary' : ''); b.innerHTML = btnLabel === 'Add' ? icon('user-plus') + 'Add' : btnLabel;
+  b.querySelector('svg')?.setAttribute('style', 'width:15px;height:15px');
+  b.onclick = e => { e.stopPropagation(); fn(); }; el.onclick = fn; el.appendChild(b);
+  return el;
+}
+
+function renderList() {
+  if (!me) return;
+  const L = $('list'); L.innerHTML = '';
+  const sec = t => { const s = document.createElement('div'); s.className = 'section'; s.textContent = t; L.appendChild(s); };
+  let list = Object.values(chats).sort((a, b) => (ms(b.updatedAt) || 9e15) - (ms(a.updatedAt) || 9e15));
+  if (searchQ) {
+    list = list.filter(c => chatTitle(c).toLowerCase().includes(searchQ) || (!c.isGroup && (users[others(c)[0]]?.username || '').includes(searchQ)));
+    if (searchResults.length) {
+      sec('People');
+      searchResults.forEach(u => L.appendChild(personRow(u, dmWith(u.uid) ? 'Message' : 'Add', () => startDM(u.uid))));
+    }
+    if (!list.length && !searchResults.length) { const e = document.createElement('div'); e.className = 'sub'; e.style.padding = '16px 10px'; e.textContent = `No one found for "${searchQ}". Check the username.`; L.appendChild(e); }
+    if (list.length) sec('Chats');
+  } else {
+    // Quick Add: people you share a group with but haven't messaged directly
+    const seen = new Set(), quick = [];
+    Object.values(chats).filter(c => c.isGroup).forEach(c => c.members.forEach(uid => {
+      if (uid !== me.uid && !seen.has(uid) && !dmWith(uid) && users[uid]) { seen.add(uid); quick.push({ uid, ...users[uid] }); }
+    }));
+    if (quick.length) { sec('Quick Add'); quick.slice(0, 4).forEach(u => L.appendChild(personRow(u, 'Add', () => startDM(u.uid)))); }
+    if (list.length && quick.length) sec('Chats');
+  }
   list.forEach(c => {
-    const el = document.createElement('div'); el.className = 'chatItem' + (activeChat === c.id ? ' active' : '');
-    const av = document.createElement('div'); av.className = 'avatar'; setAvatar(av, c.isGroup ? { name: c.name } : users[others(c)[0]], c.isGroup);
-    const live = activeCalls[c.id] ? '<span class="live">● in call</span>' : '';
-    el.innerHTML = `<div class="meta"><div class="t"><span>${esc(chatTitle(c))}</span>${live}</div><div class="l">${esc(c.lastMessage || 'No messages yet')}</div></div>`;
-    el.prepend(av); el.onclick = () => openChat(c.id); $('chatList').appendChild(el);
+    const el = document.createElement('div'); el.className = 'row' + (activeChat === c.id ? ' active' : '') + (isUnread(c) ? ' unread' : '');
+    const av = document.createElement('div'); av.className = 'av'; chatAvatar(av, c);
+    const live = activeCalls[c.id];
+    const right = live ? '<span class="live-pill">Live</span>' : `<span class="time">${when(c.updatedAt)}</span>`;
+    const preview = c.lastMessage ? ((c.isGroup && c.lastFrom && !c.lastSys ? (c.lastFrom === me.uid ? 'You' : (users[c.lastFrom]?.name || '').split(' ')[0]) + ': ' : '') + c.lastMessage) : 'No messages yet';
+    el.innerHTML = `<div class="meta"><div class="top"><span class="name">${esc(chatTitle(c))}</span>${right}</div><div class="top"><span class="last">${esc(preview)}</span>${isUnread(c) ? '<span class="badge">•</span>' : ''}</div></div>`;
+    el.prepend(av); el.onclick = () => openChat(c.id); L.appendChild(el);
   });
+  if (!list.length && !searchQ && !L.children.length) { const e = document.createElement('div'); e.className = 'sub'; e.style.padding = '16px 10px'; e.innerHTML = 'No chats yet. Search a friend\'s <b>@username</b> above to add them.'; L.appendChild(e); }
 }
 
 function renderHead() {
   const c = chats[activeChat]; if (!c) return;
-  $('chatName').textContent = chatTitle(c);
-  setAvatar($('chatAv'), c.isGroup ? { name: c.name } : users[others(c)[0]], c.isGroup);
-  $('chatSub').textContent = c.isGroup ? c.members.map(m => users[m]?.name || '…').join(', ') : (isOnline(users[others(c)[0]]) ? 'Online' : 'Offline');
+  $('chatName').textContent = chatTitle(c); chatAvatar($('chatAv'), c);
+  const o = users[others(c)[0]];
+  $('chatSub').textContent = c.isGroup ? `${c.members.length} members` : (isOnline(o) ? 'Online' : (o?.username ? '@' + o.username : ''));
   const live = activeCalls[c.id];
-  $('voiceBtn').textContent = live ? '📞 Join call' : '📞 Voice';
-  $('videoBtn').classList.toggle('hidden', !!live);
+  $('voiceBtn').title = live ? 'Join call' : 'Voice call';
+  $('voiceBtn').style.color = live ? 'var(--green)' : '';
   renderMembers();
 }
 
+function openChat(id) {
+  if (!chats[id]) return;
+  activeChat = id; markRead(id); $('app').classList.add('inchat');
+  $('noChat').classList.add('hidden'); $('chat').classList.remove('hidden');
+  renderHead(); renderList();
+  unsubMsgs?.(); $('messages').innerHTML = ''; lastGroup = null;
+  unsubMsgs = onSnapshot(query(collection(db, 'chats', id, 'messages'), orderBy('at', 'asc'), limit(300)), snap => {
+    snap.docChanges().forEach(ch => { if (ch.type === 'added') addMsg(ch.doc.data(), $('messages'), id); });
+    markRead(id);
+  });
+  if (matchMedia('(min-width:761px)').matches) $('msgIn').focus();
+}
+function closeChat() { activeChat = null; unsubMsgs?.(); $('chat').classList.add('hidden'); $('panel').classList.add('hidden'); $('noChat').classList.remove('hidden'); $('app').classList.remove('inchat'); renderList(); }
+$('back').onclick = () => { $('app').classList.remove('inchat'); };
+$('chatInfo').onclick = () => { $('panel').classList.remove('hidden'); renderMembers(); };
+
+let lastGroup = null;
+function addMsg(m, box, chatId) {
+  const at = ms(m.at) || Date.now();
+  if (m.sys) { const d = document.createElement('div'); d.className = 'sys'; d.textContent = m.text; box.appendChild(d); box._last = null; box.scrollTop = 1e9; return; }
+  const mine = m.from === me.uid;
+  let g = box._last;
+  if (!g || g._from !== m.from || at - g._at > 5 * 60e3) {
+    g = document.createElement('div'); g.className = 'msg-group ' + (mine ? 'me' : 'them'); g._from = m.from;
+    if (!mine && chats[chatId]?.isGroup) g.innerHTML = `<div class="who">${esc(users[m.from]?.name || '…')}</div>`;
+    box.appendChild(g); box._last = g;
+  }
+  g._at = at;
+  const b = document.createElement('div');
+  if (m.image) {
+    b.className = 'bubble img'; const img = new Image(); img.src = m.image; img.alt = 'Photo';
+    img.onclick = () => { $('viewerImg').src = m.image; $('viewer').classList.remove('hidden'); };
+    img.onload = () => { box.scrollTop = 1e9; };
+    b.appendChild(img);
+    if (m.text) { const t = document.createElement('div'); t.className = 'bubble'; t.textContent = m.text; g.appendChild(b); b.after(t); }
+  } else { b.className = 'bubble'; b.textContent = m.text; }
+  if (!b.isConnected) g.appendChild(b);
+  g.querySelector('.stamp')?.remove();
+  const s = document.createElement('div'); s.className = 'stamp'; s.textContent = when(at); g.appendChild(s);
+  box.scrollTop = 1e9;
+}
+$('viewer').onclick = () => $('viewer').classList.add('hidden');
+
+async function sendMessage(chatId, text, extra = {}) {
+  const sys = !!extra.sys;
+  await addDoc(collection(db, 'chats', chatId, 'messages'), { from: me.uid, text, sys, at: serverTimestamp(), ...(extra.image ? { image: extra.image } : {}) });
+  await updateDoc(doc(db, 'chats', chatId), { lastMessage: extra.image ? 'Photo' : text, lastFrom: me.uid, lastSys: sys, updatedAt: serverTimestamp() });
+}
+$('composer').onsubmit = e => { e.preventDefault(); const t = $('msgIn').value.trim(); if (!t || !activeChat) return; $('msgIn').value = ''; sendMessage(activeChat, t); };
+
+/* ---------- photos & screenshots ---------- */
+// Images are shrunk in the browser and saved inside the message (Firestore allows ~1 MB per message).
+async function compressImage(file, maxSide = 1280) {
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
+  let q = .82, side = maxSide, out;
+  do {
+    const s = Math.min(1, side / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+    out = c.toDataURL('image/jpeg', q); q -= .12; side *= .85;
+  } while (out.length > 700000 && q > .3);
+  URL.revokeObjectURL(img.src);
+  return out;
+}
+async function sendImage(file, chatId = activeChat) {
+  if (!file || !file.type.startsWith('image/') || !chatId) return;
+  const t = toast('Sending photo…', '', { ms: 15000 });
+  try { const data = await compressImage(file); await sendMessage(chatId, '', { image: data }); }
+  catch (e) { toast('Could not send that image', e.message || ''); }
+  t.close();
+}
+$('attachBtn').onclick = () => $('fileIn').click();
+$('fileIn').onchange = () => { [...$('fileIn').files].forEach(f => sendImage(f)); $('fileIn').value = ''; };
+addEventListener('paste', e => {
+  const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/'));
+  if (!f) return;
+  const target = call && document.activeElement === $('callMsgIn') ? call.chatId : activeChat;
+  if (target) { e.preventDefault(); sendImage(f, target); }
+});
+['dragenter', 'dragover'].forEach(ev => $('dropZone').addEventListener(ev, e => { e.preventDefault(); $('dropHint').classList.remove('hidden'); }));
+['dragleave', 'drop'].forEach(ev => $('dropZone').addEventListener(ev, e => { e.preventDefault(); $('dropHint').classList.add('hidden'); }));
+$('dropZone').addEventListener('drop', e => [...e.dataTransfer.files].forEach(f => sendImage(f)));
+
+/* ---------- details panel / members ---------- */
+$('membersBtn').onclick = () => { $('panel').classList.toggle('hidden'); renderMembers(); };
+$('closePanel').onclick = () => $('panel').classList.add('hidden');
 function renderMembers() {
-  const c = chats[activeChat]; if (!c) return;
-  $('memberCount').textContent = c.members.length;
-  $('membersTitle').textContent = `${c.isGroup ? 'Group members' : 'People'} (${c.members.length})`;
-  $('addMember').classList.toggle('hidden', !c.isGroup);
+  const c = chats[activeChat]; if (!c || $('panel').classList.contains('hidden')) return;
+  chatAvatar($('panelAv'), c); $('panelName').textContent = chatTitle(c);
+  const o = users[others(c)[0]];
+  $('panelSub').textContent = c.isGroup ? `Group · ${c.members.length} members` : (o?.username ? '@' + o.username : '');
+  $('membersTitle').textContent = c.isGroup ? `Members · ${c.members.length}` : 'People';
+  $('addMember').classList.toggle('hidden', !c.isGroup || !isAdmin(c));
   const live = activeCalls[c.id]?.participants || [];
-  const sorted = [...c.members].sort((a, b) => (b === me.uid) - (a === me.uid) || (isOnline(users[b]) - isOnline(users[a])) || (users[a]?.name || '').localeCompare(users[b]?.name || ''));
+  const sorted = [...c.members].sort((a, b) => (b === me.uid) - (a === me.uid) || isOnline(users[b]) - isOnline(users[a]) || (users[a]?.name || '').localeCompare(users[b]?.name || ''));
   $('memberList').innerHTML = '';
   sorted.forEach(uid => {
-    const u = users[uid];
-    const el = document.createElement('div'); el.className = 'member';
-    const av = document.createElement('div'); av.className = 'avatar'; setAvatar(av, u);
-    const tags = (uid === me.uid ? '<span class="tag">You</span>' : '') + (c.createdBy === uid ? '<span class="tag">Admin</span>' : '') + (live.includes(uid) ? '<span class="tag" style="background:#14532d">In call</span>' : '');
-    const amAdmin = c.isGroup && c.createdBy === me.uid && uid !== me.uid;
-    const inCall = live.includes(uid), callId = activeCalls[c.id]?.id;
-    const acts = !amAdmin ? '' : `<div class="acts">${inCall ? `<button data-a="mute">🔇 Mute</button><button data-a="camoff">📷 Cam off</button><button data-a="kick">⛔ Remove from call</button>` : ''}<button class="danger" data-a="remove">Remove from group</button></div>`;
-    el.innerHTML = `<div class="mi"><div class="mn">${esc(u?.name || '…')}${tags}</div><div class="ms">${isOnline(u) ? '● Online' : 'Offline'} · ${esc(u?.code || '')}</div>${acts}</div>`;
-    el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => adminAction(b.dataset.a, c.id, uid, callId));
-    el.prepend(av); $('memberList').appendChild(el);
+    const u = uid === me.uid ? users[me.uid] : users[uid];
+    const el = document.createElement('div'); el.className = 'row member'; el.style.cursor = 'default';
+    const av = document.createElement('div'); av.className = 'av sm'; setAvatar(av, u, { dot: true });
+    const tags = (uid === me.uid ? '<span class="tag">You</span>' : '') + (c.isGroup && c.createdBy === uid ? '<span class="tag">Admin</span>' : '') + (live.includes(uid) ? '<span class="tag" style="color:var(--live-fg);background:var(--live-bg)">In call</span>' : '');
+    const canAct = c.isGroup && isAdmin(c) && uid !== me.uid;
+    el.innerHTML = `<div class="meta"><div class="name">${esc(u?.name || '…')}${tags}</div><div class="last">${isOnline(u) ? 'Online' : (u?.username ? '@' + esc(u.username) : '')}</div>${canAct ? '<div class="acts"><button class="btn danger small" data-a="remove">Remove</button></div>' : ''}</div>`;
+    el.prepend(av);
+    el.querySelector('[data-a]')?.addEventListener('click', () => adminAction('remove', c.id, uid));
+    $('memberList').appendChild(el);
   });
 }
-$('membersBtn').onclick = () => { $('membersPanel').classList.toggle('hidden'); renderMembers(); };
-$('closeMembers').onclick = () => $('membersPanel').classList.add('hidden');
 $('addMemberBtn').onclick = async () => {
-  const v = $('addMemberIn').value.trim().toLowerCase(); $('addMemberErr').textContent = '';
-  if (!v || !activeChat) return;
-  const r = await getDocs(query(collection(db, 'users'), where(v.includes('@') ? 'emailLower' : 'code', '==', v)));
-  if (r.empty) return $('addMemberErr').textContent = 'No Huddle account found for that.';
-  const uid = r.docs[0].id, c = chats[activeChat];
-  if (c.members.includes(uid)) return $('addMemberErr').textContent = 'Already in the group.';
-  await updateDoc(doc(db, 'chats', activeChat), { members: arrayUnion(uid) });
-  watchUser(uid); $('addMemberIn').value = '';
-  sendMessage(activeChat, `${users[me.uid].name} added ${r.docs[0].data().name}`, true);
+  $('addMemberErr').textContent = '';
+  const u = await findUser($('addMemberIn').value); const c = chats[activeChat];
+  if (!u) return $('addMemberErr').textContent = 'No one with that username.';
+  if (c.members.includes(u.uid)) return $('addMemberErr').textContent = 'Already in the group.';
+  await updateDoc(doc(db, 'chats', activeChat), { members: arrayUnion(u.uid) });
+  watchUser(u.uid); $('addMemberIn').value = '';
+  sendMessage(activeChat, `${users[me.uid].name} added ${u.name}`, { sys: true });
 };
 
-function toast(t) { $('toast').textContent = t; $('toast').classList.remove('hidden'); clearTimeout(toast.h); toast.h = setTimeout(() => $('toast').classList.add('hidden'), 2500); }
+/* ---------- new group ---------- */
+$('newGroupBtn').onclick = () => {
+  $('mErr').textContent = ''; $('mPeople').value = ''; $('mName').value = '';
+  $('mTitle').textContent = 'New group'; $('mHelp').textContent = 'Name it and add friends by username, separated by commas.';
+  $('modal').classList.remove('hidden'); $('mName').focus();
+};
+$('mCancel').onclick = () => $('modal').classList.add('hidden');
+$('mOk').onclick = async () => {
+  const names = $('mPeople').value.split(/[,\s]+/).filter(Boolean);
+  if (!names.length) return $('mErr').textContent = 'Add at least one person.';
+  const uids = [];
+  for (const n of names) { const u = await findUser(n); if (!u) return $('mErr').textContent = `No one called ${n}.`; if (u.uid !== me.uid) uids.push(u.uid); }
+  const name = $('mName').value.trim() || 'Group';
+  const r = await addDoc(collection(db, 'chats'), { members: [me.uid, ...new Set(uids)], isGroup: true, name, createdBy: me.uid, updatedAt: serverTimestamp(), lastMessage: '' });
+  await sendMessage(r.id, `${users[me.uid].name} created "${name}"`, { sys: true });
+  $('modal').classList.add('hidden'); uids.forEach(watchUser);
+  setTimeout(() => openChat(r.id), 300);
+};
+
+/* ---------- invite links ---------- */
 async function shareLink(chatId) {
   const c = chats[chatId]; if (!c) return;
   let key = c.inviteCode;
@@ -339,186 +763,117 @@ async function shareLink(chatId) {
     await updateDoc(doc(db, 'chats', chatId), upd);
   }
   const link = `${location.origin}${location.pathname}?join=${chatId}&k=${key}`;
-  try { await navigator.clipboard.writeText(link); toast('Invite link copied! Anyone with it can join this chat and its calls.'); }
+  try { await navigator.clipboard.writeText(link); toast('Invite link copied', 'Anyone with it can join this chat and its calls.'); }
   catch (e) { prompt('Copy this invite link:', link); }
   return link;
 }
 $('shareBtn').onclick = () => shareLink(activeChat);
 $('callShareBtn').onclick = () => call && shareLink(call.chatId);
-
 async function handleInvite() {
   const p = new URLSearchParams(location.search), id = p.get('join'), k = p.get('k');
   if (!id || !k) return;
   history.replaceState(null, '', location.pathname);
   try { await updateDoc(doc(db, 'chats', id), { members: arrayUnion(me.uid), joinKey: k }); }
-  catch (e) { return alert('That invite link is invalid or expired.'); }
+  catch (e) { return toast('That invite link is invalid or expired'); }
   for (let i = 0; i < 40 && !chats[id]; i++) await new Promise(r => setTimeout(r, 250));
-  if (!chats[id]) return;
-  openChat(id);
-  const callId = chats[id].activeCall;
-  if (callId) {
-    const cs = await getDoc(doc(db, 'calls', callId)).catch(() => null);
-    if (cs?.data()?.active) {
-      $('ringText').innerHTML = `📹 There's a call going on in <b>${esc(chatTitle(chats[id]))}</b>`;
-      $('joinRingBtn').onclick = () => { $('ring').classList.add('hidden'); dismissed.add(callId); joinCall(id, cs.data().video, { id: callId, ...cs.data() }); };
-      $('dismissRingBtn').onclick = () => { $('ring').classList.add('hidden'); dismissed.add(callId); };
-      $('ring').classList.remove('hidden');
-    }
-  }
+  if (chats[id]) openChat(id);
 }
 
-/* ---------- admin controls (group owner) ---------- */
-async function adminCmd(callId, to, what) {
-  await addDoc(collection(db, 'calls', callId, 'signals'), { from: me.uid, to, type: 'cmd', data: { what }, at: serverTimestamp() });
-}
-async function adminAction(what, chatId, uid, callId) {
-  const name = users[uid]?.name || 'them';
-  if (what === 'remove') {
-    if (!confirm(`Remove ${name} from this group?`)) return;
-    if (callId) await adminCmd(callId, uid, 'kick').catch(() => {});
-    await updateDoc(doc(db, 'chats', chatId), { members: arrayRemove(uid) });
-    sendMessage(chatId, `${users[me.uid].name} removed ${name}`, true);
-  } else if (callId) {
-    await adminCmd(callId, uid, what);
-    toast(what === 'mute' ? `Muted ${name}` : what === 'camoff' ? `Turned off ${name}'s camera` : `Removed ${name} from the call`);
-    if (what === 'kick') sendMessage(chatId, `${users[me.uid].name} removed ${name} from the call`, true);
-  }
-}
+/* ---------- calls: discovery, ringing, heartbeat ---------- */
+let call = null; // {id, chatId, video, stream, screen, peers:{uid:{pc,remote,audioTx,videoTx,pending}}, unsubs:[], beat}
 
-function openChat(id) {
-  activeChat = id; $('app').classList.add('inchat');
-  $('noChat').classList.add('hidden'); $('chatView').classList.remove('hidden');
-  renderHead(); renderChatList();
-  unsubMsgs?.(); $('messages').innerHTML = '';
-  unsubMsgs = onSnapshot(query(collection(db, 'chats', id, 'messages'), orderBy('at', 'asc'), limit(300)), snap => {
-    snap.docChanges().forEach(ch => { if (ch.type === 'added') addMsg(ch.doc.data()); });
-  });
-  $('msgIn').focus();
-}
-$('back').onclick = () => $('app').classList.remove('inchat');
-
-function addMsg(m, box = $('messages'), chatId = activeChat) {
-  const d = document.createElement('div');
-  if (m.sys) { d.className = 'msg sys'; d.textContent = m.text; }
-  else {
-    const mine = m.from === me.uid; d.className = 'msg ' + (mine ? 'me' : 'them');
-    const showWho = !mine && chats[chatId]?.isGroup;
-    const t = m.at?.toDate ? m.at.toDate().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
-    d.innerHTML = (showWho ? `<div class="who">${esc(users[m.from]?.name || '…')}</div>` : '') + esc(m.text) + `<small>${t}</small>`;
-  }
-  box.appendChild(d); box.scrollTop = 1e9;
+/*
+ * Is a call really still going? A call is "live" when its record says active AND
+ * participants are actually present. People who close their tab never get to say
+ * "I left", so we use the heartbeat timestamps in call.seen ({ uid: Timestamp }).
+ *
+ * Window: 45s (3 missed 15s heartbeats). Long enough for a Wi-Fi blip, short enough that ghosts clear fast.
+ */
+function isCallLive(c) {
+  if (!c.active || !c.participants?.length) return false;
+  // live = at least one person checked in within the last 3 heartbeats (45s).
+  // Calls from before heartbeats existed have no `seen`, so they count as ended.
+  const cutoff = Date.now() - HEARTBEAT_MS * 3;
+  return Object.values(c.seen || {}).some(t => ms(t) > cutoff || t === null);   // null = server time still pending (just joined)
 }
 
-async function sendMessage(chatId, text, sys = false) {
-  await addDoc(collection(db, 'chats', chatId, 'messages'), { from: me.uid, text, sys, at: serverTimestamp() });
-  await updateDoc(doc(db, 'chats', chatId), { lastMessage: text, updatedAt: serverTimestamp() });
-}
-$('composer').onsubmit = e => { e.preventDefault(); const t = $('msgIn').value.trim(); if (!t || !activeChat) return; $('msgIn').value = ''; sendMessage(activeChat, t); };
-
-/* ---------- new chat / group ---------- */
-let modalMode = 'chat';
-function openModal(mode) {
-  modalMode = mode; $('mErr').textContent = ''; $('mEmails').value = ''; $('mName').value = '';
-  $('mTitle').textContent = mode === 'chat' ? 'New chat' : 'New group';
-  $('mHelp').textContent = mode === 'chat' ? "Enter your friend's email or friend code (shown under their name). They need to have signed in to Huddle once." : 'Name your group and add friends by email or friend code, separated by commas.';
-  $('mName').classList.toggle('hidden', mode === 'chat');
-  $('mEmails').placeholder = mode === 'chat' ? 'friend@email.com or code' : 'a@email.com, x7k2p9, …';
-  $('modal').classList.remove('hidden'); (mode === 'chat' ? $('mEmails') : $('mName')).focus();
-}
-$('newChatBtn').onclick = () => openModal('chat');
-$('newGroupBtn').onclick = () => openModal('group');
-$('mCancel').onclick = () => $('modal').classList.add('hidden');
-$('mOk').onclick = async () => {
-  const emails = $('mEmails').value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
-  if (!emails.length) return $('mErr').textContent = 'Add at least one email.';
-  const uids = [];
-  for (const e of emails) {
-    let r = await getDocs(query(collection(db, 'users'), where(e.includes('@') ? 'emailLower' : 'code', '==', e)));
-    if (r.empty) return $('mErr').textContent = `No Huddle account for ${e} yet. Ask them to sign in once.`;
-    if (r.docs[0].id !== me.uid) uids.push(r.docs[0].id);
-  }
-  if (!uids.length) return $('mErr').textContent = "That's you!";
-  let id;
-  if (modalMode === 'chat') {
-    id = [me.uid, uids[0]].sort().join('_');
-    await setDoc(doc(db, 'chats', id), { members: [me.uid, uids[0]].sort(), isGroup: false }, { merge: true });
-  } else {
-    const name = $('mName').value.trim() || 'Group chat';
-    const r = await addDoc(collection(db, 'chats'), { members: [me.uid, ...new Set(uids)], isGroup: true, name, createdBy: me.uid, updatedAt: serverTimestamp(), lastMessage: '' });
-    id = r.id; await sendMessage(id, `${users[me.uid].name} created "${name}"`, true);
-  }
-  $('modal').classList.add('hidden'); uids.forEach(watchUser);
-  setTimeout(() => openChat(id), 300);
-};
-
-/* ---------- calls (mesh WebRTC, Firestore signaling) ---------- */
-let call = null; // {id, chatId, video, stream, screen, peers:{uid:{pc,el}}, unsubs:[]}
-
+const ringing = {};   // callId -> toast element
 function listenCalls() {
   onSnapshot(query(collection(db, 'calls'), where('members', 'array-contains', me.uid)), snap => {
     activeCalls = {};
-    snap.docs.forEach(d => { const c = { id: d.id, ...d.data() }; if (c.active && c.participants?.length) activeCalls[c.chatId] = c; });
-    renderChatList(); if (activeChat) renderHead();
-    // ring for calls I'm not in
-    const ringFor = Object.values(activeCalls).find(c => (!call || call.id !== c.id) && !c.participants.includes(me.uid) && !dismissed.has(c.id));
-    if (ringFor) {
-      const ch = chats[ringFor.chatId];
-      $('ringText').innerHTML = `${ringFor.video ? '📹' : '📞'} <b>${esc(users[ringFor.startedBy]?.name || 'Someone')}</b> is calling${ch?.isGroup ? ' in <b>' + esc(ch.name) + '</b>' : ''}`;
-      $('joinRingBtn').onclick = () => { $('ring').classList.add('hidden'); dismissed.add(ringFor.id); joinCall(ringFor.chatId, ringFor.video); };
-      $('dismissRingBtn').onclick = () => { $('ring').classList.add('hidden'); dismissed.add(ringFor.id); };
-      $('ring').classList.remove('hidden');
-    } else $('ring').classList.add('hidden');
-    if (call && !snap.docs.find(d => d.id === call.id)?.data().active) leaveCall();
-  });
+    snap.docs.forEach(d => { const c = { id: d.id, ...d.data() }; if (isCallLive(c)) activeCalls[c.chatId] = c; });
+    renderList(); if (activeChat) renderHead();
+    // ring for live calls I'm not in yet
+    const liveIds = new Set(Object.values(activeCalls).map(c => c.id));
+    for (const c of Object.values(activeCalls)) {
+      if ((call && call.id === c.id) || c.participants.includes(me.uid) || dismissed.has(c.id) || ringing[c.id]) continue;
+      if (!chats[c.chatId]) continue;
+      const ch = chats[c.chatId], caller = users[c.startedBy];
+      const title = ch.isGroup ? `${ch.name}` : (caller?.name || 'Incoming call');
+      const desc = `${ch.isGroup ? (caller?.name || 'Someone') + ' started a' : 'Incoming'} ${c.video ? 'video' : 'voice'} call`;
+      startRing(); sysNotify(title, desc);
+      ringing[c.id] = toast(title, desc, {
+        ring: true, ms: 30000, user: ch.isGroup ? null : caller, group: ch.isGroup, groupName: ch.name,
+        actions: [['Decline', 'danger', () => {}], ['Join', 'primary', () => joinCall(c.chatId, c.video)]],
+        onClose: () => { dismissed.add(c.id); delete ringing[c.id]; if (!Object.keys(ringing).length) stopRing(); }
+      });
+    }
+    // stop ringing for calls that ended
+    for (const id of Object.keys(ringing)) if (!liveIds.has(id)) ringing[id].close();
+    if (call && !snap.docs.find(d => d.id === call.id)?.data().active) leaveCall(false);
+  }, e => console.warn('calls', e));
 }
+// re-check every 20s so stale "Live" labels disappear even when nothing else changes
+setInterval(() => { if (!me) return; for (const [k, c] of Object.entries(activeCalls)) if (!isCallLive(c)) delete activeCalls[k]; renderList(); if (activeChat) renderHead(); }, 20000);
 
 $('voiceBtn').onclick = () => joinCall(activeChat, activeCalls[activeChat]?.video ?? false);
 $('videoBtn').onclick = () => joinCall(activeChat, true);
 
-async function joinCall(chatId, video, known) {
+async function joinCall(chatId, video) {
   if (call) return;
   const c = chats[chatId]; if (!c) return;
+  Object.values(ringing).forEach(t => t.close()); stopRing();
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: true, video }); }
   catch (e) {
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); video = false; }
-    catch (e2) { return alert('Could not access your microphone: ' + e2.message); }
+    catch (e2) { return toast('Microphone blocked', 'Allow mic access in your browser to call.'); }
   }
-  const existing = activeCalls[chatId] || known;
+  const existing = activeCalls[chatId];
   let callId, startedNew = false;
   if (existing) {
     callId = existing.id;
-    await updateDoc(doc(db, 'calls', callId), { participants: arrayUnion(me.uid), members: arrayUnion(me.uid) });
+    await updateDoc(doc(db, 'calls', callId), { participants: arrayUnion(me.uid), members: arrayUnion(me.uid), ['seen.' + me.uid]: serverTimestamp() });
   } else {
-    const r = await addDoc(collection(db, 'calls'), { chatId, members: c.members, startedBy: me.uid, video, active: true, participants: [me.uid], createdAt: serverTimestamp() });
+    const r = await addDoc(collection(db, 'calls'), { chatId, members: c.members, startedBy: me.uid, video, active: true, participants: [me.uid], seen: { [me.uid]: serverTimestamp() }, createdAt: serverTimestamp() });
     callId = r.id; startedNew = true;
     updateDoc(doc(db, 'chats', chatId), { activeCall: callId }).catch(() => {});
   }
-  call = { id: callId, chatId, video, stream, screen: null, peers: {}, unsubs: [], joinedAt: Date.now() };
+  call = { id: callId, chatId, video, stream, screen: null, peers: {}, unsubs: [] };
   dismissed.add(callId);
+  call.beat = setInterval(() => updateDoc(doc(db, 'calls', callId), { ['seen.' + me.uid]: serverTimestamp() }).catch(() => {}), HEARTBEAT_MS);
   $('call').classList.remove('hidden');
-  $('callTop').textContent = (video ? '🎥 ' : '📞 ') + chatTitle(c);
+  $('callTitle').textContent = chatTitle(c);
   updateCtl(); renderTiles(); startCallChat();
-  $('emergencyBtn').classList.toggle('hidden', c.createdBy !== me.uid);
-  if (startedNew) sendMessage(chatId, `${users[me.uid].name} started a ${video ? 'video' : 'voice'} call`, true);
+  $('emergencyBtn').classList.toggle('hidden', !isAdmin(c));
+  if (startedNew) sendMessage(chatId, `${users[me.uid].name} started a ${video ? 'video' : 'voice'} call`, { sys: true });
 
-  // incoming signals addressed to me
   call.unsubs.push(onSnapshot(query(collection(db, 'calls', callId, 'signals'), where('to', '==', me.uid)), snap => {
     snap.docChanges().forEach(ch => { if (ch.type === 'added') { onSignal(ch.doc.data()); deleteDoc(ch.doc.ref).catch(() => {}); } });
   }));
-  // participant changes: newcomers call people already there; drop leavers
   call.unsubs.push(onSnapshot(doc(db, 'calls', callId), s => {
     const d = s.data(); if (!d || !call) return;
     for (const uid of Object.keys(call.peers)) if (!d.participants.includes(uid)) dropPeer(uid);
+    const n = d.participants.length;
+    $('callSub').textContent = n <= 1 ? 'Waiting for others to join…' : `${n} people`;
     renderTiles();
   }));
-  // I'm the newcomer: send offers to everyone already in the call
   const snap = await getDoc(doc(db, 'calls', callId));
   for (const uid of snap.data().participants) if (uid !== me.uid) makeOffer(uid);
 }
 
-// Prefer VP8: hardware H.264 on some laptops sends pink/purple washed-out video
-function preferVP8(tx) {
+/* ---------- WebRTC mesh ---------- */
+function preferVP8(tx) {   // hardware H.264 on some laptops sends pink/purple video, VP8 avoids it
   try {
     const caps = RTCRtpReceiver.getCapabilities?.('video')?.codecs; if (!caps || !tx.setCodecPreferences) return;
     const rank = c => /vp8/i.test(c.mimeType) ? 0 : /vp9/i.test(c.mimeType) ? 1 : /h264/i.test(c.mimeType) ? 3 : 2;
@@ -526,12 +881,10 @@ function preferVP8(tx) {
   } catch (e) {}
 }
 function newPeer(uid, offerer) {
-  const pc = new RTCPeerConnection(ICE);
-  const remote = new MediaStream();
+  const pc = new RTCPeerConnection(ICE), remote = new MediaStream();
   const peer = { pc, remote, pending: [] };
   call.peers[uid] = peer;
   if (offerer) {
-    // one audio + one video slot; the video slot exists even in voice calls so screen share works
     peer.audioTx = pc.addTransceiver(call.stream.getAudioTracks()[0] || 'audio', { direction: 'sendrecv', streams: [call.stream] });
     peer.videoTx = pc.addTransceiver(call.screen || call.stream.getVideoTracks()[0] || 'video', { direction: 'sendrecv', streams: [call.stream] });
     preferVP8(peer.videoTx);
@@ -539,7 +892,7 @@ function newPeer(uid, offerer) {
   pc.ontrack = e => {
     remote.getTracks().filter(t => t.kind === e.track.kind).forEach(t => remote.removeTrack(t));
     remote.addTrack(e.track);
-    if (e.track.kind === 'video') { e.track.onmute = renderTiles; e.track.onunmute = renderTiles; }
+    e.track.onmute = renderTiles; e.track.onunmute = renderTiles;
     renderTiles();
   };
   pc.onicecandidate = e => { if (e.candidate) signal(uid, 'candidate', e.candidate.toJSON()); };
@@ -548,7 +901,6 @@ function newPeer(uid, offerer) {
   return peer;
 }
 const signal = (to, type, data) => addDoc(collection(db, 'calls', call.id, 'signals'), { from: me.uid, to, type, data: JSON.parse(JSON.stringify(data)), at: serverTimestamp() });
-
 async function makeOffer(uid) {
   const p = newPeer(uid, true);
   await p.pc.setLocalDescription(await p.pc.createOffer());
@@ -556,15 +908,8 @@ async function makeOffer(uid) {
 }
 async function onSignal({ from, type, data }) {
   if (!call) return;
-  if (type === 'cmd') {
-    if (from !== chats[call.chatId]?.createdBy) return;   // only the group owner can do this
-    const by = users[from]?.name || 'The admin';
-    if (data.what === 'mute') { call.stream.getAudioTracks().forEach(t => t.enabled = false); updateCtl(); toast(`${by} muted you`); }
-    if (data.what === 'camoff') { call.stream.getVideoTracks().forEach(t => t.enabled = false); if (call.screen) await stopScreen(); updateCtl(); renderTiles(); toast(`${by} turned your camera off`); }
-    if (data.what === 'emergency') { try { call.stream.getTracks().forEach(t => t.stop()); call.screen?.stop(); } catch (e) {} location.replace(EMERGENCY_URL); return; }
-    if (data.what === 'kick') { await leaveCall(); alert(`${by} removed you from the call.`); }
-    return;
-  }
+  if (type === 'cmd') return onCommand(from, data.what);
+  if (type === 'state') { const p = call.peers[from]; if (p) { p.state = data; renderTiles(); } return; }
   if (type === 'offer') {
     if (call.peers[from]) dropPeer(from);
     const p = newPeer(from, false);
@@ -578,130 +923,176 @@ async function onSignal({ from, type, data }) {
     await p.pc.setLocalDescription(await p.pc.createAnswer());
     signal(from, 'answer', { type: 'answer', sdp: p.pc.localDescription.sdp });
     p.pending.forEach(c => p.pc.addIceCandidate(c).catch(() => {})); p.pending = [];
+    shareState();
   } else if (type === 'answer') {
     const p = call.peers[from]; if (!p) return;
     await p.pc.setRemoteDescription(data);
     p.pending.forEach(c => p.pc.addIceCandidate(c).catch(() => {})); p.pending = [];
+    shareState();
   } else if (type === 'candidate') {
     const p = call.peers[from]; if (!p) return;
     if (p.pc.remoteDescription) p.pc.addIceCandidate(data).catch(() => {}); else p.pending.push(data);
   }
 }
 function dropPeer(uid) { call?.peers[uid]?.pc.close(); if (call) delete call.peers[uid]; renderTiles(); }
+// tell others whether my mic/camera is on, so their tiles show the right icons
+function shareState() {
+  if (!call) return;
+  const data = { mic: !!call.stream.getAudioTracks()[0]?.enabled, cam: !!(call.screen || call.stream.getVideoTracks().find(t => t.enabled)) };
+  Object.keys(call.peers).forEach(uid => signal(uid, 'state', data).catch(() => {}));
+}
 
+/* ---------- admin + emergency ---------- */
+async function adminCmd(callId, to, what) {
+  await addDoc(collection(db, 'calls', callId, 'signals'), { from: me.uid, to, type: 'cmd', data: { what }, at: serverTimestamp() });
+}
+async function adminAction(what, chatId, uid, callId = activeCalls[chatId]?.id || call?.id) {
+  const name = users[uid]?.name || 'them';
+  if (what === 'remove') {
+    if (!confirm(`Remove ${name} from this group?`)) return;
+    if (callId) await adminCmd(callId, uid, 'kick').catch(() => {});
+    await updateDoc(doc(db, 'chats', chatId), { members: arrayRemove(uid) });
+    sendMessage(chatId, `${users[me.uid].name} removed ${name}`, { sys: true });
+    return;
+  }
+  if (!callId) return;
+  try {
+    await adminCmd(callId, uid, what);
+    toast(what === 'mute' ? `Muted ${name}` : what === 'camoff' ? `Turned off ${name}'s camera` : `Removed ${name} from the call`);
+    if (what === 'kick') sendMessage(chatId, `${users[me.uid].name} removed ${name} from the call`, { sys: true });
+  } catch (e) { toast('That didn\'t work', 'Only the group admin can do that.'); }
+}
+async function onCommand(from, what) {
+  const c = chats[call.chatId];
+  if (!isAdmin(c, from)) return;   // groups: only the admin. 1:1: either person.
+  const by = users[from]?.name || 'The admin';
+  if (what === 'mute') { call.stream.getAudioTracks().forEach(t => t.enabled = false); updateCtl(); shareState(); toast(`${by} muted you`); }
+  if (what === 'camoff') { call.stream.getVideoTracks().forEach(t => t.enabled = false); if (call.screen) await stopScreen(); updateCtl(); renderTiles(); shareState(); toast(`${by} turned off your camera`); }
+  if (what === 'kick') { await leaveCall(); toast(`${by} removed you from the call`); }
+  if (what === 'emergency') {
+    try { call.stream.getTracks().forEach(t => t.stop()); call.screen?.stop(); } catch (e) {}
+    location.replace(EMERGENCY_URL);
+  }
+}
+$('emergencyBtn').onclick = async () => {
+  if (!call) return;
+  const c = call, targets = Object.keys(c.peers);
+  await Promise.all(targets.map(uid => adminCmd(c.id, uid, 'emergency').catch(() => {})));
+  await leaveCall();
+  toast('Emergency sent', 'Everyone else was moved to Khan Academy SAT.');
+};
+
+/* ---------- tiles ---------- */
 const tileEls = {};
-function tile(key, name, u) {
+function tile(key) {
   if (!tileEls[key]) {
     const el = document.createElement('div'); el.className = 'tile novideo';
-    el.innerHTML = '<video autoplay playsinline></video><div class="avatar big"></div><div class="label"></div>';
+    el.innerHTML = '<video autoplay playsinline></video><div class="av lg"></div><div class="label"></div>';
     tileEls[key] = el;
   }
-  const el = tileEls[key]; el.querySelector('.label').textContent = name; setAvatar(el.querySelector('.avatar'), u);
-  return el;
+  return tileEls[key];
 }
 function renderTiles() {
   if (!call) { $('tiles').innerHTML = ''; for (const k in tileEls) delete tileEls[k]; return; }
+  const c = chats[call.chatId], amAdmin = isAdmin(c);
   const keep = new Set(['me']);
-  const mine = tile('me', 'You', users[me.uid]);
+  const mine = tile('me');
+  setAvatar(mine.querySelector('.av'), users[me.uid]);
   const v = mine.querySelector('video'); v.muted = true;
-  const myVideo = call.screen || call.stream.getVideoTracks().find(t => t.enabled);
   const want = call.screen ? new MediaStream([call.screen]) : call.stream;
-  if (v.srcObject !== want && (v.srcObject?.id !== want.id)) v.srcObject = want;
-  v.classList.toggle('mirror', !call.screen);
-  mine.classList.toggle('novideo', !myVideo);
+  if (v.srcObject?.id !== want.id && v.srcObject !== want) v.srcObject = want;
+  v.classList.toggle('mirror', !call.screen); v.classList.toggle('contain', !!call.screen);
+  mine.classList.toggle('novideo', !(call.screen || call.stream.getVideoTracks().find(t => t.enabled)));
+  const myMic = call.stream.getAudioTracks()[0]?.enabled;
+  mine.querySelector('.label').innerHTML = (myMic ? '' : icon('mic-off')) + 'You';
   $('tiles').appendChild(mine);
   for (const [uid, p] of Object.entries(call.peers)) {
     keep.add(uid);
-    const st = p.pc.connectionState;
-    const el = tile(uid, (users[uid]?.name || '…') + (st !== 'connected' ? ' · connecting…' : ''), users[uid]);
+    const el = tile(uid), u = users[uid];
+    setAvatar(el.querySelector('.av'), u);
     const rv = el.querySelector('video'); if (rv.srcObject !== p.remote) rv.srcObject = p.remote;
-    if (chats[call.chatId]?.createdBy === me.uid && !el.querySelector('.tadmin')) {
-      const box = document.createElement('div'); box.className = 'tadmin';
-      box.style.cssText = 'position:absolute;top:8px;right:8px;display:flex;gap:4px;z-index:2';
-      box.innerHTML = '<button data-a="mute" title="Mute">🔇</button><button data-a="camoff" title="Camera off">📷</button><button data-a="kick" title="Remove from call">⛔</button>';
-      box.querySelectorAll('button').forEach(b => { b.style.padding = '4px 7px'; b.onclick = () => adminAction(b.dataset.a, call.chatId, uid, call.id); });
-      el.appendChild(box);
-    }
     const vt = p.remote.getVideoTracks()[0];
-    el.classList.toggle('novideo', !vt || vt.muted || vt.readyState !== 'live');
+    const camOn = p.state ? p.state.cam : (vt && !vt.muted);
+    el.classList.toggle('novideo', !vt || vt.readyState !== 'live' || !camOn);
+    const st = p.pc.connectionState;
+    el.querySelector('.label').innerHTML = (p.state && !p.state.mic ? icon('mic-off') : '') + esc(u?.name || '…') + (st !== 'connected' ? ' · connecting' : '');
+    let box = el.querySelector('.admin');
+    if (amAdmin && !box) {
+      box = document.createElement('div'); box.className = 'admin';
+      box.innerHTML = `<button data-a="mute" title="Mute">${icon('mic-off')}</button><button data-a="camoff" title="Turn off camera">${icon('video-off')}</button>` + (c.isGroup ? `<button data-a="kick" title="Remove from call">${icon('remove')}</button>` : '');
+      box.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { e.stopPropagation(); adminAction(b.dataset.a, call.chatId, uid, call.id); } });
+      el.appendChild(box);
+    } else if (!amAdmin && box) box.remove();
     $('tiles').appendChild(el);
   }
   for (const k in tileEls) if (!keep.has(k)) { tileEls[k].remove(); delete tileEls[k]; }
 }
 
+/* ---------- call controls ---------- */
 function updateCtl() {
   const a = call.stream.getAudioTracks()[0], vt = call.stream.getVideoTracks()[0];
-  $('micBtn').textContent = a?.enabled ? '🎙️ Mute' : '🔇 Unmute'; $('micBtn').classList.toggle('off', !a?.enabled);
+  $('micBtn').innerHTML = icon(a?.enabled ? 'mic' : 'mic-off'); $('micBtn').classList.toggle('off', !a?.enabled); $('micBtn').dataset.tip = a?.enabled ? 'Mute' : 'Unmute';
   $('camBtn').classList.toggle('hidden', !vt);
-  $('camBtn').textContent = vt?.enabled ? '📷 Camera off' : '📷 Camera on'; $('camBtn').classList.toggle('off', vt && !vt.enabled);
-  $('screenBtn').textContent = call.screen ? '🛑 Stop sharing' : '🖥️ Share screen';
+  $('camBtn').innerHTML = icon(vt?.enabled ? 'video' : 'video-off'); $('camBtn').classList.toggle('off', vt && !vt.enabled);
+  $('screenBtn').classList.toggle('off', !!call.screen); $('screenBtn').dataset.tip = call.screen ? 'Stop sharing' : 'Share screen';
 }
-$('micBtn').onclick = () => { const a = call.stream.getAudioTracks()[0]; if (a) a.enabled = !a.enabled; updateCtl(); };
-$('camBtn').onclick = () => { const vt = call.stream.getVideoTracks()[0]; if (vt) vt.enabled = !vt.enabled; updateCtl(); renderTiles(); };
-
-async function setOutgoingVideo(track) {
-  for (const p of Object.values(call.peers)) await p.videoTx.sender.replaceTrack(track || null);
-}
+$('micBtn').onclick = () => { const a = call.stream.getAudioTracks()[0]; if (a) a.enabled = !a.enabled; updateCtl(); renderTiles(); shareState(); };
+$('camBtn').onclick = () => { const vt = call.stream.getVideoTracks()[0]; if (vt) vt.enabled = !vt.enabled; updateCtl(); renderTiles(); shareState(); };
+async function setOutgoingVideo(track) { for (const p of Object.values(call.peers)) await p.videoTx?.sender.replaceTrack(track || null); }
 $('screenBtn').onclick = async () => {
   if (call.screen) return stopScreen();
-  if (!navigator.mediaDevices.getDisplayMedia) return alert('Screen sharing is not supported on this device/browser.');
+  if (!navigator.mediaDevices.getDisplayMedia) return toast('Screen sharing isn\'t supported on this device');
   try {
     const s = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
-    call.screen = s.getVideoTracks()[0];
-    call.screen.onended = stopScreen;
-    await setOutgoingVideo(call.screen);
-    updateCtl(); renderTiles();
-  } catch (e) { if (e.name !== 'NotAllowedError') alert('Could not share screen: ' + e.message); }
+    call.screen = s.getVideoTracks()[0]; call.screen.onended = stopScreen;
+    await setOutgoingVideo(call.screen); updateCtl(); renderTiles(); shareState();
+  } catch (e) { if (e.name !== 'NotAllowedError') toast('Could not share screen', e.message); }
 };
 async function stopScreen() {
   if (!call?.screen) return;
   call.screen.onended = null; call.screen.stop(); call.screen = null;
-  await setOutgoingVideo(call.stream.getVideoTracks()[0]);
-  updateCtl(); renderTiles();
+  await setOutgoingVideo(call.stream.getVideoTracks()[0]); updateCtl(); renderTiles(); shareState();
 }
 
+/* ---------- chat inside the call ---------- */
 let unread = 0;
 const chatOpen = () => !$('callChat').classList.contains('hidden');
 function setCallChat(open) {
   $('callChat').classList.toggle('hidden', !open);
-  if (open) { unread = 0; $('callMsgIn').focus(); $('callMsgs').scrollTop = 1e9; }
+  if (open) { unread = 0; $('callMsgs').scrollTop = 1e9; }
   $('chatBadge').textContent = unread; $('chatBadge').classList.toggle('hidden', !unread);
+  $('chatToggle').classList.toggle('off', open);
 }
 $('chatToggle').onclick = () => setCallChat(!chatOpen());
 $('closeCallChat').onclick = () => setCallChat(false);
 $('callComposer').onsubmit = e => { e.preventDefault(); const t = $('callMsgIn').value.trim(); if (!t || !call) return; $('callMsgIn').value = ''; sendMessage(call.chatId, t); };
 function startCallChat() {
-  $('callMsgs').innerHTML = ''; let first = true;
-  setCallChat(innerWidth > 760);
+  $('callMsgs').innerHTML = ''; $('callMsgs')._last = null; let first = true;
+  setCallChat(innerWidth > 900);
   call.unsubs.push(onSnapshot(query(collection(db, 'chats', call.chatId, 'messages'), orderBy('at', 'asc'), limit(100)), snap => {
     snap.docChanges().forEach(ch => {
       if (ch.type !== 'added') return;
       const m = ch.doc.data(); addMsg(m, $('callMsgs'), call.chatId);
-      if (!first && !chatOpen() && m.from !== me.uid && !m.sys) { unread++; setCallChat(false); }
+      if (!first && !chatOpen() && m.from !== me.uid && !m.sys) { unread++; ding(); setCallChat(false); }
     });
     first = false;
   }));
 }
 
-$('emergencyBtn').onclick = async () => {
-  if (!call) return;
-  const c = call, others = Object.keys(c.peers);
-  await Promise.all(others.map(uid => adminCmd(c.id, uid, 'emergency').catch(() => {})));
-  await leaveCall();   // you stay on Huddle; everyone else is sent away
-  toast('Emergency sent: everyone else was moved to Khan Academy SAT');
-};
 $('leaveBtn').onclick = () => leaveCall();
-async function leaveCall() {
+async function leaveCall(update = true) {
   if (!call) return;
   const c = call; call = null;
+  clearInterval(c.beat);
   c.unsubs.forEach(u => u()); Object.values(c.peers).forEach(p => p.pc.close());
   c.stream.getTracks().forEach(t => t.stop()); c.screen?.stop();
   $('call').classList.add('hidden'); renderTiles();
+  if (!update) return;
   try {
     const s = await getDoc(doc(db, 'calls', c.id));
     const left = (s.data()?.participants || []).filter(u => u !== me.uid);
-    await updateDoc(doc(db, 'calls', c.id), left.length ? { participants: arrayRemove(me.uid) } : { participants: [], active: false });
-    if (!left.length) { updateDoc(doc(db, 'chats', c.chatId), { activeCall: null }).catch(() => {}); sendMessage(c.chatId, `Call ended`, true); }
+    await updateDoc(doc(db, 'calls', c.id), left.length ? { participants: arrayRemove(me.uid), ['seen.' + me.uid]: deleteField() } : { participants: [], active: false });
+    if (!left.length) { updateDoc(doc(db, 'chats', c.chatId), { activeCall: null }).catch(() => {}); sendMessage(c.chatId, 'Call ended', { sys: true }); }
   } catch (e) {}
 }
 </script>
