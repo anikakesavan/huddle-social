@@ -153,6 +153,23 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .cbtn .b{position:absolute;top:-2px;right:-2px;background:var(--red);font-size:11px;font-weight:700;border-radius:9px;min-width:18px;height:18px;display:flex;align-items:center;justify-content:center;padding:0 4px}
 .cbtn[data-tip]:hover:after{content:attr(data-tip);position:absolute;bottom:62px;white-space:nowrap;background:#2c2c2e;padding:4px 8px;border-radius:6px;font-size:12px}
 
+/* mini call window (when you go back to chats during a call) */
+#mini{position:fixed;left:18px;bottom:18px;width:260px;background:#1c1c1e;color:#fff;border-radius:18px;box-shadow:0 12px 40px rgba(0,0,0,.35);overflow:hidden;z-index:35;cursor:pointer}
+#mini video{width:100%;height:146px;object-fit:cover;display:block;background:#2c2c2e}
+#mini .ph{height:146px;display:flex;align-items:center;justify-content:center;background:#2c2c2e}
+#mini .bar{display:flex;align-items:center;gap:8px;padding:8px 10px}
+#mini .bar .t{flex:1;min-width:0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mini .bar .s{font-size:11px;color:#a1a1a6;font-weight:400}
+#mini .cbtn{width:34px;height:34px}#mini .cbtn svg{width:17px;height:17px}
+/* profile editor */
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatch{width:28px;height:28px;border-radius:50%;cursor:pointer;border:3px solid transparent}
+.swatch.on{border-color:var(--text)}
+.profile-av{position:relative;align-self:center;cursor:pointer}
+.profile-av .edit{position:absolute;right:-2px;bottom:-2px;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;border:3px solid var(--surface)}
+.profile-av .edit svg{width:14px;height:14px}
+label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
+.status-line{font-size:13px;color:var(--muted);font-style:normal}
 /* notifications */
 #toasts{position:fixed;top:14px;right:14px;z-index:50;display:flex;flex-direction:column;gap:8px;width:340px;max-width:calc(100vw - 28px)}
 .toast{background:var(--glass2);backdrop-filter:blur(20px);border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.15);padding:12px 14px;display:flex;gap:12px;align-items:center;animation:in .25s ease;cursor:pointer;color:var(--text)}
@@ -204,6 +221,10 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
   <symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 16l-4-4 4-4M5 12h10"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+  <symbol id="i-minimize" viewBox="0 0 24 24"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-user-minus" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 11h6"/></symbol>
   <symbol id="i-user-plus" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5M19 8v6M16 11h6"/></symbol>
 </svg>
 
@@ -226,7 +247,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 <section id="app" class="hidden">
   <aside id="side">
     <div class="side-top">
-      <div class="av sm" id="meAv"></div>
+      <div class="av sm" id="meAv" style="cursor:pointer" title="Edit profile"></div>
       <h1>Chats</h1>
       <button class="icon-btn" id="newGroupBtn" title="New group"><svg class="i"><use href="#i-users"/></svg></button>
       <button class="icon-btn themeBtn" title="Light / dark mode"></button>
@@ -267,7 +288,8 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
     <aside id="panel" class="hidden">
       <div class="panel-head"><span>Details</span><button class="icon-btn" id="closePanel"><svg class="i"><use href="#i-x"/></svg></button></div>
       <div class="panel-hero"><div class="av lg" id="panelAv"></div><div class="n" id="panelName"></div><div class="handle" id="panelSub"></div></div>
-      <div class="panel-actions"><button class="btn small" id="shareBtn"><svg class="i" style="width:16px;height:16px"><use href="#i-link"/></svg>Copy invite link</button></div>
+      <div class="status-line" id="panelStatus" style="text-align:center;padding:0 16px 6px"></div>
+      <div class="panel-actions"><button class="btn danger small hidden" id="unfriendBtn"><svg class="i" style="width:16px;height:16px"><use href="#i-user-minus"/></svg>Unfriend</button><button class="btn small" id="shareBtn"><svg class="i" style="width:16px;height:16px"><use href="#i-link"/></svg>Copy invite link</button></div>
       <div class="section" id="membersTitle" style="padding-left:16px">Members</div>
       <div class="list" id="memberList" style="padding-top:0"></div>
       <div id="addMember" style="padding:12px 16px;border-top:1px solid var(--line)">
@@ -289,6 +311,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
     </aside>
   </div>
   <div class="call-bar">
+    <button class="cbtn" id="minBtn" data-tip="Back to chats (stay on call)"><svg class="i"><use href="#i-minimize"/></svg></button>
     <button class="cbtn" id="micBtn" data-tip="Mute"><svg class="i"><use href="#i-mic"/></svg></button>
     <button class="cbtn" id="camBtn" data-tip="Camera"><svg class="i"><use href="#i-video"/></svg></button>
     <button class="cbtn" id="screenBtn" data-tip="Share screen"><svg class="i"><use href="#i-screen"/></svg></button>
@@ -300,6 +323,33 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 </section>
 
 <div id="toasts"></div>
+
+<div id="mini" class="hidden" title="Back to call">
+  <video id="miniVideo" autoplay playsinline muted></video>
+  <div class="ph hidden" id="miniPh"><div class="av lg" id="miniAv"></div></div>
+  <div class="bar">
+    <div class="t"><div id="miniTitle"></div><div class="s" id="miniSub">Tap to go back</div></div>
+    <button class="cbtn" id="miniMic"><svg class="i"><use href="#i-mic"/></svg></button>
+    <button class="cbtn" id="miniExpand"><svg class="i"><use href="#i-expand"/></svg></button>
+    <button class="cbtn end" id="miniLeave"><svg class="i"><use href="#i-end"/></svg></button>
+  </div>
+</div>
+
+<div id="profileModal" class="modal hidden">
+  <div class="card">
+    <h2>Edit profile</h2>
+    <div class="profile-av" id="pAvWrap" title="Change photo"><div class="av lg" id="pAv"></div><div class="edit"><svg class="i"><use href="#i-camera"/></svg></div></div>
+    <input type="file" id="pFile" accept="image/*" class="hidden">
+    <button class="btn small" style="align-self:center" id="pRemovePhoto">Remove photo</button>
+    <label class="lbl">Name</label><input class="field" id="pName" maxlength="40">
+    <label class="lbl">Username</label>
+    <div style="position:relative"><span style="position:absolute;left:14px;top:11px;color:var(--muted)">@</span><input class="field" id="pUser" style="padding-left:30px" maxlength="20" autocomplete="off"></div>
+    <label class="lbl">Status</label><input class="field" id="pStatus" maxlength="60" placeholder="What's up?">
+    <label class="lbl">Color</label><div class="swatches" id="pColors"></div>
+    <div class="err" id="pErr"></div>
+    <div style="display:flex;gap:8px"><button class="btn" style="flex:1" id="pCancel">Cancel</button><button class="btn primary" style="flex:1" id="pSave">Save</button></div>
+  </div>
+</div>
 
 <div id="modal" class="modal hidden">
   <div class="card">
@@ -340,7 +390,7 @@ const firebaseConfig = {
   appId: "1:916376403531:web:650f24a51bcf2fbf0ed7ce"
 };
 // the -test copy keeps its own sign-ins (and ?sb= sandboxes) so testing never touches real accounts
-const sandbox = sessionStorage.getItem('sb') || new URLSearchParams(location.search).get('sb');
+const sandbox = new URLSearchParams(location.search).get('sb') || sessionStorage.getItem('sb');
 if (sandbox) sessionStorage.setItem('sb', sandbox);
 const fb = location.pathname.includes('-test') ? initializeApp(firebaseConfig, 'huddle-test' + (sandbox ? '-' + sandbox : '')) : initializeApp(firebaseConfig);
 const auth = getAuth(fb), db = getFirestore(fb);
@@ -356,6 +406,9 @@ const ICE = { iceServers: [
   { urls: 'turns:global.relay.metered.ca:443?transport=tcp', ...TURN }
 ] };
 const HEARTBEAT_MS = 15000;
+// the app owner gets host controls in every group and private chat they're in (the database rules check this too)
+const OWNER_NAME = location.pathname.includes('-test') ? 'owner.test' : 'anikakesavan68';
+let ownerUid = null;
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -368,7 +421,7 @@ const COLORS = ['#ff9500', '#ff2d55', '#af52de', '#5856d6', '#0a84ff', '#30b0c7'
 const colorFor = s => COLORS[[...String(s || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
 function setAvatar(el, u, opts = {}) {
   const name = opts.group ? opts.name : (u?.name || '?');
-  el.style.background = !opts.group && u?.photo ? `center/cover url("${u.photo}")` : colorFor(name);
+  el.style.background = !opts.group && u?.photo ? `center/cover url("${u.photo}")` : (!opts.group && u?.color) || colorFor(name);
   el.innerHTML = (!opts.group && u?.photo ? '' : esc(initials(name))) + (!opts.group && opts.dot && isOnline(u) ? '<span class="dot"></span>' : '');
 }
 const initials = n => String(n).trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
@@ -452,8 +505,11 @@ $('guestBtn').onclick = async () => {
 $('outBtn').onclick = async () => { await setDoc(doc(db, 'users', me.uid), { online: false }, { merge: true }); await leaveCall(); signOut(auth); location.reload(); };
 
 async function saveProfile(u) {
+  const ref = doc(db, 'users', u.uid), base = { email: u.email || '', emailLower: (u.email || '').toLowerCase(), online: true, lastSeen: serverTimestamp() };
+  const snap = await getDoc(ref).catch(() => null);
+  if (snap?.exists() && snap.data().name && snap.data().name !== 'Guest') return setDoc(ref, base, { merge: true });   // keep their customized profile
   const name = u.displayName || pendingName || (u.email ? u.email.split('@')[0] : 'Guest');
-  await setDoc(doc(db, 'users', u.uid), { name, email: u.email || '', emailLower: (u.email || '').toLowerCase(), photo: u.photoURL || '', online: true, lastSeen: serverTimestamp() }, { merge: true });
+  await setDoc(ref, { ...base, name, photo: u.photoURL || '' }, { merge: true });
 }
 
 onAuthStateChanged(auth, async u => {
@@ -469,6 +525,7 @@ onAuthStateChanged(auth, async u => {
   });
   setInterval(() => setDoc(doc(db, 'users', u.uid), { online: true, lastSeen: serverTimestamp() }, { merge: true }), 60000);
   addEventListener('beforeunload', () => { setDoc(doc(db, 'users', u.uid), { online: false }, { merge: true }); leaveCall(); });
+  try { ownerUid = (await getDoc(doc(db, 'usernames', OWNER_NAME))).data()?.uid || null; } catch (e) {}
   listenChats(); listenCalls(); handleInvite();
   window.huddle = { get me() { return me; }, get call() { return call; }, get chats() { return chats; }, get activeCalls() { return activeCalls; } };
 });
@@ -515,7 +572,7 @@ function listenChats() {
       const id = ch.doc.id, d = ch.doc.data(), old = chats[id];
       if (ch.type === 'removed') {
         delete chats[id];
-        if (activeChat === id) { closeChat(); toast('You were removed from that chat'); }
+        if (activeChat === id) { closeChat(); if (old?.isGroup) toast('You were removed from that chat'); }
         if (call?.chatId === id) leaveCall();
         return;
       }
@@ -545,7 +602,7 @@ function watchUser(uid) {
 const others = c => c.members.filter(m => m !== me.uid);
 const chatTitle = c => c.isGroup ? (c.name || 'Group') : (users[others(c)[0]]?.name || '…');
 const chatAvatar = (el, c) => c.isGroup ? setAvatar(el, null, { group: true, name: c.name }) : setAvatar(el, users[others(c)[0]], { dot: true });
-const isAdmin = (c, uid = me.uid) => c && (c.isGroup ? c.createdBy === uid : c.members.includes(uid));   // in 1:1 chats, both people have the controls
+const isAdmin = (c, uid = me.uid) => !!c && (uid === ownerUid || (c.isGroup ? c.createdBy === uid : c.members.includes(uid)));   // owner: everywhere. groups: the admin. 1:1: both people
 
 let searchQ = '', searchResults = [];
 $('searchIn').oninput = async () => {
@@ -616,7 +673,7 @@ function renderHead() {
   const c = chats[activeChat]; if (!c) return;
   $('chatName').textContent = chatTitle(c); chatAvatar($('chatAv'), c);
   const o = users[others(c)[0]];
-  $('chatSub').textContent = c.isGroup ? `${c.members.length} members` : (isOnline(o) ? 'Online' : (o?.username ? '@' + o.username : ''));
+  $('chatSub').textContent = c.isGroup ? `${c.members.length} members` : [isOnline(o) ? 'Online' : (o?.username ? '@' + o.username : ''), o?.status].filter(Boolean).join(' · ');
   const live = activeCalls[c.id];
   $('voiceBtn').title = live ? 'Join call' : 'Voice call';
   $('voiceBtn').style.color = live ? 'var(--green)' : '';
@@ -675,7 +732,7 @@ $('composer').onsubmit = e => { e.preventDefault(); const t = $('msgIn').value.t
 
 /* ---------- photos & screenshots ---------- */
 // Images are shrunk in the browser and saved inside the message (Firestore allows ~1 MB per message).
-async function compressImage(file, maxSide = 1280) {
+async function compressImage(file, maxSide = 1280, maxLen = 700000) {
   const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
   let q = .82, side = maxSide, out;
   do {
@@ -683,7 +740,7 @@ async function compressImage(file, maxSide = 1280) {
     const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
     const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
     out = c.toDataURL('image/jpeg', q); q -= .12; side *= .85;
-  } while (out.length > 700000 && q > .3);
+  } while (out.length > maxLen && q > .3);
   URL.revokeObjectURL(img.src);
   return out;
 }
@@ -715,6 +772,8 @@ function renderMembers() {
   const o = users[others(c)[0]];
   $('panelSub').textContent = c.isGroup ? `Group · ${c.members.length} members` : (o?.username ? '@' + o.username : '');
   $('membersTitle').textContent = c.isGroup ? `Members · ${c.members.length}` : 'People';
+  $('panelStatus').textContent = c.isGroup ? '' : (o?.status || '');
+  $('unfriendBtn').classList.toggle('hidden', c.isGroup);
   $('addMember').classList.toggle('hidden', !c.isGroup || !isAdmin(c));
   const live = activeCalls[c.id]?.participants || [];
   const sorted = [...c.members].sort((a, b) => (b === me.uid) - (a === me.uid) || isOnline(users[b]) - isOnline(users[a]) || (users[a]?.name || '').localeCompare(users[b]?.name || ''));
@@ -723,9 +782,9 @@ function renderMembers() {
     const u = uid === me.uid ? users[me.uid] : users[uid];
     const el = document.createElement('div'); el.className = 'row member'; el.style.cursor = 'default';
     const av = document.createElement('div'); av.className = 'av sm'; setAvatar(av, u, { dot: true });
-    const tags = (uid === me.uid ? '<span class="tag">You</span>' : '') + (c.isGroup && c.createdBy === uid ? '<span class="tag">Admin</span>' : '') + (live.includes(uid) ? '<span class="tag" style="color:var(--live-fg);background:var(--live-bg)">In call</span>' : '');
-    const canAct = c.isGroup && isAdmin(c) && uid !== me.uid;
-    el.innerHTML = `<div class="meta"><div class="name">${esc(u?.name || '…')}${tags}</div><div class="last">${isOnline(u) ? 'Online' : (u?.username ? '@' + esc(u.username) : '')}</div>${canAct ? '<div class="acts"><button class="btn danger small" data-a="remove">Remove</button></div>' : ''}</div>`;
+    const tags = (uid === me.uid ? '<span class="tag">You</span>' : '') + (uid === ownerUid ? '<span class="tag">Owner</span>' : '') + (c.isGroup && c.createdBy === uid ? '<span class="tag">Admin</span>' : '') + (live.includes(uid) ? '<span class="tag" style="color:var(--live-fg);background:var(--live-bg)">In call</span>' : '');
+    const canAct = c.isGroup && isAdmin(c) && uid !== me.uid && uid !== ownerUid;
+    el.innerHTML = `<div class="meta"><div class="name">${esc(u?.name || '…')}${tags}</div><div class="last">${isOnline(u) ? 'Online' : (u?.username ? '@' + esc(u.username) : '')}${u?.status ? ' · ' + esc(u.status) : ''}</div>${canAct ? '<div class="acts"><button class="btn danger small" data-a="remove">Remove</button></div>' : ''}</div>`;
     el.prepend(av);
     el.querySelector('[data-a]')?.addEventListener('click', () => adminAction('remove', c.id, uid));
     $('memberList').appendChild(el);
@@ -739,6 +798,55 @@ $('addMemberBtn').onclick = async () => {
   await updateDoc(doc(db, 'chats', activeChat), { members: arrayUnion(u.uid) });
   watchUser(u.uid); $('addMemberIn').value = '';
   sendMessage(activeChat, `${users[me.uid].name} added ${u.name}`, { sys: true });
+};
+
+/* ---------- unfriend ---------- */
+$('unfriendBtn').onclick = async () => {
+  const c = chats[activeChat]; if (!c || c.isGroup) return;
+  const name = users[others(c)[0]]?.name || 'this person';
+  if (!confirm(`Unfriend ${name}? Your chat with them will be deleted for both of you.`)) return;
+  if (call?.chatId === c.id) await leaveCall();
+  const id = c.id; closeChat();
+  try { await deleteDoc(doc(db, 'chats', id)); toast(`Unfriended ${name}`); }
+  catch (e) { toast('Could not unfriend', e.message); }
+};
+
+/* ---------- profile editor ---------- */
+let pPhoto = null, pColor = null;
+$('meAv').onclick = () => {
+  const u = users[me.uid] || {};
+  pPhoto = u.photo || ''; pColor = u.color || '';
+  $('pName').value = u.name || ''; $('pUser').value = u.username || ''; $('pStatus').value = u.status || ''; $('pErr').textContent = '';
+  $('pColors').innerHTML = '';
+  COLORS.forEach(col => { const s = document.createElement('div'); s.className = 'swatch' + (col === (pColor || colorFor(u.name)) ? ' on' : ''); s.style.background = col; s.onclick = () => { pColor = col; [...$('pColors').children].forEach(x => x.classList.toggle('on', x === s)); paintP(); }; $('pColors').appendChild(s); });
+  paintP(); $('profileModal').classList.remove('hidden');
+};
+function paintP() { setAvatar($('pAv'), { name: $('pName').value || '?', photo: pPhoto, color: pColor }); $('pRemovePhoto').classList.toggle('hidden', !pPhoto); }
+$('pName').oninput = paintP;
+$('pUser').oninput = () => { $('pUser').value = $('pUser').value.toLowerCase().replace(/[^a-z0-9._]/g, ''); };
+$('pAvWrap').onclick = () => $('pFile').click();
+$('pFile').onchange = async () => { const f = $('pFile').files[0]; $('pFile').value = ''; if (!f) return; try { pPhoto = await compressImage(f, 320, 120000); paintP(); } catch (e) { $('pErr').textContent = 'Could not use that image.'; } };
+$('pRemovePhoto').onclick = () => { pPhoto = ''; paintP(); };
+$('pCancel').onclick = () => $('profileModal').classList.add('hidden');
+$('pSave').onclick = async () => {
+  const u = users[me.uid] || {}, name = $('pName').value.trim(), uname = $('pUser').value, status = $('pStatus').value.trim();
+  if (!name) return $('pErr').textContent = 'Name can\'t be empty.';
+  if (!/^[a-z0-9._]{3,20}$/.test(uname)) return $('pErr').textContent = 'Username: 3 to 20 letters, numbers, dots or underscores.';
+  $('pSave').disabled = true;
+  try {
+    if (uname !== u.username) {
+      await runTransaction(db, async tx => {
+        const ref = doc(db, 'usernames', uname);
+        if ((await tx.get(ref)).exists()) throw new Error('taken');
+        tx.set(ref, { uid: me.uid });
+        if (u.username && u.username !== OWNER_NAME) tx.delete(doc(db, 'usernames', u.username));   // free the old name (the owner name stays reserved)
+      });
+    }
+    await setDoc(doc(db, 'users', me.uid), { name, username: uname, status, photo: pPhoto || '', color: pColor || '' }, { merge: true });
+    if (me.displayName !== name) updateProfile(me, { displayName: name }).catch(() => {});
+    $('profileModal').classList.add('hidden'); toast('Profile updated');
+  } catch (e) { $('pErr').textContent = e.message === 'taken' ? `@${uname} is taken.` : 'Could not save, try again.'; }
+  $('pSave').disabled = false;
 };
 
 /* ---------- new group ---------- */
@@ -860,7 +968,7 @@ async function joinCall(chatId, video) {
   call = { id: callId, chatId, video, stream, screen: null, peers: {}, unsubs: [] };
   dismissed.add(callId);
   call.beat = setInterval(() => updateDoc(doc(db, 'calls', callId), { ['seen.' + me.uid]: serverTimestamp() }).catch(() => {}), HEARTBEAT_MS);
-  $('call').classList.remove('hidden');
+  $('call').classList.remove('hidden'); $('mini').classList.add('hidden');
   $('callTitle').textContent = chatTitle(c);
   updateCtl(); renderTiles(); startCallChat();
   $('emergencyBtn').classList.toggle('hidden', !isAdmin(c));
@@ -1044,6 +1152,7 @@ function renderTiles() {
     $('tiles').appendChild(el);
   }
   for (const k in tileEls) if (!keep.has(k)) { tileEls[k].remove(); delete tileEls[k]; }
+  paintMini();
 }
 
 /* ---------- call controls ---------- */
@@ -1097,6 +1206,36 @@ function startCallChat() {
   }));
 }
 
+/* ---------- go back to chats while staying on the call ---------- */
+function minimizeCall() {
+  if (!call) return;
+  $('call').classList.add('hidden'); $('mini').classList.remove('hidden');
+  $('miniTitle').textContent = chatTitle(chats[call.chatId] || {}); paintMini();
+}
+function expandCall() { if (!call) return; $('mini').classList.add('hidden'); $('call').classList.remove('hidden'); }
+function paintMini() {
+  if (!call || $('mini').classList.contains('hidden')) return;
+  // show the first person with video, otherwise their avatar
+  const entry = Object.entries(call.peers).find(([, p]) => p.remote.getVideoTracks()[0] && (p.state ? p.state.cam : true)) || Object.entries(call.peers)[0];
+  const n = Object.keys(call.peers).length;
+  $('miniSub').textContent = n ? `${n + 1} in call · tap to open` : 'Waiting for others…';
+  if (entry && entry[1].remote.getVideoTracks()[0] && (entry[1].state ? entry[1].state.cam : true)) {
+    if ($('miniVideo').srcObject !== entry[1].remote) $('miniVideo').srcObject = entry[1].remote;
+    $('miniVideo').classList.remove('hidden'); $('miniPh').classList.add('hidden');
+  } else {
+    $('miniVideo').classList.add('hidden'); $('miniPh').classList.remove('hidden');
+    setAvatar($('miniAv'), entry ? users[entry[0]] : users[me.uid]);
+  }
+  const a = call.stream.getAudioTracks()[0];
+  $('miniMic').innerHTML = icon(a?.enabled ? 'mic' : 'mic-off'); $('miniMic').classList.toggle('off', !a?.enabled);
+}
+$('minBtn').onclick = minimizeCall;
+$('mini').onclick = expandCall;
+$('miniExpand').onclick = e => { e.stopPropagation(); expandCall(); };
+$('miniMic').onclick = e => { e.stopPropagation(); $('micBtn').click(); paintMini(); };
+$('miniLeave').onclick = e => { e.stopPropagation(); leaveCall(); };
+addEventListener('keydown', e => { if (e.key === 'Escape' && call && !$('call').classList.contains('hidden')) minimizeCall(); });
+
 $('leaveBtn').onclick = () => leaveCall();
 async function leaveCall(update = true) {
   if (!call) return;
@@ -1104,7 +1243,7 @@ async function leaveCall(update = true) {
   clearInterval(c.beat);
   c.unsubs.forEach(u => u()); Object.values(c.peers).forEach(p => p.pc.close());
   c.stream.getTracks().forEach(t => t.stop()); c.screen?.stop();
-  $('call').classList.add('hidden'); renderTiles();
+  $('call').classList.add('hidden'); $('mini').classList.add('hidden'); $('miniVideo').srcObject = null; renderTiles();
   if (!update) return;
   try {
     const s = await getDoc(doc(db, 'calls', c.id));
