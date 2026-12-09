@@ -396,16 +396,31 @@ const fb = location.pathname.includes('-test') ? initializeApp(firebaseConfig, '
 const auth = getAuth(fb), db = getFirestore(fb);
 
 const EMERGENCY_URL = 'https://www.khanacademy.org/test-prep/digital-sat';
-// STUN finds a direct path; the Metered TURN relay carries the call when networks block direct paths
+// STUN finds a direct path; a TURN relay carries the call when networks block direct paths.
+// ExpressTURN free plan: 1 TB/month, no card, so it can never charge. Metered (500 MB/month) stays as a backup.
+const XTURN = { username: '000000002112228789', credential: 'ttJx8lg2ZyOYTC/6gTgFcUlXAdU=' };
 const TURN = { username: '27acd5f7f46ffbb5f8b2d09d', credential: 'jcoczqXdsHlB/IPG' };
-const ICE = { iceServers: [
-  { urls: ['stun:stun.l.google.com:19302', 'stun:stun.relay.metered.ca:80'] },
+const TURN_PASS_URL = '';
+let ICE = { iceServers: [
+  { urls: ['stun:stun.l.google.com:19302', 'stun:free.expressturn.com:3478'] },
+  { urls: ['turn:free.expressturn.com:3478?transport=udp', 'turn:free.expressturn.com:3478?transport=tcp'], ...XTURN },
   { urls: 'turn:global.relay.metered.ca:80', ...TURN },
   { urls: 'turn:global.relay.metered.ca:80?transport=tcp', ...TURN },
   { urls: 'turn:global.relay.metered.ca:443', ...TURN },
   { urls: 'turns:global.relay.metered.ca:443?transport=tcp', ...TURN }
 ] };
 const HEARTBEAT_MS = 15000;
+let iceFetchedAt = 0;
+async function refreshIce() {
+  if (!TURN_PASS_URL || Date.now() - iceFetchedAt < 6 * 3600e3) return;
+  try {
+    const r = await fetch(TURN_PASS_URL); if (!r.ok) throw new Error(r.status);
+    const j = await r.json(); const cf = Array.isArray(j.iceServers) ? j.iceServers : [j.iceServers];
+    // Cloudflare first, Google STUN as extra, Metered kept last as a backup
+    ICE = { iceServers: [...cf, { urls: 'stun:stun.l.google.com:19302' }, ...ICE.iceServers.filter(s => String(s.urls).includes('metered'))] };
+    iceFetchedAt = Date.now();
+  } catch (e) { console.warn('relay pass', e); }
+}
 // the app owner gets host controls in every group and private chat they're in (the database rules check this too)
 const OWNER_NAME = location.pathname.includes('-test') ? 'owner.test' : 'anikakesavan68';
 let ownerUid = null;
@@ -947,6 +962,7 @@ $('videoBtn').onclick = () => joinCall(activeChat, true);
 
 async function joinCall(chatId, video) {
   if (call) return;
+  await refreshIce();
   const c = chats[chatId]; if (!c) return;
   Object.values(ringing).forEach(t => t.close()); stopRing();
   let stream;
@@ -996,6 +1012,17 @@ function preferVP8(tx) {   // hardware H.264 on some laptops sends pink/purple v
     tx.setCodecPreferences([...caps].sort((a, b) => rank(a) - rank(b)));
   } catch (e) {}
 }
+// Data saver: cap each video we send at about 480p / 600 kbps (screen shares get a bit more for sharp text)
+async function capVideo(sender) {
+  try {
+    const p = sender.getParameters(); if (!p.encodings || !p.encodings.length) p.encodings = [{}];
+    const t = sender.track, isScreen = call && t && t === call.screen;
+    const h = t?.getSettings?.().height || 720;
+    p.encodings[0].maxBitrate = isScreen ? 1200000 : 600000;
+    p.encodings[0].scaleResolutionDownBy = isScreen ? 1 : Math.max(1, h / 480);
+    await sender.setParameters(p);
+  } catch (e) {}
+}
 function newPeer(uid, offerer) {
   const pc = new RTCPeerConnection(ICE), remote = new MediaStream();
   const peer = { pc, remote, pending: [] };
@@ -1014,6 +1041,7 @@ function newPeer(uid, offerer) {
   pc.onicecandidate = e => { if (e.candidate) signal(uid, 'candidate', e.candidate.toJSON()); };
   pc.onconnectionstatechange = () => {
     renderTiles();
+    if (pc.connectionState === 'connected' && peer.videoTx) capVideo(peer.videoTx.sender);
     if (pc.connectionState === 'failed' && offerer && !peer.retried) { peer.retried = true; retryPeer(uid); }
   };
   // if still not connected after 15s, the person who made the offer tries again once
@@ -1165,7 +1193,7 @@ function updateCtl() {
 }
 $('micBtn').onclick = () => { const a = call.stream.getAudioTracks()[0]; if (a) a.enabled = !a.enabled; updateCtl(); renderTiles(); shareState(); };
 $('camBtn').onclick = () => { const vt = call.stream.getVideoTracks()[0]; if (vt) vt.enabled = !vt.enabled; updateCtl(); renderTiles(); shareState(); };
-async function setOutgoingVideo(track) { for (const p of Object.values(call.peers)) await p.videoTx?.sender.replaceTrack(track || null); }
+async function setOutgoingVideo(track) { for (const p of Object.values(call.peers)) { await p.videoTx?.sender.replaceTrack(track || null); if (p.videoTx) capVideo(p.videoTx.sender); } }
 $('screenBtn').onclick = async () => {
   if (call.screen) return stopScreen();
   if (!navigator.mediaDevices.getDisplayMedia) return toast('Screen sharing isn\'t supported on this device');
