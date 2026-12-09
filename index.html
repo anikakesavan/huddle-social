@@ -163,6 +163,21 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 #mini .cbtn{width:34px;height:34px}#mini .cbtn svg{width:17px;height:17px}
 /* profile editor */
 .swatches{display:flex;gap:8px;flex-wrap:wrap}
+/* nap alarm */
+.cbtn.on{background:var(--accent);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{height:34px;padding:0 14px;border-radius:999px;background:var(--surface2);font-weight:600;font-size:14px}
+.chip:hover{background:var(--line)}.chip.sel{background:var(--accent);color:#fff}
+#alarmPill{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:45;background:#1c1c1e;color:#fff;border-radius:999px;padding:5px 6px 5px 14px;display:flex;gap:10px;align-items:center;font-size:13px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.3)}
+#alarmPill svg{width:16px;height:16px}#alarmPill .btn{height:26px;background:#3a3a3c;color:#fff;font-size:12px}
+#alarmRing{position:fixed;inset:0;z-index:100;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px;animation:alarmFlash 1s infinite}
+@keyframes alarmFlash{0%,100%{background:#ff3b30}50%{background:#ff9500}}
+#alarmRing .big{font-size:72px;font-weight:800;letter-spacing:-2px;line-height:1}
+#alarmRing .q{font-size:22px;font-weight:700}
+#alarmRing .field{max-width:220px;text-align:center;font-size:22px;height:52px;color:#1d1d1f;background:#fff}
+#alarmRing .btn{height:44px;padding:0 22px;font-size:16px;background:rgba(255,255,255,.25);color:#fff}
+#alarmRing .btn.primary{background:#fff;color:#ff3b30}
+#alarmRing .shake{animation:shake .3s}@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 .swatch{width:28px;height:28px;border-radius:50%;cursor:pointer;border:3px solid transparent}
 .swatch.on{border-color:var(--text)}
 .profile-av{position:relative;align-self:center;cursor:pointer}
@@ -216,6 +231,7 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-alarm" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.8M4.5 4.5 2 7M19.5 4.5 22 7"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.3"/></symbol>
   <symbol id="i-remove" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 9h6"/></symbol>
   <symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 16l-4-4 4-4M5 12h10"/></symbol>
@@ -316,6 +332,7 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
     <button class="cbtn" id="camBtn" data-tip="Camera"><svg class="i"><use href="#i-video"/></svg></button>
     <button class="cbtn" id="screenBtn" data-tip="Share screen"><svg class="i"><use href="#i-screen"/></svg></button>
     <button class="cbtn" id="chatToggle" data-tip="Chat"><svg class="i"><use href="#i-chat"/></svg><span class="b hidden" id="chatBadge">0</span></button>
+    <button class="cbtn" id="alarmBtn" data-tip="Nap alarm"><svg class="i"><use href="#i-alarm"/></svg></button>
     <button class="cbtn" id="callShareBtn" data-tip="Copy invite link"><svg class="i"><use href="#i-link"/></svg></button>
     <button class="cbtn sos hidden" id="emergencyBtn" data-tip="Emergency: send everyone else to Khan Academy"><svg class="i"><use href="#i-alert"/></svg></button>
     <button class="cbtn end" id="leaveBtn" data-tip="Leave"><svg class="i"><use href="#i-end"/></svg></button>
@@ -333,6 +350,30 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
     <button class="cbtn" id="miniExpand"><svg class="i"><use href="#i-expand"/></svg></button>
     <button class="cbtn end" id="miniLeave"><svg class="i"><use href="#i-end"/></svg></button>
   </div>
+</div>
+
+<div id="alarmModal" class="modal hidden">
+  <div class="card">
+    <h2>Nap alarm</h2>
+    <p class="sub">Rings on this device, gets louder until you're up, and you have to solve a quick math problem to turn it off. Keep this tab open and your volume up.</p>
+    <label class="lbl">Wake me in</label>
+    <div class="chips" id="alarmChips"></div>
+    <label class="lbl">Or wake me at</label>
+    <input class="field" type="time" id="alarmTime">
+    <div class="err" id="alarmErr"></div>
+    <button class="btn" id="alarmTest">Play a 3 second sample</button>
+    <div style="display:flex;gap:8px"><button class="btn" style="flex:1" id="alarmCancel">Close</button><button class="btn primary" style="flex:1" id="alarmSet">Set alarm</button></div>
+  </div>
+</div>
+
+<div id="alarmPill" class="hidden"><svg class="i"><use href="#i-alarm"/></svg><span id="alarmPillTxt"></span><button class="btn small" id="alarmOff">Cancel</button></div>
+
+<div id="alarmRing" class="hidden">
+  <div style="font-size:20px;font-weight:700">Wake up!</div>
+  <div class="big" id="ringClock"></div>
+  <div class="q" id="ringQ"></div>
+  <input class="field" id="ringA" inputmode="numeric" autocomplete="off" placeholder="Answer">
+  <div style="display:flex;gap:10px"><button class="btn primary" id="ringStop">Turn off</button><button class="btn" id="ringSnooze">Snooze 5 min</button></div>
 </div>
 
 <div id="profileModal" class="modal hidden">
@@ -1233,6 +1274,101 @@ function startCallChat() {
     first = false;
   }));
 }
+
+/* ---------- nap alarm ---------- */
+// Rings on this device only. Saved in localStorage so a refresh doesn't lose it.
+let alarmAt = +localStorage.getItem('napAlarm') || 0, alarmPick = 0, alarmLoop = null, alarmStarted = 0, wakeLock = null, wakeQ = null, savedTitle = '';
+if (alarmAt && alarmAt < Date.now() - 3600e3) { alarmAt = 0; localStorage.removeItem('napAlarm'); }   // too old to still matter
+const NAP_MINS = [15, 20, 30, 45, 60, 90];
+const fmtTime = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const fmtLeft = ms => { const m = Math.max(1, Math.ceil(ms / 60000)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} hr${m % 60 ? ' ' + (m % 60) + ' min' : ''}`; };
+
+// What you have to answer to turn the alarm off. Two-digit addition is hard enough that
+// you can't do it half asleep, easy enough that it doesn't take forever once you're up.
+function makeWakeChallenge() {
+  const a = 12 + Math.floor(Math.random() * 38), b = 12 + Math.floor(Math.random() * 38);
+  return { q: `${a} + ${b} = ?`, a: a + b };
+}
+
+NAP_MINS.forEach(m => {
+  const b = document.createElement('button'); b.className = 'chip'; b.dataset.m = m;
+  b.textContent = m < 60 ? `${m} min` : m === 60 ? '1 hr' : '1.5 hr';
+  b.onclick = () => { alarmPick = m; $('alarmTime').value = ''; paintChips(); };
+  $('alarmChips').appendChild(b);
+});
+const paintChips = () => [...$('alarmChips').children].forEach(b => b.classList.toggle('sel', +b.dataset.m === alarmPick));
+$('alarmTime').oninput = () => { alarmPick = 0; paintChips(); };
+
+function unlockAudio() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {} }
+function alarmBeep(vol) {   // square wave cuts through sleep better than the soft sine used for rings
+  try {
+    unlockAudio(); let t = actx.currentTime;
+    for (const f of [1046.5, 1568, 1046.5, 1568]) {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'square'; o.frequency.value = f; o.connect(g); g.connect(actx.destination);
+      g.gain.setValueAtTime(vol, t); g.gain.setValueAtTime(0, t + .12); o.start(t); o.stop(t + .13); t += .16;
+    }
+  } catch (e) {}
+}
+async function keepAwake() {   // a sleeping screen can freeze the tab, so ask the device to stay on
+  try { if (alarmAt && !wakeLock && 'wakeLock' in navigator && document.visibilityState === 'visible') { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => wakeLock = null); } } catch (e) {}
+}
+function paintAlarm() {
+  $('alarmPill').classList.toggle('hidden', !alarmAt || !!alarmLoop);
+  $('alarmBtn').classList.toggle('on', !!alarmAt);
+  $('alarmBtn').dataset.tip = alarmAt ? `Alarm at ${fmtTime(alarmAt)}` : 'Nap alarm';
+  if (alarmAt) $('alarmPillTxt').textContent = `Alarm ${fmtTime(alarmAt)} · in ${fmtLeft(alarmAt - Date.now())}`;
+}
+function setAlarm(at) { alarmAt = at; localStorage.setItem('napAlarm', at); paintAlarm(); keepAwake(); }
+function clearAlarm() { alarmAt = 0; localStorage.removeItem('napAlarm'); paintAlarm(); wakeLock?.release().catch(() => {}); wakeLock = null; }
+
+function fireAlarm() {
+  alarmStarted = Date.now(); wakeQ = makeWakeChallenge(); savedTitle = document.title;
+  $('ringQ').textContent = wakeQ.q; $('ringA').value = ''; $('ringClock').textContent = fmtTime(Date.now());
+  $('alarmRing').classList.remove('hidden'); $('alarmModal').classList.add('hidden'); paintAlarm();
+  const tick = () => {
+    const vol = Math.min(.5, .1 + (Date.now() - alarmStarted) / 30000 * .4);   // gets louder for 30s, then stays at max
+    alarmBeep(vol); navigator.vibrate?.([400, 150, 400]);
+    document.title = document.title === 'WAKE UP' ? savedTitle : 'WAKE UP';
+    $('ringClock').textContent = fmtTime(Date.now());
+  };
+  tick(); alarmLoop = setInterval(tick, 1000);
+  try { if ('Notification' in window && Notification.permission === 'granted') new Notification('Wake up!', { body: 'Your nap alarm is ringing', requireInteraction: true }); } catch (e) {}
+  setTimeout(() => $('ringA').focus(), 50);
+}
+function stopAlarm() {
+  clearInterval(alarmLoop); alarmLoop = null; navigator.vibrate?.(0);
+  $('alarmRing').classList.add('hidden'); if (savedTitle) document.title = savedTitle;
+}
+$('ringStop').onclick = () => {
+  if (+$('ringA').value.trim() === wakeQ.a) { stopAlarm(); clearAlarm(); toast('Good morning', 'Alarm turned off.'); return; }
+  $('ringA').value = ''; $('ringA').classList.remove('shake'); void $('ringA').offsetWidth; $('ringA').classList.add('shake'); $('ringA').focus();
+};
+$('ringA').onkeydown = e => { if (e.key === 'Enter') $('ringStop').click(); };
+$('ringSnooze').onclick = () => { stopAlarm(); setAlarm(Date.now() + 5 * 60000); toast('Snoozed', `Ringing again at ${fmtTime(alarmAt)}`); };
+
+$('alarmBtn').onclick = () => {
+  if (!alarmPick && !$('alarmTime').value) alarmPick = 20;
+  paintChips(); $('alarmErr').textContent = ''; $('alarmModal').classList.remove('hidden');
+};
+$('alarmCancel').onclick = () => $('alarmModal').classList.add('hidden');
+$('alarmTest').onclick = () => { unlockAudio(); [.15, .3, .5].forEach((v, i) => setTimeout(() => alarmBeep(v), i * 1000)); };
+$('alarmSet').onclick = () => {
+  let at = 0;
+  if ($('alarmTime').value) {
+    const [h, m] = $('alarmTime').value.split(':').map(Number), d = new Date(); d.setHours(h, m, 0, 0);
+    if (+d <= Date.now()) d.setDate(d.getDate() + 1);   // a time that already passed today means tomorrow
+    at = +d;
+  } else if (alarmPick) at = Date.now() + alarmPick * 60000;
+  if (!at) return $('alarmErr').textContent = 'Pick how long to nap, or a time.';
+  unlockAudio();   // this click is what lets the browser play sound later
+  setAlarm(at); $('alarmModal').classList.add('hidden');
+  toast('Alarm set', `Ringing at ${fmtTime(at)}. Keep this tab open.`);
+};
+$('alarmOff').onclick = () => { clearAlarm(); toast('Alarm canceled'); };
+setInterval(() => { if (!alarmAt || alarmLoop) return; if (Date.now() >= alarmAt) fireAlarm(); else paintAlarm(); }, 1000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
+paintAlarm(); keepAwake();
 
 /* ---------- go back to chats while staying on the call ---------- */
 function minimizeCall() {
