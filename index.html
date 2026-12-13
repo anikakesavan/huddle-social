@@ -881,7 +881,7 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInAnonymously, updateProfile, signOut, setPersistence, browserSessionPersistence } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, doc, setDoc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, collection, query, where, onSnapshot, orderBy, limit, limitToLast, serverTimestamp, arrayUnion, arrayRemove, runTransaction, deleteField, increment, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, setDoc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, collection, query, where, onSnapshot, orderBy, limit, limitToLast, serverTimestamp, arrayUnion, arrayRemove, runTransaction, deleteField, increment, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const firebaseConfig = {
   apiKey: "AIzaSyCqL-Jnp6HhQMhyTMIbfpZUe8q8aNDlHfY",
@@ -895,7 +895,7 @@ const firebaseConfig = {
 const sandbox = new URLSearchParams(location.search).get('sb') || sessionStorage.getItem('sb');
 if (sandbox) sessionStorage.setItem('sb', sandbox);
 const fb = location.pathname.includes('-test') ? initializeApp(firebaseConfig, 'huddle-test' + (sandbox ? '-' + sandbox : '')) : initializeApp(firebaseConfig);
-const auth = getAuth(fb), db = getFirestore(fb);
+const auth = getAuth(fb), db = initializeFirestore(fb, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });   // cache = far fewer billed reads on reloads
 
 const EMERGENCY_URL = 'https://www.khanacademy.org/test-prep/digital-sat';
 // STUN finds a direct path; a TURN relay carries the call when networks block direct paths.
@@ -911,7 +911,7 @@ let ICE = { iceServers: [
   { urls: 'turn:global.relay.metered.ca:443', ...TURN },
   { urls: 'turns:global.relay.metered.ca:443?transport=tcp', ...TURN }
 ] };
-const HEARTBEAT_MS = 15000;
+const HEARTBEAT_MS = 60000;   // each beat costs a read for every listener; 15s used up the free daily reads on long calls
 let iceFetchedAt = 0;
 async function refreshIce() {
   if (!TURN_PASS_URL || Date.now() - iceFetchedAt < 6 * 3600e3) return;
@@ -1082,7 +1082,7 @@ $('userOk').onclick = async () => {
     });
     $('userModal').classList.add('hidden');
     toast('You\'re @' + name, 'Friends can now find you by searching that.');
-  } catch (e) { $('userErr').textContent = e.message === 'taken' ? `@${name} is taken. Try another.` : 'Could not save, try again.'; }
+  } catch (e) { $('userErr').textContent = e.message === 'taken' ? `@${name} is taken. Try another.` : e.code === 'resource-exhausted' ? "Huddle hit its free daily limit. It resets at midnight Pacific time, so try again then." : 'Could not save, try again.'; }
 };
 async function findUser(q) {
   q = q.trim().toLowerCase().replace(/^@/, '');
@@ -1665,7 +1665,7 @@ $('pSave').onclick = async () => {
       const extra = changed.length === 1 && changed[0] === 'name' ? ` to ${name}` : changed.length === 1 && changed[0] === 'username' ? ` to @${uname}` : '';
       Object.keys(chats).forEach(cid => sendMessage(cid, `${name.split(' ')[0]} changed their ${what}${extra}`, { sys: true }).catch(() => {}));
     }
-  } catch (e) { $('pErr').textContent = e.message === 'taken' ? `@${uname} is taken.` : 'Could not save, try again.'; }
+  } catch (e) { $('pErr').textContent = e.message === 'taken' ? `@${uname} is taken.` : e.code === 'resource-exhausted' ? "Huddle hit its free daily limit. It resets at midnight Pacific time, so try again then." : 'Could not save, try again.'; }
   $('pSave').disabled = false;
 };
 
@@ -1727,7 +1727,7 @@ let call = null; // {id, chatId, video, stream, screen, peers:{uid:{pc,remote,au
  */
 function isCallLive(c) {
   if (!c.active || !c.participants?.length) return false;
-  // live = at least one person checked in within the last 3 heartbeats (45s).
+  // live = at least one person checked in within the last 3 heartbeats (3 min).
   // Calls from before heartbeats existed have no `seen`, so they count as ended.
   const cutoff = Date.now() - HEARTBEAT_MS * 3;
   return Object.values(c.seen || {}).some(t => ms(t) > cutoff || t === null);   // null = server time still pending (just joined)
