@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Huddle</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0a84ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>
@@ -158,6 +162,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 
 .bubble.img img{display:block;max-width:min(320px,70vw);max-height:360px;border-radius:16px;cursor:zoom-in;border:1px solid var(--line)}
 .stamp{font-size:11px;color:var(--faint);margin:2px 8px 0}
+.ticks{margin-left:4px;letter-spacing:-3px;font-weight:700}.ticks.read{color:var(--accent)}
 .sys{align-self:center;font-size:12px;color:var(--muted);margin:10px 0;text-align:center}
 .composer{display:flex;align-items:flex-end;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line)}
 .rec-bar{flex:1;display:flex;align-items:center;gap:10px;min-height:38px;border:1px solid var(--line);border-radius:20px;padding:0 6px 0 2px;background:var(--surface)}
@@ -755,6 +760,11 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
       <button class="set-row" id="setShortcut"><span class="set-ic"><svg class="i"><use href="#i-globe"/></svg></span><span class="grow">Website shortcut</span><span id="setScLock"></span><span class="chev">›</span></button>
       <label class="set-row"><span class="set-ic"><svg class="i"><use href="#i-star"/></svg></span><span class="grow">Show my badge <span class="badge-prev" id="badgePreview"></span></span><span id="setBadgeLock"></span><input type="checkbox" class="switch" id="badgeToggle"></label>
     </div>
+    <div class="set-label">Notifications</div>
+    <div class="set-sec">
+      <label class="set-row"><span class="set-ic"><svg class="i"><use href="#i-bell"/></svg></span><span class="grow"><span>Phone notifications</span><span class="last" id="pushStatus"></span></span><input type="checkbox" class="switch" id="pushToggle"></label>
+      <p class="set-fine">Get a notification for new messages and calls, even when Huddle is closed. This only changes this device.</p>
+    </div>
     <div class="set-label">Music</div>
     <div class="set-sec">
       <div class="set-row static"><span class="set-ic sp-ic"><svg class="i"><use href="#i-music"/></svg></span><span class="grow"><span>Spotify</span><span class="last" id="spotifyStatus"></span></span><button class="btn small" id="spotifyBtn">Connect</button></div>
@@ -1023,7 +1033,7 @@ let ringTimer = null;
 function startRing() { stopRing(); const r = () => tone([659.3, 784, 659.3, 784], .16, .04, .16); r(); ringTimer = setInterval(r, 2200); }
 function stopRing() { clearInterval(ringTimer); ringTimer = null; }
 addEventListener('pointerdown', () => { try { actx = actx || new AudioContext(); actx.resume(); } catch (e) {} if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); }, { once: true });
-function sysNotify(title, body) { try { if (document.hidden && 'Notification' in window && Notification.permission === 'granted') new Notification(title, { body, silent: true }); } catch (e) {} }
+function sysNotify(title, body) { try { if (me && localStorage.getItem('push:' + me.uid)) return; if (document.hidden && 'Notification' in window && Notification.permission === 'granted') new Notification(title, { body, silent: true }); } catch (e) {} }
 
 /* ---------- banners that fade out ---------- */
 function toast(title, desc = '', opts = {}) {
@@ -1084,7 +1094,7 @@ onAuthStateChanged(auth, async u => {
   setInterval(() => setDoc(doc(db, 'users', u.uid), { online: true, lastSeen: serverTimestamp() }, { merge: true }), 60000);
   addEventListener('beforeunload', () => { setDoc(doc(db, 'users', u.uid), { online: false }, { merge: true }); leaveCall(); });
   try { ownerUid = (await getDoc(doc(db, 'usernames', OWNER_NAME))).data()?.uid || null; } catch (e) {}
-  listenChats(); listenCalls(); handleInvite(); initPlus(); watchStickers();
+  listenChats(); listenCalls(); handleInvite(); handleChatLink(); initPlus(); watchStickers(); paintPush();
   window.huddle = { get me() { return me; }, get call() { return call; }, get chats() { return chats; }, get activeCalls() { return activeCalls; } };
 });
 
@@ -1121,7 +1131,29 @@ async function findUser(q) {
 
 /* ---------- chats + sidebar ---------- */
 const lastRead = id => +(localStorage.getItem('read:' + id) || 0);
-const markRead = id => localStorage.setItem('read:' + id, Date.now());
+const markRead = id => { localStorage.setItem('read:' + id, Date.now()); sendReceipt(id); };
+// tell the others you've seen this chat, only when there's something new from them (saves Firebase writes)
+const receiptSent = {};
+function sendReceipt(id) {
+  const c = chats[id]; if (!c || document.hidden || id !== activeChat || !c.lastFrom || c.lastFrom === me.uid) return;
+  const latest = ms(c.updatedAt); if (!latest || receiptSent[id] >= latest) return;
+  receiptSent[id] = latest;
+  setDoc(doc(db, 'chats', id, 'reads', me.uid), { at: serverTimestamp() }).catch(() => {});
+}
+document.addEventListener('visibilitychange', () => activeChat && markRead(activeChat));
+let readTimes = {}, unsubReads = null;
+function watchReads(id) {
+  unsubReads?.(); readTimes = {};
+  unsubReads = onSnapshot(collection(db, 'chats', id, 'reads'), s => { s.forEach(d => readTimes[d.id] = ms(d.data().at)); paintTicks(); }, () => {});
+}
+// ✓ sent, blue ✓✓ once everyone else in the chat has read it
+function paintTicks() {
+  const others = (chats[activeChat]?.members || []).filter(u => u !== me.uid);
+  document.querySelectorAll('#messages .me .stamp .ticks').forEach(t => {
+    const read = others.length && others.every(u => readTimes[u] >= +t.dataset.at);
+    t.textContent = read ? '✓✓' : '✓'; t.classList.toggle('read', !!read); t.title = read ? 'Read' : 'Sent';
+  });
+}
 const isUnread = c => c.lastFrom && c.lastFrom !== me.uid && ms(c.updatedAt) > lastRead(c.id);
 
 function listenChats() {
@@ -1244,14 +1276,14 @@ function openChat(id) {
   activeChat = id; markRead(id); $('app').classList.add('inchat');
   $('noChat').classList.add('hidden'); $('chat').classList.remove('hidden');
   renderHead(); renderList(); watchPet(id); watchHidden(id); watchWall(id);
-  unsubMsgs?.(); $('messages').innerHTML = ''; lastGroup = null;
+  unsubMsgs?.(); watchReads(id); $('messages').innerHTML = ''; lastGroup = null;
   unsubMsgs = onSnapshot(query(collection(db, 'chats', id, 'messages'), orderBy('at', 'asc'), limitToLast(300)), snap => {
     snap.docChanges().forEach(ch => { if (ch.type === 'added') addMsg(ch.doc.data(), $('messages'), id, ch.doc.id); if (ch.type === 'removed') removeMsg($('messages'), ch.doc.id); if (ch.type === 'modified' && ch.doc.data().deleted) markDeleted($('messages'), ch.doc.id, ch.doc.data()); });
     markRead(id);
   });
   if (matchMedia('(min-width:761px)').matches) $('msgIn').focus();
 }
-function closeChat() { endSelect(); endReply(); activeChat = null; unsubMsgs?.(); unwatchPet(); unwatchWall(); $('chat').classList.add('hidden'); $('panel').classList.add('hidden'); $('noChat').classList.remove('hidden'); $('app').classList.remove('inchat'); renderList(); }
+function closeChat() { endSelect(); endReply(); activeChat = null; unsubMsgs?.(); unsubReads?.(); unsubReads = null; unwatchPet(); unwatchWall(); $('chat').classList.add('hidden'); $('panel').classList.add('hidden'); $('noChat').classList.remove('hidden'); $('app').classList.remove('inchat'); renderList(); }
 $('back').onclick = () => { $('app').classList.remove('inchat'); };
 $('chatInfo').onclick = () => { $('panel').classList.remove('hidden'); renderMembers(); };
 
@@ -1304,6 +1336,7 @@ function addMsg(m, box, chatId, id) {
   }
   g.querySelector('.stamp')?.remove();
   const s = document.createElement('div'); s.className = 'stamp'; s.textContent = when(at); g.appendChild(s);
+  if (mine && box === $('messages')) { s.insertAdjacentHTML('beforeend', `<span class="ticks" data-at="${at}"></span>`); paintTicks(); }
   box.scrollTop = 1e9;
 }
 $('viewer').onclick = () => $('viewer').classList.add('hidden');
@@ -1492,7 +1525,8 @@ async function sendMessage(chatId, text, extra = {}) {
   const replyTo = !sys && replying?.chat === chatId ? replying.id : null;
   if (replyTo) endReply();
   const media = extra.image ? { image: extra.image } : extra.sticker ? { sticker: extra.sticker } : extra.voice ? { voice: extra.voice, dur: extra.dur, transcript: extra.transcript || '', txStatus: extra.txStatus } : {};
-  await addDoc(collection(db, 'chats', chatId, 'messages'), { from: me.uid, text, sys, at: serverTimestamp(), ...media, ...(replyTo ? { replyTo } : {}) });
+  const sent = await addDoc(collection(db, 'chats', chatId, 'messages'), { from: me.uid, text, sys, at: serverTimestamp(), ...media, ...(replyTo ? { replyTo } : {}) });
+  if (!sys) pingNotify({ chatId, messageId: sent.id });
   await updateDoc(doc(db, 'chats', chatId), { lastMessage: extra.image ? 'Photo' : extra.sticker ? 'Sticker' : extra.voice ? 'Voice message' : text, lastFrom: me.uid, lastSys: sys, updatedAt: serverTimestamp() });
 }
 // text faces turn into emoji when you finish typing them (space) or hit send, like phone keyboards
@@ -1725,12 +1759,6 @@ $('pSave').onclick = async () => {
     await setDoc(doc(db, 'users', me.uid), { name, username: uname, status, photo: pPhoto || '', color: pColor || '' }, { merge: true });
     if (me.displayName !== name) updateProfile(me, { displayName: name }).catch(() => {});
     $('profileModal').classList.add('hidden');
-    const changed = [(pPhoto || '') !== (u.photo || '') && 'profile photo', name !== u.name && 'name', uname !== u.username && 'username', status !== (u.status || '') && 'status'].filter(Boolean);
-    if (changed.length) {
-      const what = changed.length === 1 ? changed[0] : changed.slice(0, -1).join(', ') + ' and ' + changed.at(-1);
-      const extra = changed.length === 1 && changed[0] === 'name' ? ` to ${name}` : changed.length === 1 && changed[0] === 'username' ? ` to @${uname}` : '';
-      Object.keys(chats).forEach(cid => sendMessage(cid, `${name.split(' ')[0]} changed their ${what}${extra}`, { sys: true }).catch(() => {}));
-    }
   } catch (e) { $('pErr').textContent = e.message === 'taken' ? `@${uname} is taken.` : e.code === 'resource-exhausted' ? "Huddle hit its free daily limit. It resets at midnight Pacific time, so try again then." : 'Could not save, try again.'; }
   $('pSave').disabled = false;
 };
@@ -1771,6 +1799,52 @@ async function shareLink(chatId) {
 }
 $('shareBtn').onclick = () => shareLink(activeChat);
 $('callShareBtn').onclick = () => call && shareLink(call.chatId);
+/* ---------- phone notifications (Firebase Cloud Messaging + our Notify Worker) ---------- */
+// Empty until the Notify Worker is set up, so the switch explains instead of half-working
+const NOTIFY_API = '', VAPID_KEY = '';
+const pushKey = () => 'push:' + me.uid;
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent), isInstalled = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const fcm = () => import('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js');
+function paintPush() {
+  const on = !!localStorage.getItem(pushKey());
+  $('pushToggle').checked = on;
+  $('pushStatus').textContent = on ? 'On for this device' : !NOTIFY_API ? 'Not set up yet' : isIOS && !isInstalled ? 'Add to Home Screen first' : 'Off';
+}
+async function setPush(on) {
+  const M = await fcm();
+  if (on) {
+    if (!NOTIFY_API || !VAPID_KEY) throw new Error("Notifications aren't set up yet. Ask Anika.");
+    if (isIOS && !isInstalled) throw new Error('On iPhone: tap Share, then Add to Home Screen, then open Huddle from your home screen and turn this on there.');
+    if (!(await M.isSupported())) throw new Error("This browser can't show notifications.");
+    if (await Notification.requestPermission() !== 'granted') throw new Error('Notifications are blocked. Allow them for this site in your browser settings.');
+    const reg = await navigator.serviceWorker.register('firebase-messaging-sw.js');
+    const token = await M.getToken(M.getMessaging(fb), { vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
+    await setDoc(doc(db, 'pushTokens', me.uid), { tokens: arrayUnion(token) }, { merge: true });
+    localStorage.setItem(pushKey(), token);
+  } else {
+    const token = localStorage.getItem(pushKey()); localStorage.removeItem(pushKey());
+    if (token) await updateDoc(doc(db, 'pushTokens', me.uid), { tokens: arrayRemove(token) }).catch(() => {});
+    await M.deleteToken(M.getMessaging(fb)).catch(() => {});
+  }
+}
+$('pushToggle').onchange = async () => {
+  const want = $('pushToggle').checked;
+  try { await setPush(want); toast(want ? 'Notifications on' : 'Notifications off', want ? "You'll get messages and calls even when Huddle is closed." : ''); }
+  catch (e) { toast("Couldn't change notifications", e.message); }
+  paintPush();
+};
+// tell everyone else in the chat (fire and forget: a message still sends if this fails)
+function pingNotify(body) {
+  if (!NOTIFY_API) return;
+  auth.currentUser?.getIdToken().then(t => fetch(NOTIFY_API.replace(/\/$/, '') + '/notify', { method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, site: location.pathname }) })).catch(() => {});
+}
+// tapping a notification opens Huddle at ?chat=<id>
+async function handleChatLink() {
+  const id = new URLSearchParams(location.search).get('chat'); if (!id) return;
+  history.replaceState(null, '', location.pathname);
+  for (let i = 0; i < 40 && !chats[id]; i++) await new Promise(r => setTimeout(r, 250));
+  if (chats[id]) openChat(id);
+}
 async function handleInvite() {
   const p = new URLSearchParams(location.search), id = p.get('join'), k = p.get('k');
   if (!id || !k) return;
@@ -1849,6 +1923,7 @@ async function joinCall(chatId, video) {
     await updateDoc(doc(db, 'calls', callId), { participants: arrayUnion(me.uid), members: arrayUnion(me.uid), ['seen.' + me.uid]: serverTimestamp() });
   } else {
     const r = await addDoc(collection(db, 'calls'), { chatId, members: c.members, startedBy: me.uid, video, active: true, participants: [me.uid], seen: { [me.uid]: serverTimestamp() }, createdAt: serverTimestamp() });
+    pingNotify({ chatId, call: true });
     callId = r.id; startedNew = true;
     updateDoc(doc(db, 'chats', chatId), { activeCall: callId }).catch(() => {});
   }
