@@ -99,6 +99,18 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .bubble{max-width:min(70%,520px);padding:8px 13px;border-radius:18px;line-height:1.38;word-wrap:break-word;white-space:pre-wrap}
 .me .bubble{background:var(--accent);color:#fff}
 .them .bubble{background:var(--bubble)}
+.bubble.sticker{padding:0;background:none!important;border:0!important}
+.bubble.sticker img{display:block;width:140px;height:140px;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,.25))}
+.bubble.sticker span{display:block;font-size:96px;line-height:1.1;filter:drop-shadow(0 0 0 #fff) drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 3px 5px rgba(0,0,0,.25))}
+#stkPanel{position:absolute;left:12px;bottom:64px;z-index:30;width:min(360px,calc(100% - 24px));max-height:340px;overflow-y:auto;background:var(--glass2);backdrop-filter:blur(20px);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 40px rgba(0,0,0,.25);padding:12px}
+#stkPanel h4{font-size:12px;color:var(--muted);margin:4px 2px 8px}
+.stk-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:8px}
+.stk-grid button{aspect-ratio:1;border-radius:12px;font-size:34px;display:flex;align-items:center;justify-content:center;position:relative;padding:4px}
+.stk-grid button:hover{background:var(--hover)}.stk-grid img{width:100%;height:100%;object-fit:contain}
+.stk-grid .make{border:2px dashed var(--line);font-size:11px;font-weight:600;color:var(--muted);flex-direction:column;gap:2px}
+.stk-grid .x{position:absolute;top:-4px;right:-4px;width:20px;height:20px;border-radius:50%;background:var(--red);color:#fff;font-size:13px;line-height:20px;display:none}
+.stk-grid button:hover .x{display:block}
+#stkCanvas{width:100%;border-radius:14px;background:repeating-conic-gradient(var(--surface2) 0 25%,transparent 0 50%) 0 0/20px 20px;touch-action:none;cursor:crosshair}
 .bubble.img{padding:0;background:none!important;overflow:visible;border-radius:16px}
 .bubble{position:relative}
 .msg-more{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;display:none;align-items:center;justify-content:center;color:inherit;background:inherit;box-shadow:-6px 0 8px -2px rgba(0,0,0,.08)}
@@ -419,6 +431,7 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
 .pbars{display:flex;flex-direction:column;gap:6px}
 .pbar{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
 .pbar div{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden}
+#petGone{text-align:center;font-size:14px}#petGone p{margin:6px 0 10px;color:var(--muted)}
 .pbar i{display:block;height:100%;border-radius:99px;background:var(--green);transition:width .5s}.pbar i.low{background:var(--red)}
 .pacts{display:flex;gap:6px}.pacts .btn{flex:1;padding:0 8px}
 .pet-say{position:absolute;bottom:100%;left:50%;margin-bottom:2px;background:var(--surface);color:var(--text);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:14px;padding:6px 10px;font-size:12px;font-weight:600;white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis;transform:translateX(-30%);animation:pop2 .18s ease-out;pointer-events:none}
@@ -473,6 +486,7 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
 
 <svg width="0" height="0" style="position:absolute">
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5q3.5 3.5 7 0"/><circle cx="9" cy="10" r=".8" fill="currentColor"/><circle cx="15" cy="10" r=".8" fill="currentColor"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.7c2 .7 3.2 2.5 3.5 5.3"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 3.5h3.2l1.6 4.3-2.1 1.4a11 11 0 0 0 5.1 5.1l1.4-2.1 4.3 1.6V17a2.5 2.5 0 0 1-2.7 2.5C9.6 19 5 14.4 4.5 8.2A2.5 2.5 0 0 1 5 3.5z"/></symbol>
@@ -580,9 +594,11 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
         <div id="petCard" class="hidden">
           <div class="pc-top"><div class="t"><div id="petName"></div><div id="petLvl"></div></div><button class="icon-btn" id="petClose" title="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
           <div id="petArt"></div><div id="petMood" style="text-align:center"></div>
-          <div class="pbars"><div class="pbar">Food<div><i id="pb-food"></i></div></div><div class="pbar">Fun<div><i id="pb-fun"></i></div></div><div class="pbar">Love<div><i id="pb-love"></i></div></div><div class="pbar">Clean<div><i id="pb-clean"></i></div></div><div class="pbar">Energy<div><i id="pb-energy"></i></div></div></div>
+          <div class="pbars"><div class="pbar">Food<div><i id="pb-food"></i></div></div><div class="pbar">Fun<div><i id="pb-fun"></i></div></div><div class="pbar">Love<div><i id="pb-love"></i></div></div><div class="pbar">Clean<div><i id="pb-clean"></i></div></div><div class="pbar">Energy<div><i id="pb-energy"></i></div></div><div class="pbar">Health<div><i id="pb-health"></i></div></div></div>
           <div class="pacts"><button class="btn small" id="petFeed">Feed</button><button class="btn small" id="petPlay">Play</button><button class="btn small" id="petPet">Pet</button></div>
           <div class="pacts"><button class="btn small" id="petBath">Bath</button><button class="btn small" id="petTrick">Trick</button><button class="btn small" id="petNap">Nap</button></div>
+          <div class="pacts"><button class="btn small hidden" id="petMed">💊 Give medicine</button></div>
+          <div id="petGone" class="hidden"><p id="petGoneText"></p><button class="btn small" id="petBury">Say goodbye</button></div>
           <div class="pet-hint">Drag your pet anywhere in the chat. Double-tap to pet.</div>
           <div id="petLast"></div>
           <div id="petOwnerActs" class="hidden"><button class="btn small" id="petEdit">Customize</button><button class="btn small danger" id="petBye">Say goodbye</button></div>
@@ -591,6 +607,7 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
       </div>
       <form class="composer" id="composer">
         <button type="button" class="icon-btn" id="attachBtn" title="Send a photo"><svg class="i"><use href="#i-image"/></svg></button>
+        <button type="button" class="icon-btn" id="stkBtn" title="Stickers"><svg class="i"><use href="#i-smile"/></svg></button>
         <button type="button" class="icon-btn" id="recBtn" title="Record a voice message"><svg class="i"><use href="#i-mic"/></svg></button>
         <div class="pill"><input type="text" id="msgIn" placeholder="Message" autocomplete="off"><button class="send" id="sendBtn"><svg class="i"><use href="#i-up"/></svg></button></div>
         <div class="rec-bar hidden" id="recBar">
@@ -752,6 +769,15 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
   </div>
 </div>
 
+<div id="stkModal" class="modal hidden">
+  <div class="card">
+    <h2>Make a sticker</h2>
+    <p class="sub">Trace around what you want to keep, like Snapchat's scissors. Don't trace anything to use the whole photo.</p>
+    <canvas id="stkCanvas"></canvas>
+    <div style="display:flex;gap:8px"><button class="btn" id="stkRedo">Retrace</button><span style="flex:1"></span><button class="btn" id="stkCancel">Cancel</button><button class="btn primary" id="stkSave">Save sticker</button></div>
+  </div>
+</div>
+<input type="file" id="stkFile" accept="image/*" class="hidden">
 <div id="camModal" class="modal hidden">
   <div class="card">
     <h2>Take a photo</h2>
@@ -1030,7 +1056,7 @@ onAuthStateChanged(auth, async u => {
   setInterval(() => setDoc(doc(db, 'users', u.uid), { online: true, lastSeen: serverTimestamp() }, { merge: true }), 60000);
   addEventListener('beforeunload', () => { setDoc(doc(db, 'users', u.uid), { online: false }, { merge: true }); leaveCall(); });
   try { ownerUid = (await getDoc(doc(db, 'usernames', OWNER_NAME))).data()?.uid || null; } catch (e) {}
-  listenChats(); listenCalls(); handleInvite(); initPlus();
+  listenChats(); listenCalls(); handleInvite(); initPlus(); watchStickers();
   window.huddle = { get me() { return me; }, get call() { return call; }, get chats() { return chats; }, get activeCalls() { return activeCalls; } };
 });
 
@@ -1217,6 +1243,12 @@ function addMsg(m, box, chatId, id) {
   const b = document.createElement('div');
   if (m.deleted) { paintDeleted(b, m); }
   else if (m.voice) { voiceBubble(b, m); g.appendChild(b); }
+  else if (m.sticker) {
+    b.className = 'bubble sticker';
+    if (m.sticker.startsWith('data:image/')) { const img = new Image(); img.src = m.sticker; img.alt = 'Sticker'; img.onload = () => { box.scrollTop = 1e9; }; b.appendChild(img); }
+    else { const sp = document.createElement('span'); sp.textContent = m.sticker; b.appendChild(sp); }
+    g.appendChild(b);
+  }
   else if (m.image) {
     b.className = 'bubble img'; const img = new Image(); img.src = m.image; img.alt = 'Photo';
     img.onclick = () => { $('viewerImg').src = m.image; $('viewer').classList.remove('hidden'); };
@@ -1332,7 +1364,7 @@ function deleteForMe(chatId, ids) {
 async function deleteForEveryone(chatId, ids) {
   let failed = 0;
   for (const id of ids) {
-    try { await updateDoc(doc(db, 'chats', chatId, 'messages', id), { deleted: true, deletedBy: me.uid, text: '', image: deleteField(), voice: deleteField(), transcript: deleteField() }); }
+    try { await updateDoc(doc(db, 'chats', chatId, 'messages', id), { deleted: true, deletedBy: me.uid, text: '', sticker: deleteField(), image: deleteField(), voice: deleteField(), transcript: deleteField() }); }
     catch (e) { failed++; }
   }
   try {
@@ -1403,9 +1435,9 @@ $('deleteChatBtn').onclick = async () => {
 
 async function sendMessage(chatId, text, extra = {}) {
   const sys = !!extra.sys;
-  const media = extra.image ? { image: extra.image } : extra.voice ? { voice: extra.voice, dur: extra.dur, transcript: extra.transcript || '', txStatus: extra.txStatus } : {};
+  const media = extra.image ? { image: extra.image } : extra.sticker ? { sticker: extra.sticker } : extra.voice ? { voice: extra.voice, dur: extra.dur, transcript: extra.transcript || '', txStatus: extra.txStatus } : {};
   await addDoc(collection(db, 'chats', chatId, 'messages'), { from: me.uid, text, sys, at: serverTimestamp(), ...media });
-  await updateDoc(doc(db, 'chats', chatId), { lastMessage: extra.image ? 'Photo' : extra.voice ? 'Voice message' : text, lastFrom: me.uid, lastSys: sys, updatedAt: serverTimestamp() });
+  await updateDoc(doc(db, 'chats', chatId), { lastMessage: extra.image ? 'Photo' : extra.sticker ? 'Sticker' : extra.voice ? 'Voice message' : text, lastFrom: me.uid, lastSys: sys, updatedAt: serverTimestamp() });
 }
 $('composer').onsubmit = e => { e.preventDefault(); const t = $('msgIn').value.trim(); if (!t || !activeChat) return; $('msgIn').value = ''; sendMessage(activeChat, t); };
 
@@ -1430,6 +1462,71 @@ async function sendImage(file, chatId = activeChat) {
   catch (e) { toast('Could not send that image', e.message || ''); }
   t.close();
 }
+/* ---------- stickers (free, like Snapchat): a built-in pack + ones you cut out of your own photos ---------- */
+const STICKER_PACK = ['😂', '🥹', '😭', '😍', '🤯', '😎', '🥳', '😴', '🤡', '💀', '👀', '🙏', '💅', '🔥', '❤️', '💯', '🎉', '👻', '🐸', '🦄', '🍕', '☕', '⭐', '🌈', '✌️'];
+const STICKER_MAX = 15;
+let myStickers = [], stkUnsub = null;
+function watchStickers() { stkUnsub?.(); stkUnsub = onSnapshot(doc(db, 'stickers', me.uid), s => { myStickers = s.data()?.items || []; if ($('stkPanel')) paintStickers(); }, () => {}); }
+function paintStickers() {
+  const p = $('stkPanel'); if (!p) return;
+  p.innerHTML = `<h4>My stickers</h4><div class="stk-grid" id="stkMine"><button class="make" id="stkMake">${icon('plus')}Make</button></div><h4>Huddle stickers</h4><div class="stk-grid" id="stkPack"></div>`;
+  myStickers.forEach((url, i) => {
+    const b = document.createElement('button'); b.title = 'Send sticker';
+    b.innerHTML = `<img src="${url}" alt="Sticker"><span class="x" title="Delete sticker">×</span>`;
+    b.onclick = e => { if (e.target.classList.contains('x')) { e.stopPropagation(); return setDoc(doc(db, 'stickers', me.uid), { items: myStickers.filter((_, j) => j !== i) }); } sendSticker(url); };
+    $('stkMine').appendChild(b);
+  });
+  STICKER_PACK.forEach(e => { const b = document.createElement('button'); b.textContent = e; b.onclick = () => sendSticker(e); $('stkPack').appendChild(b); });
+  $('stkMake').onclick = () => { if (myStickers.length >= STICKER_MAX) return toast(`You can keep ${STICKER_MAX} stickers`, 'Delete one to make room.'); $('stkFile').click(); };
+}
+function closeStickers() { $('stkPanel')?.remove(); }
+function sendSticker(sticker) { closeStickers(); if (activeChat) sendMessage(activeChat, '', { sticker }).catch(e => toast("Couldn't send sticker", e.message)); }
+$('stkBtn').onclick = e => {
+  e.stopPropagation(); if ($('stkPanel')) return closeStickers();
+  const p = document.createElement('div'); p.id = 'stkPanel'; $('composer').parentElement.appendChild(p); paintStickers();
+};
+addEventListener('pointerdown', e => { if ($('stkPanel') && !e.target.closest('#stkPanel,#stkBtn,#stkModal')) closeStickers(); });
+// maker: trace an outline on the photo; the inside becomes a sticker with a white edge
+let stkImg = null, stkPath = [];
+$('stkFile').onchange = async () => {
+  const f = $('stkFile').files[0]; $('stkFile').value = ''; if (!f?.type.startsWith('image/')) return;
+  stkImg = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(f); }).catch(() => null);
+  if (!stkImg) return toast("Couldn't open that photo");
+  const c = $('stkCanvas'), k = Math.min(1, 900 / Math.max(stkImg.width, stkImg.height));
+  c.width = Math.round(stkImg.width * k); c.height = Math.round(stkImg.height * k);
+  stkPath = []; drawStk(); closeStickers(); $('stkModal').classList.remove('hidden');
+};
+function drawStk() {
+  const c = $('stkCanvas'), g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.drawImage(stkImg, 0, 0, c.width, c.height);
+  if (stkPath.length < 2) return;
+  g.save(); g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.rect(0, 0, c.width, c.height); stkPath.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill('evenodd'); g.restore();
+  g.strokeStyle = '#fff'; g.lineWidth = 3; g.setLineDash([8, 6]); g.beginPath(); stkPath.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); g.setLineDash([]);
+}
+(() => {
+  const c = $('stkCanvas'); let down = false;
+  const pt = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; };
+  c.addEventListener('pointerdown', e => { down = true; c.setPointerCapture(e.pointerId); stkPath = [pt(e)]; drawStk(); });
+  c.addEventListener('pointermove', e => { if (down) { stkPath.push(pt(e)); drawStk(); } });
+  c.addEventListener('pointerup', () => { down = false; });
+})();
+$('stkRedo').onclick = () => { stkPath = []; drawStk(); };
+$('stkCancel').onclick = () => $('stkModal').classList.add('hidden');
+$('stkSave').onclick = async () => {
+  const c = $('stkCanvas'), traced = stkPath.length > 8;
+  const xs = traced ? stkPath.map(p => p[0]) : [0, c.width], ys = traced ? stkPath.map(p => p[1]) : [0, c.height];
+  const x0 = Math.max(0, Math.min(...xs)), y0 = Math.max(0, Math.min(...ys)), w = Math.min(c.width, Math.max(...xs)) - x0, h = Math.min(c.height, Math.max(...ys)) - y0;
+  if (w < 20 || h < 20) return toast('Trace a bigger shape');
+  const S = 240, k = S / Math.max(w, h), pad = 8, out = document.createElement('canvas');
+  out.width = Math.round(w * k) + pad * 2; out.height = Math.round(h * k) + pad * 2;
+  const g = out.getContext('2d'), shape = () => { g.beginPath(); if (traced) { stkPath.forEach(([x, y], i) => (i ? g.lineTo : g.moveTo).call(g, (x - x0) * k + pad, (y - y0) * k + pad)); g.closePath(); } else g.roundRect(pad, pad, w * k, h * k, 28); };
+  g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.lineWidth = 12; shape(); g.stroke();   // Snapchat-style white edge
+  g.save(); shape(); g.clip(); g.drawImage(stkImg, pad - x0 * k, pad - y0 * k, c.width * k, c.height * k); g.restore();
+  const url = out.toDataURL('image/webp', .85);
+  if (url.length > 120000) return toast('That sticker is too detailed', 'Try tracing a smaller part.');
+  try { await setDoc(doc(db, 'stickers', me.uid), { items: [...myStickers, url].slice(-STICKER_MAX) }); $('stkModal').classList.add('hidden'); toast('Sticker saved', 'Find it under My stickers.'); }
+  catch (e) { toast("Couldn't save sticker", e.message); }
+};
+
 // Photo button: choose "Upload a photo" (files) or "Take a photo" (camera)
 $('attachBtn').onclick = e => {
   e.stopPropagation(); closeMsgMenu();
@@ -1460,7 +1557,7 @@ function closeCamera() { stopCam(); camBlob = null; $('camModal').classList.add(
 $('camShutter').onclick = () => {
   const v = $('camVideo'); if (!v.videoWidth) return;
   const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
-  const g = c.getContext('2d'); if (camFacing === 'user') { g.translate(c.width, 0); g.scale(-1, 1); }
+  const g = c.getContext('2d');   // preview is mirrored, the saved photo isn't (like WhatsApp)
   g.drawImage(v, 0, 0);
   c.toBlob(b => {
     camBlob = b; $('camShot').src = URL.createObjectURL(b);
@@ -2272,7 +2369,11 @@ const PET_GEAR = { none: 'None', bow: 'Bow', hat: 'Party hat', glasses: 'Shades'
 const PET_RATES = { food: 4, fun: 5, love: 3, clean: 3 };   // points lost per hour
 const ENERGY_USE = 6, ENERGY_SLEEP = 60, NAP_MIN = 20;       // energy per hour awake / asleep, nap length
 const TRICKS = { spin: 'did a spin', flip: 'did a backflip', dance: 'danced', wave: 'waved' };
+// health: drops only when the pet is neglected, never while 2+ people in the chat are online
+const HEALTH_LOSS = 5, HEALTH_GAIN = 3, SICK_EXTRA = 2, SICK_BELOW = 50;   // points per hour
+const SICKNESS = { cold: 'has a cold', tummy: 'has a tummy ache', fleas: 'has fleas' };
 const PET_LINES = {
+  sick: ["I don't feel so good…", 'Medicine please?', '*sniffle*', 'Can you take care of me, {name}?'],
   happy: ['I love this chat!', 'Hi {name}!', 'Best day ever', '*happy wiggle*', '{name} is my favorite'],
   okay: ['What are we talking about?', 'Hi {name}', '*looks around*'],
   hungry: ['My tummy is rumbling…', 'Snack please?', 'Is it dinner time?'],
@@ -2293,7 +2394,13 @@ function petNow(p) {
   out.energy = Math.max(0, Math.min(100, (p.energy ?? 80) - awakeH * ENERGY_USE + sleptH * ENERGY_SLEEP));
   out.sleeping = (p.sleepUntil || 0) > now;
   out.level = Math.floor(Math.sqrt((p.xp || 0) / 20)) + 1;
-  out.mood = out.sleeping ? 'sleeping' : out.food < 25 ? 'hungry' : out.energy < 20 ? 'sleepy' : out.fun < 25 ? 'bored' : out.clean < 25 ? 'dirty' : out.love < 25 ? 'lonely'
+  // shortcut: health rate uses today's care level for the whole time since healthAt, fine while someone opens the chat at least daily
+  const care = (out.food + out.clean + out.love) / 3, hAt = ms(p.healthAt) || now;
+  const rate = (care < 30 ? -HEALTH_LOSS : care > 60 ? HEALTH_GAIN : 0) - (p.sick ? SICK_EXTRA : 0);
+  out.health = p.dead ? 0 : Math.max(0, Math.min(100, (p.health ?? 100) + (now - hAt) / 3600e3 * rate));
+  out.dead = !!p.dead || out.health <= 0;
+  out.sick = p.sick || null;
+  out.mood = out.dead ? 'dead' : out.sick ? 'sick' : out.sleeping ? 'sleeping' : out.food < 25 ? 'hungry' : out.energy < 20 ? 'sleepy' : out.fun < 25 ? 'bored' : out.clean < 25 ? 'dirty' : out.love < 25 ? 'lonely'
     : (out.food + out.fun + out.love + out.clean + out.energy) / 5 > 70 ? 'happy' : 'okay';
   return out;
 }
@@ -2317,6 +2424,8 @@ function petSvg(p, mood = 'happy') {
     : '<path class="mouth" d="M54 62h12" stroke="#1d1d1f" stroke-width="2.5" stroke-linecap="round"/>';
   const beak = k === 'penguin' ? '<path d="M54 56h12l-6 7Z" fill="#f4a261"/>' : k === 'dog' ? '<ellipse cx="60" cy="55" rx="5" ry="3.5" fill="#1d1d1f"/>' : '';
   const dirt = mood === 'dirty' ? '<g fill="#7a5a3a" opacity=".55"><circle cx="42" cy="84" r="4"/><circle cx="76" cy="94" r="5"/><circle cx="70" cy="36" r="3"/><circle cx="50" cy="100" r="3"/></g>' : '';
+  if (mood === 'dead') return `<svg class="pet-svg" viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="112" rx="34" ry="5" fill="rgba(0,0,0,.12)"/><path d="M30 110V50a30 30 0 0 1 60 0v60Z" fill="#a4a9b3" stroke="#7d828c" stroke-width="2"/><text x="60" y="66" text-anchor="middle" font-size="15" font-weight="700" fill="#4b4f57" font-family="system-ui">RIP</text><path d="M44 104q8-10 16 0 8-10 16 0" stroke="#5aa05a" stroke-width="4" fill="none"/></svg>`;
+  const ill = mood === 'sick' ? ({ cold: '<path d="M60 66v14" stroke="#e63946" stroke-width="3" stroke-linecap="round"/><circle cx="60" cy="80" r="3" fill="#e63946"/><ellipse cx="66" cy="58" rx="2" ry="3.5" fill="#8ecae6"/>', tummy: '<path d="M54 90q6-8 12 0t-12 0" stroke="#1d1d1f" stroke-width="2" fill="none" opacity=".5"/><path d="M50 70l3 3M70 70l-3 3" stroke="#1d1d1f" stroke-width="2"/>', fleas: '<g fill="#3d2b1f"><circle cx="40" cy="78" r="2"/><circle cx="82" cy="70" r="2"/><circle cx="70" cy="100" r="2"/><circle cx="48" cy="30" r="2"/><circle cx="78" cy="36" r="2"/></g>' }[p.sick] || '') + '<ellipse cx="60" cy="48" rx="29" ry="29" fill="#7bd389" opacity=".18"/>' : '';
   let gear = '';
   if (p.gear === 'bow') gear = `<g transform="translate(${k === 'bunny' ? 66 : 74} ${k === 'bunny' ? 30 : 24})"><path d="M0 0-11-7v14Z" fill="#ff5d8f"/><path d="M0 0 11-7v14Z" fill="#ff5d8f"/><circle r="3.5" fill="#ff8fab"/></g>`;
   if (p.gear === 'hat') gear = '<g><path d="M60 0 46 30h28Z" fill="#5e60ce"/><path d="M53 15h14M50 22h20" stroke="#ffd166" stroke-width="3"/><circle cx="60" cy="1" r="4" fill="#ffd166"/></g>';
@@ -2329,7 +2438,7 @@ function petSvg(p, mood = 'happy') {
     <ellipse cx="44" cy="109" rx="9" ry="5" fill="${k === 'penguin' ? '#f4a261' : dark}"/><ellipse cx="76" cy="109" rx="9" ry="5" fill="${k === 'penguin' ? '#f4a261' : dark}"/>
     ${ears}<circle cx="60" cy="48" r="29" fill="${body}"/>${k === 'penguin' ? '<ellipse cx="60" cy="54" rx="21" ry="19" fill="#fff"/>' : ''}
     ${eyes}<circle cx="${k === 'frog' ? 40 : 44}" cy="58" r="4.5" fill="#ff8fab" opacity=".55"/><circle cx="${k === 'frog' ? 80 : 76}" cy="58" r="4.5" fill="#ff8fab" opacity=".55"/>
-    ${beak}${mouth}${dirt}${gear}</svg>`;
+    ${beak}${mouth}${dirt}${ill}${gear}</svg>`;
 }
 function shade(hex, pct) {
   const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v + (pct > 0 ? (255 - v) : v) * pct / 100)));
@@ -2393,6 +2502,23 @@ setInterval(() => { if (pet && !document.hidden && $('petCard').classList.contai
 new MutationObserver(() => { if (pet && Date.now() - petOpenedAt > 2000) bounce(); }).observe($('messages'), { childList: true, subtree: true });
 function bounce() { const a = $('petDockArt'); a.classList.remove('hop'); void a.offsetWidth; a.classList.add('hop'); }
 
+setInterval(async () => {
+  if (!pet || !petChat || document.hidden || pet.dead) return;
+  const c = chats[petChat]; if (!c) return;
+  const now = petNow(pet), up = {};
+  const together = c.members.filter(u => u === me.uid || isOnline(users[u])).length >= 2;
+  if (now.dead) { up.dead = true; up.diedAt = serverTimestamp(); up.health = 0; }
+  // together: no harm. Keep the stored health if someone froze it in the last 3 minutes, else start from today's value
+  else if (together) { up.health = Math.round(Date.now() - ms(pet.healthAt) < 180000 ? (pet.health ?? 100) : now.health); up.healthAt = serverTimestamp(); }
+  if (!now.dead && !pet.sick && now.health < SICK_BELOW) up.sick = now.food < now.clean && now.food < now.love ? 'tummy' : now.clean < now.love ? 'fleas' : 'cold';
+  if (!Object.keys(up).length) return;
+  up.actBy = me.uid;
+  try {
+    await updateDoc(doc(db, 'chats', petChat, 'pet', 'main'), up);
+    if (up.sick) chatNote(petChat, `${pet.name} ${SICKNESS[up.sick]}! Give them medicine${up.sick === 'fleas' ? ' or a bath' : ''}.`);
+    if (up.dead) chatNote(petChat, `${pet.name} passed away 🪦`);
+  } catch (e) {}
+}, 60000);
 function watchPet(chatId) {
   petUnsub?.(); pet = null; petChat = chatId; lastActN = null; lastLevel = null; petOpenedAt = Date.now(); $('petCard').classList.add('hidden'); paintPet();
   petUnsub = onSnapshot(doc(db, 'chats', chatId, 'pet', 'main'), s => {
@@ -2421,13 +2547,16 @@ function paintPet() {
   $('petArt').innerHTML = petSvg(pet, now.mood) + (now.sleeping ? '<span class="zzz">z<b>z</b><i>z</i></span>' : '');
   $('petName').textContent = pet.name; $('petLvl').textContent = `Level ${now.level} ${PET_KINDS[pet.kind] || ''}`;
   const wakeIn = Math.max(1, Math.ceil(((pet.sleepUntil || 0) - Date.now()) / 60000));
-  $('petMood').textContent = { happy: 'Feeling great', okay: 'Doing okay', hungry: 'Hungry!', bored: 'Bored, wants to play', lonely: 'Wants some love', dirty: 'Needs a bath', sleepy: 'Getting sleepy', sleeping: `Napping · wakes in ${wakeIn} min` }[now.mood];
-  for (const k of ['food', 'fun', 'love', 'clean', 'energy']) { $('pb-' + k).style.width = now[k] + '%'; $('pb-' + k).classList.toggle('low', now[k] < 25); }
+  $('petMood').textContent = { happy: 'Feeling great', okay: 'Doing okay', hungry: 'Hungry!', bored: 'Bored, wants to play', lonely: 'Wants some love', dirty: 'Needs a bath', sleepy: 'Getting sleepy', sleeping: `Napping · wakes in ${wakeIn} min`, sick: `Sick: ${SICKNESS[now.sick] || 'not feeling well'}`, dead: 'Passed away' }[now.mood];
+  $('petGone').classList.toggle('hidden', !now.dead); $('petCard').querySelectorAll('.pacts,.pbars,.pet-hint').forEach(el => el.classList.toggle('hidden', now.dead));
+  if (now.dead) $('petGoneText').textContent = `${pet.name} got too sick and passed away at level ${now.level}. Pets need food, baths and love, so check on the next one often.`;
+  $('petMed').classList.toggle('hidden', !now.sick || now.dead);
+  for (const k of ['food', 'fun', 'love', 'clean', 'energy', 'health']) { $('pb-' + k).style.width = now[k] + '%'; $('pb-' + k).classList.toggle('low', now[k] < 25); }
   const tired = now.energy < 10;
   $('petPlay').disabled = now.sleeping || tired; $('petTrick').disabled = now.sleeping || tired; $('petBath').disabled = now.sleeping;
   $('petNap').textContent = now.sleeping ? 'Wake up' : 'Nap';
   const by = pet.actBy ? (pet.actBy === me.uid ? 'You' : (users[pet.actBy]?.name || 'Someone').split(' ')[0]) : '';
-  const P = pet.name, line = { feed: `fed ${P}`, play: `played with ${P}`, pet: `petted ${P}`, adopt: `adopted ${P}`, bath: `gave ${P} a bath`, nap: `put ${P} down for a nap`, wake: `woke ${P} up`, trick: `asked for a trick and ${P} ${TRICKS[pet.trick] || 'did a trick'}` }[pet.act];
+  const P = pet.name, line = { medicine: `gave ${P} medicine`, feed: `fed ${P}`, play: `played with ${P}`, pet: `petted ${P}`, adopt: `adopted ${P}`, bath: `gave ${P} a bath`, nap: `put ${P} down for a nap`, wake: `woke ${P} up`, trick: `asked for a trick and ${P} ${TRICKS[pet.trick] || 'did a trick'}` }[pet.act];
   $('petLast').textContent = by && line ? `${by} ${line}${ms(pet.actAt) ? ' · ' + when(pet.actAt) : ''}` : '';
   $('petOwnerActs').classList.toggle('hidden', !amPlus());
 }
@@ -2435,7 +2564,8 @@ let petBusy = false;
 async function petAct(kind) {
   if (!pet || petBusy) return;
   const now = petNow(pet);
-  if (now.sleeping && !['pet', 'wake'].includes(kind)) return petSay('Zzz… (shh, napping)');
+  if (now.dead) return;
+  if (now.sleeping && !['pet', 'wake', 'medicine'].includes(kind)) return petSay('Zzz… (shh, napping)');
   if ((kind === 'play' || kind === 'trick') && now.energy < 10) return petSay('Too tired… nap first?');
   petBusy = true; setTimeout(() => petBusy = false, 1000);
   const up = { xp: increment(kind === 'trick' ? 8 : 5), act: kind, actBy: me.uid, actAt: serverTimestamp(), actN: increment(1) };
@@ -2443,19 +2573,20 @@ async function petAct(kind) {
   if (kind === 'feed') setStat('food', now.food + 30);
   if (kind === 'play') { setStat('fun', now.fun + 25); setStat('energy', now.energy - 15); }
   if (kind === 'pet') setStat('love', now.love + 20);
-  if (kind === 'bath') setStat('clean', 100);
+  if (kind === 'bath') { setStat('clean', 100); if (now.sick === 'fleas') up.sick = null; }
+  if (kind === 'medicine') { up.sick = null; setStat('health', now.health + 30); }
   if (kind === 'trick') { setStat('fun', now.fun + 10); setStat('energy', now.energy - 8); up.trick = Object.keys(TRICKS)[Math.floor(Math.random() * 4)]; }
   if (kind === 'nap') { setStat('energy', now.energy); up.sleepStart = Date.now(); up.sleepUntil = Date.now() + NAP_MIN * 60000; }
   if (kind === 'wake') { setStat('energy', now.energy); up.sleepUntil = Date.now(); }
   try {
     await updateDoc(doc(db, 'chats', petChat, 'pet', 'main'), up);
     const N = firstName(me.uid), P = pet.name;
-    const line = { feed: `${N} fed ${P}`, play: `${N} played with ${P}`, pet: `${N} petted ${P}`, bath: `${N} gave ${P} a bath`, nap: `${N} put ${P} down for a nap`, wake: `${N} woke ${P} up`, trick: `${N} asked ${P} for a trick, and ${P} ${TRICKS[up.trick]}` }[kind];
+    const line = { medicine: `${N} gave ${P} medicine`, feed: `${N} fed ${P}`, play: `${N} played with ${P}`, pet: `${N} petted ${P}`, bath: `${N} gave ${P} a bath`, nap: `${N} put ${P} down for a nap`, wake: `${N} woke ${P} up`, trick: `${N} asked ${P} for a trick, and ${P} ${TRICKS[up.trick]}` }[kind];
     chatNote(petChat, line, kind === 'trick' ? null : `pet:${petChat}:${kind}`);
   } catch (e) { toast("Couldn't reach your pet", e.message); }
 }
 function animatePet(act, trick) {
-  const fx = { feed: ['🍪', '🍓', '🥕'], play: ['⭐', '✨', '⚽'], pet: ['❤', '💕', '❤'], bath: ['🫧', '🫧', '💧'], nap: ['💤', '🌙', '💤'], wake: ['☀️', '✨', '☀️'], trick: ['✨', '🎉', '⭐'] }[act] || ['✨'];
+  const fx = { medicine: ['💊', '✨', '💚'], feed: ['🍪', '🍓', '🥕'], play: ['⭐', '✨', '⚽'], pet: ['❤', '💕', '❤'], bath: ['🫧', '🫧', '💧'], nap: ['💤', '🌙', '💤'], wake: ['☀️', '✨', '☀️'], trick: ['✨', '🎉', '⭐'] }[act] || ['✨'];
   const cls = act === 'trick' ? 't-' + (trick || 'spin') : act === 'play' ? 'jump' : act === 'feed' ? 'munch' : act === 'bath' ? 'wash' : 'love';
   for (const box of [$('petDockArt'), $('petArt')]) {
     box.classList.remove('jump', 'munch', 'love', 'wash', 't-spin', 't-flip', 't-dance', 't-wave'); void box.offsetWidth; box.classList.add(cls);
@@ -2465,7 +2596,7 @@ function animatePet(act, trick) {
       box.appendChild(sp); setTimeout(() => sp.remove(), 1500);
     }
   }
-  const say = { feed: 'Yum!', play: 'Again! Again!', pet: '♥', bath: 'So fresh!', nap: 'Goodnight…', wake: 'Good morning!', trick: { spin: 'Ta-da!', flip: 'Did you see that?!', dance: '*dances*', wave: 'Hiii!' }[trick] };
+  const say = { medicine: 'Feeling better already!', feed: 'Yum!', play: 'Again! Again!', pet: '♥', bath: 'So fresh!', nap: 'Goodnight…', wake: 'Good morning!', trick: { spin: 'Ta-da!', flip: 'Did you see that?!', dance: '*dances*', wave: 'Hiii!' }[trick] };
   petSay(typeof say[act] === 'string' ? say[act] : 'Ta-da!');
 }
 function celebrate() {
@@ -2478,7 +2609,7 @@ function celebrate() {
 }
 $('petClose').onclick = () => $('petCard').classList.add('hidden');
 $('petFeed').onclick = () => petAct('feed'); $('petPlay').onclick = () => petAct('play'); $('petPet').onclick = () => petAct('pet');
-$('petBath').onclick = () => petAct('bath'); $('petTrick').onclick = () => petAct('trick');
+$('petBath').onclick = () => petAct('bath'); $('petMed').onclick = () => petAct('medicine'); $('petTrick').onclick = () => petAct('trick');
 $('petNap').onclick = () => petAct(petNow(pet).sleeping ? 'wake' : 'nap');
 $('petBtn').onclick = () => {
   if (pet) { $('petCard').classList.toggle('hidden'); return paintPet(); }
@@ -2486,6 +2617,7 @@ $('petBtn').onclick = () => {
   openPetEditor(true);
 };
 $('petEdit').onclick = () => openPetEditor(false);
+$('petBury').onclick = () => $('petBye').onclick();
 $('petBye').onclick = async () => {
   if (!confirm(`Say goodbye to ${pet.name}? Their progress will be gone for everyone in this chat.`)) return;
   try { await deleteDoc(doc(db, 'chats', petChat, 'pet', 'main')); sendMessage(petChat, `${users[me.uid].name} said goodbye to ${pet.name}`, { sys: true }); }
