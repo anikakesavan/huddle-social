@@ -461,6 +461,22 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
 #petOwnerActs{display:flex;gap:6px;justify-content:center}
 .pet-prev{width:120px;height:120px;align-self:center}
 /* listen together */
+#gamePanel{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:safe center;min-height:0;overflow:auto;background:rgba(255,255,255,.06);border-radius:18px;padding:16px;color:#fff;text-align:center}
+#gamePanel.hidden{display:none}
+#call.gaming .call-body{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr}
+#call.gaming #gamePanel{grid-column:1}#call.gaming .call-chat{grid-column:2;grid-row:1/3}
+#call.gaming #tiles{flex:none;display:flex;justify-content:center;gap:8px;overflow-x:auto}
+#call.gaming .tile{flex:none;width:150px;height:100px;min-height:0;border-radius:14px}
+#gamePanel h3{font-size:20px}.gpick{width:min(320px,100%)}
+#gpClose{position:absolute;top:8px;right:8px;color:#fff}
+#gamePanel h3{font-size:16px;margin:2px 0 10px}#gamePanel .gstat{font-size:13px;opacity:.85;margin:8px 0}
+.gpick{display:flex;flex-direction:column;gap:8px}.gpick button{padding:12px;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;font-weight:600}
+.ttt{display:grid;grid-template-columns:repeat(3,min(96px,22vw,13vh));gap:6px;justify-content:center}
+.ttt button{aspect-ratio:1;font-size:48px;height:auto;border-radius:12px;background:rgba(255,255,255,.1);font-size:38px;font-weight:800;color:#fff}
+.c4{display:grid;grid-template-columns:repeat(7,min(48px,11vw,6.5vh));gap:4px;justify-content:center;background:#1e5bd6;padding:6px;border-radius:12px}
+.c4 button{width:100%;aspect-ratio:1;height:auto;border-radius:50%;background:rgba(0,0,0,.45);padding:0}
+.c4 .p0,.ttt .p0{color:#0a84ff}.c4 .p0{background:#ffd60a}.ttt .p1{color:#ff5fa2}.c4 .p1{background:#ff453a}
+.gacts{display:flex;gap:8px;justify-content:center;margin-top:10px}.gacts button{padding:7px 12px;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;font-size:13px;font-weight:600}
 #listenPanel{position:absolute;top:62px;left:20px;z-index:6;width:300px;background:rgba(28,28,30,.92);backdrop-filter:blur(20px);border-radius:18px;padding:14px;color:#fff;box-shadow:0 14px 40px rgba(0,0,0,.45);animation:pop2 .16s ease-out}
 #lpClose{position:absolute;top:8px;right:8px;color:#a1a1a6;width:28px;height:28px}
 .lp-empty{display:flex;flex-direction:column;gap:8px;padding-right:20px}
@@ -482,6 +498,8 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
 .lp-who{display:flex;align-items:center;gap:0;font-size:12px;color:#a1a1a6}.lp-who .av{margin-right:-6px}.lp-who .av:last-of-type{margin-right:8px}
 @media (max-width:760px){
   #listenPanel{left:12px;right:12px;width:auto;top:56px}
+  #call.gaming .tile{width:110px;height:76px}
+  #call.gaming .call-body{grid-template-columns:1fr;grid-template-rows:auto 1fr auto}#call.gaming .call-chat{grid-column:1;grid-row:3}
   #petCard{left:12px;right:12px;width:auto}
   .pp-title{font-size:36px}.pp-inner{padding-top:40px}
   .sliders{grid-template-columns:1fr}
@@ -649,6 +667,7 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
   <div id="listenPanel" class="hidden" data-open="0"><button class="icon-btn" id="lpClose" title="Hide"><svg class="i"><use href="#i-x"/></svg></button><div id="lpBody"></div></div>
   <div class="call-body">
     <div id="tiles"></div>
+    <div id="gamePanel" class="hidden"><button class="icon-btn" id="gpClose" title="Hide"><svg class="i"><use href="#i-x"/></svg></button><div id="gpBody"></div></div>
     <aside class="call-chat" id="callChat">
       <div class="hd"><span>Chat</span><button class="icon-btn" style="color:#fff" id="closeCallChat"><svg class="i"><use href="#i-x"/></svg></button></div>
       <div id="callMsgs"></div>
@@ -665,6 +684,7 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
       <div class="more-menu hidden" id="moreMenu">
         <button class="mi" id="chatToggle"><svg class="i"><use href="#i-chat"/></svg><span>Chat</span><span class="b hidden" id="chatBadge">0</span></button>
         <button class="mi" id="listenBtn"><svg class="i"><use href="#i-music"/></svg><span>Listen together</span></button>
+        <button class="mi" id="gamesBtn"><svg class="i"><use href="#i-game"/></svg><span>Games</span></button>
         <button class="mi" id="alarmBtn"><svg class="i"><use href="#i-alarm"/></svg><span>Nap alarm</span></button>
         <button class="mi wake" id="wakeBtn"><svg class="i"><use href="#i-bell"/></svg><span>Wake them up</span></button>
         <button class="mi" id="callShareBtn"><svg class="i"><use href="#i-link"/></svg><span>Copy invite link</span></button>
@@ -1847,7 +1867,7 @@ async function joinCall(chatId, video) {
   call.unsubs.push(onSnapshot(doc(db, 'calls', callId), s => {
     const d = s.data(); if (!d || !call) return;
     for (const uid of Object.keys(call.peers)) if (!d.participants.includes(uid)) dropPeer(uid);
-    onListenChange(d.listen);
+    onListenChange(d.listen); onGameChange(d.game);
     const n = d.participants.length;
     $('callSub').textContent = n <= 1 ? 'Waiting for others to join…' : `${n} people`;
     renderTiles();
@@ -2105,6 +2125,62 @@ function setCallChat(open) {
   $('chatToggle').classList.toggle('off', open);
 }
 $('chatToggle').onclick = () => setCallChat(!chatOpen());
+/* ---------- games in calls: Tic-tac-toe and Connect 4, saved on the call so everyone sees the same board ---------- */
+const GAMES = { ttt: { name: 'Tic-tac-toe', cells: 9 }, c4: { name: 'Connect 4', cells: 42 } };
+// winner of a board string ('.' empty, '0' or '1' = player): returns 0, 1, 'draw' or null
+function gameWinner(type, b) {
+  const at = (r, c) => b[r * (type === 'ttt' ? 3 : 7) + c];
+  const [rows, cols, need] = type === 'ttt' ? [3, 3, 3] : [6, 7, 4];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const v = at(r, c); if (v === '.') continue;
+    for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
+      let k = 1; while (k < need && r + dr * k < rows && c + dc * k >= 0 && c + dc * k < cols && at(r + dr * k, c + dc * k) === v) k++;
+      if (k === need) return +v;
+    }
+  }
+  return b.includes('.') ? null : 'draw';
+}
+// Connect 4: a piece dropped in column c lands in the lowest empty row
+const c4Drop = (b, c) => { for (let r = 5; r >= 0; r--) if (b[r * 7 + c] === '.') return r * 7 + c; return -1; };
+let game = null, gameSeen = null;
+const setGameOpen = on => { $('gamePanel').classList.toggle('hidden', !on); $('call').classList.toggle('gaming', on); if (on) paintGame(); };
+function onGameChange(g) {
+  game = g || null;
+  const key = g ? g.type + g.startedAt : null;
+  if (g && key !== gameSeen && g.by !== me.uid) { setGameOpen(true); toast(`${firstName(g.by)} started ${GAMES[g.type].name}`, 'Tap a square to play.'); }
+  gameSeen = key; paintGame();
+}
+async function saveGame(g) { try { await updateDoc(doc(db, 'calls', call.id), { game: g ?? deleteField() }); } catch (e) { toast("Couldn't update the game", e.message); } }
+function startGame(type) { saveGame({ type, board: '.'.repeat(GAMES[type].cells), players: [me.uid, null], turn: 0, winner: null, by: me.uid, startedAt: Date.now() }); }
+function playMove(cell) {
+  const g = game; if (!g || g.winner !== null) return;
+  const players = [...g.players];
+  if (!players[1] && me.uid !== players[0]) players[1] = me.uid;   // first other person to move takes the second seat
+  if (players[g.turn] !== me.uid) return toast(players[g.turn] ? `It's ${firstName(players[g.turn])}'s turn` : 'Waiting for someone to join');
+  const i = g.type === 'c4' ? c4Drop(g.board, cell) : cell;
+  if (i < 0 || g.board[i] !== '.') return;
+  const board = g.board.slice(0, i) + g.turn + g.board.slice(i + 1);
+  saveGame({ ...g, board, players, turn: 1 - g.turn, winner: gameWinner(g.type, board) });
+}
+function paintGame() {
+  const body = $('gpBody'); if (!body) return;
+  if (!game) {
+    body.innerHTML = `<h3>Play a game</h3><div class="gpick">${Object.entries(GAMES).map(([k, v]) => `<button data-g="${k}">${v.name}</button>`).join('')}</div>`;
+    body.querySelectorAll('[data-g]').forEach(b => b.onclick = () => startGame(b.dataset.g));
+    return;
+  }
+  const g = game, mark = g.type === 'ttt' ? ['X', 'O'] : ['', ''], who = i => g.players[i] ? (g.players[i] === me.uid ? 'You' : firstName(g.players[i])) : 'Waiting…';
+  const stat = g.winner === 'draw' ? "It's a draw!" : g.winner !== null ? `${who(g.winner)} won! 🎉`
+    : !g.players[1] && g.turn === 1 ? 'Waiting for someone to make a move' : `${who(g.turn)}${g.players[g.turn] === me.uid ? 'r' : "'s"} turn`;
+  const cells = [...g.board].map((v, i) => `<button data-i="${i}" class="${v === '.' ? '' : 'p' + v}" aria-label="Square ${i + 1}">${v === '.' ? '' : mark[v]}</button>`).join('');
+  body.innerHTML = `<h3>${GAMES[g.type].name}</h3><div class="gstat">${esc(who(0))} ${g.type === 'ttt' ? 'X' : '🟡'} vs ${esc(who(1))} ${g.type === 'ttt' ? 'O' : '🔴'}</div>
+    <div class="${g.type}">${cells}</div><div class="gstat">${esc(stat)}</div>
+    <div class="gacts"><button id="gpAgain">New game</button><button id="gpPick">Other game</button><button id="gpEnd">End</button></div>`;
+  body.querySelectorAll('[data-i]').forEach(b => b.onclick = () => playMove(g.type === 'c4' ? +b.dataset.i % 7 : +b.dataset.i));
+  $('gpAgain').onclick = () => startGame(g.type); $('gpPick').onclick = $('gpEnd').onclick = () => saveGame(null);
+}
+$('gamesBtn').onclick = () => setGameOpen($('gamePanel').classList.contains('hidden'));
+$('gpClose').onclick = () => setGameOpen(false);
 $('moreBtn').onclick = e => { e.stopPropagation(); $('moreMenu').classList.toggle('hidden'); };
 $('moreMenu').addEventListener('click', e => { if (e.target.closest('.mi')) $('moreMenu').classList.add('hidden'); });
 addEventListener('click', e => { if (!e.target.closest('.more-wrap')) $('moreMenu')?.classList.add('hidden'); });
@@ -3222,6 +3298,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && call && !$('call').
 
 $('leaveBtn').onclick = () => leaveCall();
 async function leaveCall(update = true) {
+  setGameOpen(false); gameSeen = null;
   if (!call) return;
   const c = call;
   if (listen?.host === me.uid) updateDoc(doc(db, 'calls', c.id), { listen: deleteField() }).catch(() => {});
@@ -3242,3 +3319,4 @@ async function leaveCall(update = true) {
 </script>
 </body>
 </html>
+
