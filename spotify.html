@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connecting Spotify…</title>
+<style>body{margin:0;height:100vh;display:grid;place-items:center;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#1d1d1f;background:#f5f5f7}@media(prefers-color-scheme:dark){body{background:#000;color:#f5f5f7}}</style></head>
+<body><p>Connecting Spotify…</p>
+<script>
+// Spotify sends people back here after they sign in. Hand the code to the Huddle tab that opened this popup.
+const q = new URLSearchParams(location.search);
+const data = { code: q.get('code'), state: q.get('state'), error: q.get('error') };
+if (window.opener && !window.opener.closed) { window.opener.postMessage({ spotify: data }, location.origin); window.close(); }
+else { localStorage.setItem('spCode', JSON.stringify(data)); location.replace('./'); }
+</script>
+</body></html>

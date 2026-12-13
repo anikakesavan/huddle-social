@@ -104,6 +104,25 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .stamp{font-size:11px;color:var(--faint);margin:2px 8px 0}
 .sys{align-self:center;font-size:12px;color:var(--muted);margin:10px 0;text-align:center}
 .composer{display:flex;align-items:flex-end;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line)}
+.rec-bar{flex:1;display:flex;align-items:center;gap:10px;min-height:38px;border:1px solid var(--line);border-radius:20px;padding:0 6px 0 2px;background:var(--surface)}
+.rec-bar .icon-btn{color:var(--red)}
+.rec-dot{width:10px;height:10px;border-radius:50%;background:var(--red);animation:recPulse 1s infinite;flex:none}
+@keyframes recPulse{50%{opacity:.25}}
+.rec-time{font-variant-numeric:tabular-nums;font-weight:600;font-size:14px;flex:none}
+.rec-live{flex:1;min-width:0;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:rtl;text-align:left}
+.rec-bar .send{flex:none}
+.composer.recording .pill,.composer.recording #attachBtn,.composer.recording #recBtn{display:none}
+.bubble.voice{display:flex;flex-direction:column;gap:6px;min-width:220px;white-space:normal}
+.voice-row{display:flex;align-items:center;gap:10px}
+.voice-play{width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none;background:rgba(255,255,255,.25)}
+.them .voice-play{background:var(--accent);color:#fff}
+.voice-play svg{width:16px;height:16px}
+.voice-bars{flex:1;height:26px;display:flex;align-items:center;gap:2px;cursor:pointer}
+.voice-bars i{flex:1;border-radius:2px;background:currentColor;opacity:.35;min-height:3px}
+.voice-bars i.on{opacity:1}
+.voice-dur{font-size:12px;font-variant-numeric:tabular-nums;opacity:.85;flex:none}
+.voice-tx{font-size:12px;font-weight:600;opacity:.9;align-self:flex-start;padding:2px 0;text-decoration:underline;text-underline-offset:2px}
+.voice-text{font-size:14px;line-height:1.4;padding-top:4px;border-top:1px solid rgba(127,127,127,.3)}
 .composer .pill{flex:1;display:flex;align-items:center;min-height:38px;border:1px solid var(--line);border-radius:20px;padding:0 6px 0 14px;background:var(--surface)}
 .composer input[type=text]{flex:1;border:0;outline:none;height:36px;background:none}
 .send{width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;display:inline-flex;align-items:center;justify-content:center}
@@ -130,6 +149,8 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .tile video.mirror{transform:scaleX(-1)}.tile video.contain{object-fit:contain;background:#000}
 .tile.novideo video{visibility:hidden}
+.tile video.pip{position:absolute;inset:auto 12px 12px auto;width:28%;max-width:200px;min-width:110px;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:12px;border:2px solid rgba(255,255,255,.7);box-shadow:0 6px 20px rgba(0,0,0,.5);z-index:2;visibility:visible}
+.tile video.pip.hidden{display:none}
 .tile:not(.novideo) .av{display:none}
 .tile .label{position:absolute;left:12px;bottom:12px;background:rgba(0,0,0,.45);backdrop-filter:blur(10px);padding:4px 10px;border-radius:999px;font-size:13px;display:flex;align-items:center;gap:6px}
 .tile .label svg{width:14px;height:14px}
@@ -182,7 +203,14 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 #buzzRing .big{font-size:56px;font-weight:800;letter-spacing:-1.5px;line-height:1.05}
 #buzzRing .shake{animation:shake .3s}
 #buzzRing .btn{height:52px;padding:0 30px;font-size:18px;background:#fff;color:#ff3b30}
-.cbtn.wake{color:#ffd60a}.cbtn.wake[disabled]{opacity:.4}
+.more-wrap{position:relative}
+.more-menu{position:absolute;bottom:64px;left:50%;transform:translateX(-50%);background:#2c2c2e;border-radius:16px;padding:6px;min-width:230px;box-shadow:0 12px 40px rgba(0,0,0,.5);z-index:30;display:flex;flex-direction:column;animation:pop .14s ease-out}
+@keyframes pop{from{opacity:0;transform:translate(-50%,6px)}to{opacity:1;transform:translate(-50%,0)}}
+.mi{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;color:#fff;font-size:15px;font-weight:500;text-align:left;width:100%;position:relative}
+.mi:hover{background:#3a3a3c}.mi svg{width:20px;height:20px;flex:none}.mi span:first-of-type{flex:1}
+.mi.on{color:var(--accent)}.mi.off{color:var(--accent)}
+.mi.wake{color:#ffd60a}.mi.wake[disabled]{opacity:.4}.mi.sos{color:#ff453a}
+.mi .b{position:static;background:var(--red);font-size:11px;font-weight:700;border-radius:9px;min-width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;padding:0 5px}
 #alarmRing .shake{animation:shake .3s}@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 .swatch{width:28px;height:28px;border-radius:50%;cursor:pointer;border:3px solid transparent}
 .swatch.on{border-color:var(--text)}
@@ -216,6 +244,163 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
   .call-body{flex-direction:column}.call-chat{width:auto;height:38vh}
   .call-bar{gap:10px}.cbtn{width:46px;height:46px}
 }
+/* ---------- Huddle+ ---------- */
+:root{--gold1:#f6c544;--gold2:#e0a106;--gold-ink:#9a6400;--gold-soft:#fff6dc}
+:root[data-theme=dark]{--gold-ink:#f6c544;--gold-soft:#3a2f12}
+.plus-badge{display:inline-flex;align-items:center;justify-content:center;height:16px;padding:0 4px;margin-left:6px;border-radius:5px;font-size:10px;font-weight:800;letter-spacing:.2px;color:#4a3200;background:linear-gradient(110deg,#e9b528 0%,#fff0b8 42%,#f6c544 54%,#d99a08 100%);background-size:250% 100%;animation:plusShine 3.2s linear infinite;vertical-align:2px;box-shadow:0 0 0 .5px rgba(140,95,0,.45),0 1px 3px rgba(224,161,6,.35);flex:none}
+@keyframes plusShine{0%{background-position:100% 0}100%{background-position:-150% 0}}
+@media (prefers-reduced-motion:reduce){.plus-badge,.pet-svg,.pp-glow,.pp-mark{animation:none!important}}
+.lock{display:inline-flex;color:var(--gold-ink);opacity:.85;margin-left:6px}.lock svg{width:14px;height:14px}
+.lock-dot{position:absolute;right:2px;bottom:2px;width:14px;height:14px;border-radius:50%;background:var(--surface);display:flex;align-items:center;justify-content:center;color:var(--gold-ink)}.lock-dot svg{width:10px;height:10px}
+#petBtn{position:relative}
+.plus-side{font-weight:800;font-size:12px;width:auto!important;padding:0 9px;height:26px!important;border-radius:999px!important;color:var(--gold-ink)!important;background:var(--gold-soft);letter-spacing:.3px}
+.plus-side.on{color:#4a3200!important;background:linear-gradient(110deg,#e9b528,#fff0b8 45%,#f6c544 55%,#d99a08);background-size:250% 100%;animation:plusShine 3.2s linear infinite}
+.btn.gold{background:linear-gradient(135deg,var(--gold1),var(--gold2));color:#3b2700}
+.btn.gold:hover{filter:brightness(1.05)}
+.av.xs{width:20px;height:20px;font-size:9px;margin-right:-6px;border:2px solid #1c1c1e}
+/* settings */
+.card.settings{max-width:440px;max-height:min(760px,92vh);overflow-y:auto;gap:8px;padding:22px}
+.set-head{display:flex;align-items:center;justify-content:space-between}
+.set-label{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin:10px 4px 0}
+.set-sec{background:var(--surface2);border-radius:14px;padding:4px;display:flex;flex-direction:column}
+.set-row{display:flex;align-items:center;gap:12px;padding:10px;border-radius:10px;width:100%;text-align:left;cursor:pointer;font-size:15px}
+.set-row:hover{background:var(--hover)}.set-row.static{cursor:default}.set-row.static:hover{background:none}
+.set-row .grow{flex:1;display:flex;flex-direction:column;min-width:0}
+.set-row .meta{flex:1;min-width:0}.set-row .name{font-weight:600;display:flex;align-items:center}
+.set-row .last{font-size:13px;color:var(--muted)}
+.set-row.danger{color:var(--red);font-weight:600}
+.set-ic{width:30px;height:30px;border-radius:8px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}.set-ic svg{width:17px;height:17px}
+.set-ic.sp-ic{background:#1db954}
+.chev{color:var(--faint);font-size:14px}
+.set-fine{font-size:12px;color:var(--muted);padding:2px 10px 8px;line-height:1.4}
+.badge-prev{font-size:13px;color:var(--muted);display:inline-flex;align-items:center}
+.seg{display:flex;gap:4px;padding:2px}.seg button{flex:1;height:34px;border-radius:10px;font-weight:600;font-size:14px;color:var(--muted)}
+.seg button.sel{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+.switch{appearance:none;width:44px;height:26px;border-radius:999px;background:var(--line);position:relative;cursor:pointer;flex:none;transition:background .2s}
+.switch:after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.switch:checked{background:var(--green)}.switch:checked:after{transform:translateX(18px)}.switch:disabled{opacity:.5;cursor:not-allowed}
+.plus-card{margin:4px;padding:14px;border-radius:12px;background:linear-gradient(135deg,var(--gold-soft),var(--surface));border:1px solid color-mix(in srgb,var(--gold1) 45%,transparent);display:flex;flex-direction:column;gap:8px}
+.pc-title{display:flex;align-items:center;gap:8px}.pc-text{font-size:13px;color:var(--muted);line-height:1.4}
+.pc-on{font-size:11px;font-weight:700;color:var(--live-fg);background:var(--live-bg);border-radius:999px;padding:2px 8px}
+.plus-word{font-weight:800;font-size:17px;background:linear-gradient(110deg,var(--gold2),var(--gold1) 50%,var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.plus-card .btn{align-self:flex-start}
+/* Huddle+ page */
+#plusPage{position:fixed;inset:0;z-index:60;background:var(--bg);overflow-y:auto;animation:ppIn .28s ease-out}
+@keyframes ppIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.pp-glow{position:absolute;inset:0 0 auto 0;height:520px;background:radial-gradient(60% 70% at 50% 0%,color-mix(in srgb,var(--gold1) 38%,transparent),transparent 70%);pointer-events:none;animation:glow 6s ease-in-out infinite alternate}
+@keyframes glow{to{opacity:.6}}
+.pp-close{position:fixed;top:16px;right:16px;z-index:2;background:var(--glass);backdrop-filter:blur(10px);color:var(--text)!important}
+.pp-inner{position:relative;max-width:960px;margin:0 auto;padding:56px 20px 60px}
+.pp-hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
+.pp-mark{width:72px;height:72px;border-radius:22px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:28px;color:#3b2700;background:linear-gradient(110deg,#e9b528 0%,#fff0b8 42%,#f6c544 54%,#d99a08 100%);background-size:250% 100%;animation:plusShine 3.2s linear infinite,float 4s ease-in-out infinite;box-shadow:0 12px 30px color-mix(in srgb,var(--gold2) 45%,transparent)}
+@keyframes float{50%{transform:translateY(-6px)}}
+.pp-title{font-size:44px;font-weight:800;letter-spacing:-1.2px}.pp-title span{background:linear-gradient(135deg,var(--gold1),var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.pp-tag{font-size:18px;color:var(--muted)}
+.pp-price{font-size:15px;color:var(--muted);margin-top:4px}.pp-price b{font-size:28px;color:var(--text);font-weight:800}
+#ppCta{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:8px}
+.pp-btn{height:50px;padding:0 28px;font-size:16px;background:linear-gradient(135deg,var(--gold1),var(--gold2));color:#3b2700;box-shadow:0 8px 24px color-mix(in srgb,var(--gold2) 40%,transparent);transition:transform .15s,filter .15s}
+.pp-btn:hover{transform:translateY(-1px);filter:brightness(1.05)}.pp-btn:disabled{opacity:.6;transform:none}
+.pp-btn.ghost{background:var(--surface2);color:var(--text);box-shadow:none}
+.pp-fine{font-size:12px;color:var(--muted)}
+.pp-on{display:flex;align-items:center;gap:6px;font-weight:600;color:var(--live-fg)}.pp-on svg{width:18px;height:18px}
+.pp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:40px}
+.pf{background:var(--surface);border-radius:20px;padding:14px 14px 18px;box-shadow:var(--shadow);border:1px solid var(--line);display:flex;flex-direction:column;gap:8px;transition:transform .2s,box-shadow .2s,border-color .3s;animation:ppIn .4s ease-out both}
+.pf:nth-child(2){animation-delay:.06s}.pf:nth-child(3){animation-delay:.12s}.pf:nth-child(4){animation-delay:.18s}
+.pf:hover{transform:translateY(-3px)}.pf.flash{border-color:var(--gold1);box-shadow:0 0 0 4px color-mix(in srgb,var(--gold1) 30%,transparent)}
+.pf h3{font-size:16px;font-weight:700;margin-top:4px}.pf p{font-size:13px;color:var(--muted);line-height:1.45}
+.pf-prev{height:140px;border-radius:14px;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:14px;position:relative}
+.pv-bg{background:linear-gradient(160deg,#ff9a8b,#ff6a88 40%,#ff99ac 70%,#fcb69f);background-size:200% 200%;animation:bgPan 8s ease-in-out infinite alternate}
+@keyframes bgPan{to{background-position:100% 100%}}
+.pv-b{max-width:75%;padding:6px 11px;border-radius:16px;font-size:13px;width:fit-content}
+.pv-b.them{background:rgba(255,255,255,.9);color:#1d1d1f}.pv-b.me{background:var(--accent);color:#fff;align-self:flex-end}
+.pv-sc{background:#1c1c1e;align-items:center;flex-direction:row;justify-content:center;gap:10px}
+.pv-scbtn{display:flex;align-items:center;gap:8px;color:#fff;background:#2c2c2e;border-radius:12px;padding:9px 12px;font-size:13px;font-weight:600}.pv-scbtn svg{width:18px;height:18px;color:var(--gold1)}
+.pv-arrow{color:#8e8e93;animation:nudge 1.6s ease-in-out infinite}@keyframes nudge{50%{transform:translateX(4px)}}
+.pv-url{color:#fff;font-size:12px;background:#3a3a3c;border-radius:8px;padding:6px 8px}
+.pv-pet{background:linear-gradient(180deg,#e8f6ff,#fdf3e7);align-items:center}
+:root[data-theme=dark] .pv-pet{background:linear-gradient(180deg,#1f2a36,#2b2418)}
+.pv-petart{width:110px;height:110px}
+.pv-badge{background:var(--surface2);align-items:center}.pv-name{font-weight:700;font-size:22px;display:flex;align-items:center}.pv-name .plus-badge{height:20px;font-size:12px;padding:0 6px}
+.pp-note{text-align:center;color:var(--muted);font-size:13px;margin-top:26px}
+/* background editor */
+.card.wide{max-width:520px}
+.bg-prev{position:relative;height:200px;border-radius:14px;overflow:hidden;background:var(--surface2);display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:14px}
+.bg-prev .chat-bg{inset:-24px}
+.bg-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px}
+.bg-bubbles{position:relative;display:flex;flex-direction:column;gap:6px;z-index:1}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px}
+.sliders label{font-size:12px;font-weight:600;color:var(--muted);display:flex;flex-direction:column;gap:2px}
+.sliders label span{float:right;font-weight:500}
+.sliders input{width:100%;accent-color:var(--accent)}
+.chat-bg{position:absolute;inset:-24px;background-size:cover;background-repeat:no-repeat;pointer-events:none;z-index:0;transition:filter .15s,opacity .15s}
+#dropZone{overflow:hidden}
+#messages{position:relative;z-index:1}
+#chat.has-bg #messages{background:transparent}
+#chat.has-bg #messages .sys,#chat.has-bg #messages .stamp,#chat.has-bg #messages .who{background:var(--glass);backdrop-filter:blur(8px);border-radius:999px;padding:2px 9px;width:fit-content;align-self:center}
+#chat.has-bg #messages .stamp,#chat.has-bg #messages .who{align-self:auto}
+/* shortcut editor */
+.sc-prev{display:flex;align-items:center;gap:10px;align-self:center;background:#2c2c2e;color:#ff453a;border-radius:12px;padding:10px 16px;font-weight:600}.sc-prev svg{width:20px;height:20px}.sc-prev span{color:#fff}
+.sc-icons{display:flex;flex-wrap:wrap;gap:8px}
+.sc-icons button{width:42px;height:42px;border-radius:12px;background:var(--surface2);display:flex;align-items:center;justify-content:center}.sc-icons button svg{width:20px;height:20px}
+.sc-icons button.sel{background:var(--accent);color:#fff}
+.sw{width:28px;height:28px;border-radius:50%;border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}.sw.sel{border-color:var(--text)}
+/* pets */
+.pet-svg{width:100%;height:100%;overflow:visible;animation:petBob 2.6s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes petBob{50%{transform:translateY(-3px) scaleY(1.02)}}
+.pet-svg .eye{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.jump .pet-svg{animation:petJump .7s ease-out}
+@keyframes petJump{30%{transform:translateY(-22px) rotate(-6deg)}60%{transform:translateY(0) rotate(4deg)}80%{transform:translateY(-6px)}}
+.munch .mouth{transform-box:fill-box;transform-origin:center;animation:munch .18s 4 alternate}
+@keyframes munch{to{transform:scale(1.4,.5)}}
+.love .pet-svg{animation:wiggle .6s ease-in-out}
+@keyframes wiggle{25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
+.pet-fx{position:absolute;bottom:40%;font-size:18px;pointer-events:none;animation:fxUp 1.3s ease-out forwards}
+@keyframes fxUp{from{opacity:0;transform:translateY(0) scale(.6)}20%{opacity:1}to{opacity:0;transform:translateY(-60px) scale(1.1)}}
+#petDock{position:absolute;right:16px;bottom:10px;z-index:3;width:76px;display:flex;flex-direction:column;align-items:center;cursor:pointer;user-select:none}
+#petDockArt{position:relative;width:68px;height:68px}
+#petDockName{font-size:11px;font-weight:600;background:var(--glass);backdrop-filter:blur(8px);border-radius:999px;padding:1px 8px;margin-top:-4px;box-shadow:var(--shadow);max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#petDock[data-mood=hungry] #petDockName:after,#petDock[data-mood=bored] #petDockName:after,#petDock[data-mood=lonely] #petDockName:after{content:' !';color:var(--red)}
+#petCard{position:absolute;right:14px;bottom:96px;z-index:4;width:280px;background:var(--surface);border-radius:20px;box-shadow:0 16px 44px rgba(0,0,0,.25);border:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:10px;animation:pop2 .16s ease-out}
+@keyframes pop2{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+.pc-top{display:flex;align-items:center;gap:6px}.pc-top .t{flex:1}
+#petName{font-weight:700;font-size:17px}#petLvl,#petMood{font-size:12px;color:var(--muted)}
+#petArt{position:relative;width:130px;height:130px;align-self:center}
+.pbars{display:flex;flex-direction:column;gap:6px}
+.pbar{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.pbar div{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden}
+.pbar i{display:block;height:100%;border-radius:99px;background:var(--green);transition:width .5s}.pbar i.low{background:var(--red)}
+.pacts{display:flex;gap:6px}.pacts .btn{flex:1;padding:0 8px}
+#petLast{font-size:12px;color:var(--muted);text-align:center;min-height:15px}
+#petOwnerActs{display:flex;gap:6px;justify-content:center}
+.pet-prev{width:120px;height:120px;align-self:center}
+/* listen together */
+#listenPanel{position:absolute;top:62px;left:20px;z-index:6;width:300px;background:rgba(28,28,30,.92);backdrop-filter:blur(20px);border-radius:18px;padding:14px;color:#fff;box-shadow:0 14px 40px rgba(0,0,0,.45);animation:pop2 .16s ease-out}
+#lpClose{position:absolute;top:8px;right:8px;color:#a1a1a6;width:28px;height:28px}
+.lp-empty{display:flex;flex-direction:column;gap:8px;padding-right:20px}
+.lp-title{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lp-sub{font-size:13px;color:#a1a1a6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lp-empty .lp-sub{white-space:normal}
+.lp-fine{font-size:11px;color:#8e8e93;margin-top:6px}
+.btn.sp{background:#1db954;color:#000}.btn.sp:hover{background:#1ed760}
+.lp-now{display:flex;gap:12px;align-items:center;padding-right:22px}
+.lp-art{width:64px;height:64px;border-radius:8px;object-fit:cover;background:#2c2c2e;flex:none}
+.lp-meta{min-width:0;display:flex;flex-direction:column;gap:2px}
+.lp-link{font-size:12px;color:#1db954;font-weight:600;text-decoration:none}
+.lp-bar{height:4px;border-radius:2px;background:#3a3a3c;margin-top:12px;overflow:hidden}.lp-bar i{display:block;height:100%;background:#fff;width:0}
+.lp-times{display:flex;justify-content:space-between;font-size:11px;color:#8e8e93;margin-top:4px;font-variant-numeric:tabular-nums}
+.lp-ctl{display:flex;justify-content:center;align-items:center;gap:18px;margin-top:4px}
+.lp-ctl button{width:34px;height:34px;display:flex;align-items:center;justify-content:center;color:#fff}.lp-ctl button svg{width:20px;height:20px}
+.lp-ctl button.big{width:44px;height:44px;border-radius:50%;background:#fff;color:#000}
+.lp-foot{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+.lp-who{display:flex;align-items:center;gap:0;font-size:12px;color:#a1a1a6}.lp-who .av{margin-right:-6px}.lp-who .av:last-of-type{margin-right:8px}
+@media (max-width:760px){
+  #listenPanel{left:12px;right:12px;width:auto;top:56px}
+  #petCard{left:12px;right:12px;width:auto}
+  .pp-title{font-size:36px}.pp-inner{padding-top:40px}
+  .sliders{grid-template-columns:1fr}
+  .more-menu{left:auto;right:-60px;transform:none;animation:none}
+}
 </style>
 </head>
 <body>
@@ -237,6 +422,22 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 4.5h3.5v15H7zM13.5 4.5H17v15h-3.5z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M21.2 12h-2.4M5.2 12H2.8M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7M18.5 18.5l-1.7-1.7M7.2 7.2 5.5 5.5"/></symbol>
+  <symbol id="i-paw" viewBox="0 0 24 24"><ellipse cx="12" cy="16" rx="4.5" ry="3.8" fill="currentColor" stroke="none"/><circle cx="6" cy="11" r="2" fill="currentColor" stroke="none"/><circle cx="18" cy="11" r="2" fill="currentColor" stroke="none"/><circle cx="9.2" cy="6.8" r="2" fill="currentColor" stroke="none"/><circle cx="14.8" cy="6.8" r="2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19.5 7"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M6 5v14" /><path d="M19 5 9 12l10 7z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M18 5v14"/><path d="M5 5l10 7-10 7z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></symbol>
+  <symbol id="i-cap" viewBox="0 0 24 24"><path d="M2 9.5 12 5l10 4.5-10 4.5z"/><path d="M6 11.5V16c2 2 10 2 12 0v-4.5M22 9.5v5"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></symbol>
+  <symbol id="i-game" viewBox="0 0 24 24"><path d="M7 8h10a5 5 0 0 1 4.6 6.9l-.7 1.6a2.5 2.5 0 0 1-4.2.6L15 15H9l-1.7 2.1a2.5 2.5 0 0 1-4.2-.6l-.7-1.6A5 5 0 0 1 7 8z"/><path d="M8 10.5v3M6.5 12h3M15.5 11h.01M17.5 13h.01"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="18.5" cy="12" r="1.6" fill="currentColor"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></symbol>
   <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0M3 8.5a9 9 0 0 1 2.5-4.5M21 8.5A9 9 0 0 0 18.5 4"/></symbol>
   <symbol id="i-alarm" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.8M4.5 4.5 2 7M19.5 4.5 22 7"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.3"/></symbol>
@@ -272,8 +473,9 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
     <div class="side-top">
       <div class="av sm" id="meAv" style="cursor:pointer" title="Edit profile"></div>
       <h1>Chats</h1>
+      <button class="icon-btn plus-side" id="plusSideBtn" title="Huddle+">H+</button>
       <button class="icon-btn" id="newGroupBtn" title="New group"><svg class="i"><use href="#i-users"/></svg></button>
-      <button class="icon-btn themeBtn" title="Light / dark mode"></button>
+      <button class="icon-btn" id="settingsBtn" title="Settings"><svg class="i"><use href="#i-gear"/></svg></button>
       <button class="icon-btn" id="outBtn" title="Log out"><svg class="i"><use href="#i-logout"/></svg></button>
     </div>
     <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="searchIn" placeholder="Search or add people" autocomplete="off"></div>
@@ -295,15 +497,33 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
         <div class="info" id="chatInfo"><div class="n" id="chatName"></div><div class="s" id="chatSub"></div></div>
         <button class="icon-btn" id="voiceBtn" title="Voice call"><svg class="i"><use href="#i-phone"/></svg></button>
         <button class="icon-btn" id="videoBtn" title="Video call"><svg class="i"><use href="#i-video"/></svg></button>
+        <button class="icon-btn" id="petBtn" title="Chat pet"><svg class="i"><use href="#i-paw"/></svg></button>
         <button class="icon-btn" id="membersBtn" title="Details"><svg class="i"><use href="#i-users"/></svg></button>
       </div>
       <div style="position:relative;flex:1;display:flex;flex-direction:column;min-height:0" id="dropZone">
+        <div class="chat-bg hidden" id="chatBg"></div>
         <div id="messages"></div>
+        <div id="petDock" class="hidden" title="Your chat pet"><div id="petDockArt"></div><div id="petDockName"></div></div>
+        <div id="petCard" class="hidden">
+          <div class="pc-top"><div class="t"><div id="petName"></div><div id="petLvl"></div></div><button class="icon-btn" id="petClose" title="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
+          <div id="petArt"></div><div id="petMood" style="text-align:center"></div>
+          <div class="pbars"><div class="pbar">Food<div><i id="pb-food"></i></div></div><div class="pbar">Fun<div><i id="pb-fun"></i></div></div><div class="pbar">Love<div><i id="pb-love"></i></div></div></div>
+          <div class="pacts"><button class="btn small" id="petFeed">Feed</button><button class="btn small" id="petPlay">Play</button><button class="btn small" id="petPet">Pet</button></div>
+          <div id="petLast"></div>
+          <div id="petOwnerActs" class="hidden"><button class="btn small" id="petEdit">Customize</button><button class="btn small danger" id="petBye">Say goodbye</button></div>
+        </div>
         <div class="drop-hint hidden" id="dropHint">Drop image to send</div>
       </div>
       <form class="composer" id="composer">
         <button type="button" class="icon-btn" id="attachBtn" title="Send a photo"><svg class="i"><use href="#i-image"/></svg></button>
+        <button type="button" class="icon-btn" id="recBtn" title="Record a voice message"><svg class="i"><use href="#i-mic"/></svg></button>
         <div class="pill"><input type="text" id="msgIn" placeholder="Message" autocomplete="off"><button class="send" id="sendBtn"><svg class="i"><use href="#i-up"/></svg></button></div>
+        <div class="rec-bar hidden" id="recBar">
+          <button type="button" class="icon-btn" id="recCancel" title="Delete recording"><svg class="i"><use href="#i-x"/></svg></button>
+          <span class="rec-dot"></span><span class="rec-time" id="recTime">0:00</span>
+          <span class="rec-live" id="recLive">Listening…</span>
+          <button type="button" class="send" id="recSend" title="Send voice message"><svg class="i"><use href="#i-up"/></svg></button>
+        </div>
         <input type="file" id="fileIn" accept="image/*" class="hidden">
       </form>
     </div>
@@ -325,6 +545,7 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
 
 <section id="call" class="hidden">
   <div class="call-top"><div><div id="callTitle"></div><div class="s" id="callSub"></div></div></div>
+  <div id="listenPanel" class="hidden" data-open="0"><button class="icon-btn" id="lpClose" title="Hide"><svg class="i"><use href="#i-x"/></svg></button><div id="lpBody"></div></div>
   <div class="call-body">
     <div id="tiles"></div>
     <aside class="call-chat" id="callChat">
@@ -338,11 +559,17 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
     <button class="cbtn" id="micBtn" data-tip="Mute"><svg class="i"><use href="#i-mic"/></svg></button>
     <button class="cbtn" id="camBtn" data-tip="Camera"><svg class="i"><use href="#i-video"/></svg></button>
     <button class="cbtn" id="screenBtn" data-tip="Share screen"><svg class="i"><use href="#i-screen"/></svg></button>
-    <button class="cbtn" id="chatToggle" data-tip="Chat"><svg class="i"><use href="#i-chat"/></svg><span class="b hidden" id="chatBadge">0</span></button>
-    <button class="cbtn" id="alarmBtn" data-tip="Nap alarm"><svg class="i"><use href="#i-alarm"/></svg></button>
-    <button class="cbtn wake" id="wakeBtn" data-tip="Wake them up (super loud)"><svg class="i"><use href="#i-bell"/></svg></button>
-    <button class="cbtn" id="callShareBtn" data-tip="Copy invite link"><svg class="i"><use href="#i-link"/></svg></button>
-    <button class="cbtn sos hidden" id="emergencyBtn" data-tip="Emergency: send everyone else to Khan Academy"><svg class="i"><use href="#i-alert"/></svg></button>
+    <div class="more-wrap">
+      <button class="cbtn" id="moreBtn" data-tip="More"><svg class="i"><use href="#i-more"/></svg><span class="b hidden" id="moreBadge">0</span></button>
+      <div class="more-menu hidden" id="moreMenu">
+        <button class="mi" id="chatToggle"><svg class="i"><use href="#i-chat"/></svg><span>Chat</span><span class="b hidden" id="chatBadge">0</span></button>
+        <button class="mi" id="listenBtn"><svg class="i"><use href="#i-music"/></svg><span>Listen together</span></button>
+        <button class="mi" id="alarmBtn"><svg class="i"><use href="#i-alarm"/></svg><span>Nap alarm</span></button>
+        <button class="mi wake" id="wakeBtn"><svg class="i"><use href="#i-bell"/></svg><span>Wake them up</span></button>
+        <button class="mi" id="callShareBtn"><svg class="i"><use href="#i-link"/></svg><span>Copy invite link</span></button>
+        <button class="mi sos hidden" id="emergencyBtn"><svg class="i" id="sosIcon"><use href="#i-alert"/></svg><span id="sosLabel">Khan Academy</span><span class="lock hidden" id="sosLock"></span></button>
+      </div>
+    </div>
     <button class="cbtn end" id="leaveBtn" data-tip="Leave"><svg class="i"><use href="#i-end"/></svg></button>
   </div>
 </section>
@@ -392,6 +619,104 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
   <div style="display:flex;gap:10px"><button class="btn primary" id="ringStop">Turn off</button><button class="btn" id="ringSnooze">Snooze 5 min</button></div>
 </div>
 
+<div id="settingsModal" class="modal hidden">
+  <div class="card settings">
+    <div class="set-head"><h2>Settings</h2><button class="icon-btn" id="setClose" title="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="set-sec"><button class="set-row" id="setProfile"><div class="av" id="setAv"></div><div class="meta"><div class="name" id="setName"></div><div class="last" id="setHandle"></div></div><span class="chev">Edit</span></button></div>
+    <div class="set-label">Appearance</div>
+    <div class="set-sec"><div class="seg" id="themeSeg"><button data-t="light">Light</button><button data-t="dark">Dark</button><button data-t="auto">Auto</button></div></div>
+    <div class="set-label">Huddle+</div>
+    <div class="set-sec">
+      <div class="plus-card" id="plusCard"></div>
+      <button class="set-row" id="setBg"><span class="set-ic"><svg class="i"><use href="#i-image"/></svg></span><span class="grow">Chat background</span><span id="setBgLock"></span><span class="chev">›</span></button>
+      <button class="set-row" id="setShortcut"><span class="set-ic"><svg class="i"><use href="#i-globe"/></svg></span><span class="grow">Website shortcut</span><span id="setScLock"></span><span class="chev">›</span></button>
+      <label class="set-row"><span class="set-ic"><svg class="i"><use href="#i-star"/></svg></span><span class="grow">Show my badge <span class="badge-prev" id="badgePreview"></span></span><span id="setBadgeLock"></span><input type="checkbox" class="switch" id="badgeToggle"></label>
+    </div>
+    <div class="set-label">Music</div>
+    <div class="set-sec">
+      <div class="set-row static"><span class="set-ic sp-ic"><svg class="i"><use href="#i-music"/></svg></span><span class="grow"><span>Spotify</span><span class="last" id="spotifyStatus"></span></span><button class="btn small" id="spotifyBtn">Connect</button></div>
+      <p class="set-fine">Free for everyone. Lets you listen together in calls. Each person plays music on their own Spotify app and needs Spotify Premium.</p>
+    </div>
+    <div class="set-sec"><button class="set-row danger" id="setLogout"><span class="grow">Log out</span></button></div>
+  </div>
+</div>
+
+<div id="plusPage" class="hidden">
+  <div class="pp-glow"></div>
+  <button class="icon-btn pp-close" id="ppClose" title="Close"><svg class="i"><use href="#i-x"/></svg></button>
+  <div class="pp-inner">
+    <div class="pp-hero">
+      <div class="pp-mark">H+</div>
+      <h1 class="pp-title">Huddle<span>+</span></h1>
+      <p class="pp-tag">Make your chats feel like yours.</p>
+      <div class="pp-price"><b>$0.99</b> / month</div>
+      <div id="ppCta"></div>
+    </div>
+    <div class="pp-grid">
+      <div class="pf" id="pf-bg">
+        <div class="pf-prev pv-bg"><div class="pv-b them">see you at 7?</div><div class="pv-b me">yesss</div></div>
+        <h3>Custom backgrounds</h3><p>Use any photo as your chat background. Adjust brightness, blur, position and opacity, or reset anytime.</p>
+      </div>
+      <div class="pf" id="pf-shortcut">
+        <div class="pf-prev pv-sc"><div class="pv-scbtn"><svg class="i"><use href="#i-book"/></svg><span>Homework</span></div><div class="pv-arrow">→</div><div class="pv-url">any website</div></div>
+        <h3>Your own shortcut</h3><p>The call shortcut that sends everyone else to Khan Academy is yours to change: pick the website, name and icon.</p>
+      </div>
+      <div class="pf" id="pf-pets">
+        <div class="pf-prev pv-pet"><div class="pv-petart" id="ppPet"></div></div>
+        <h3>Chat pets</h3><p>Adopt a pet that lives in a chat. Pick the animal, name and outfit. Your friends can feed it and play with it too, even without Huddle+.</p>
+      </div>
+      <div class="pf" id="pf-badge">
+        <div class="pf-prev pv-badge"><div class="pv-name" id="ppBadgeName"></div></div>
+        <h3>Gold badge</h3><p>A small animated H+ next to your name in chats, groups, profiles and calls. You can hide it anytime.</p>
+      </div>
+    </div>
+    <p class="pp-note">Listen Together with Spotify is free for everyone.</p>
+  </div>
+</div>
+
+<div id="bgModal" class="modal hidden">
+  <div class="card wide">
+    <h2>Chat background</h2>
+    <div class="bg-prev"><div class="chat-bg" id="bgPrevImg"></div><div class="bg-empty" id="bgEmpty">No photo yet</div>
+      <div class="bg-bubbles"><div class="pv-b them">this looks so good</div><div class="pv-b me">right?? new background</div></div></div>
+    <button class="btn" id="bgPick"><svg class="i"><use href="#i-image"/></svg>Choose a photo</button><input type="file" id="bgFile" accept="image/*" class="hidden">
+    <div class="sliders">
+      <label>Brightness <span id="bgBrightV"></span><input type="range" id="bgBright" min="30" max="150"></label>
+      <label>Blur <span id="bgBlurV"></span><input type="range" id="bgBlur" min="0" max="20"></label>
+      <label>Opacity <span id="bgOpacityV"></span><input type="range" id="bgOpacity" min="15" max="100"></label>
+      <label>Left / right <span id="bgXV"></span><input type="range" id="bgX" min="0" max="100"></label>
+      <label>Up / down <span id="bgYV"></span><input type="range" id="bgY" min="0" max="100"></label>
+    </div>
+    <div style="display:flex;gap:8px"><button class="btn" id="bgReset">Reset to default</button><span style="flex:1"></span><button class="btn" id="bgCancel">Cancel</button><button class="btn primary" id="bgSave">Save</button></div>
+  </div>
+</div>
+
+<div id="scModal" class="modal hidden">
+  <div class="card">
+    <h2>Website shortcut</h2>
+    <p class="sub">In a call, this button sends everyone else to this website. You stay on the call.</p>
+    <div class="sc-prev" id="scPreview"></div>
+    <label class="lbl">Button name</label><input class="field" id="scName" maxlength="24">
+    <label class="lbl">Website</label><input class="field" id="scUrl" placeholder="https://" autocomplete="off">
+    <label class="lbl">Icon</label><div class="sc-icons" id="scIcons"></div>
+    <div class="err" id="scErr"></div>
+    <div style="display:flex;gap:8px"><button class="btn" id="scReset">Reset</button><span style="flex:1"></span><button class="btn" id="scCancel">Cancel</button><button class="btn primary" id="scSave">Save</button></div>
+  </div>
+</div>
+
+<div id="petModal" class="modal hidden">
+  <div class="card">
+    <h2 id="petModalTitle">Adopt a pet</h2>
+    <div class="pet-prev" id="petPrev"></div>
+    <label class="lbl">Name</label><input class="field" id="petNameIn" maxlength="20" placeholder="Mochi">
+    <label class="lbl">Animal</label><div class="chips" id="petKinds"></div>
+    <label class="lbl">Color</label><div class="swatches" id="petColors"></div>
+    <label class="lbl">Accessory</label><div class="chips" id="petGear"></div>
+    <div class="err" id="petErr"></div>
+    <div style="display:flex;gap:8px"><button class="btn" style="flex:1" id="petCancel">Cancel</button><button class="btn primary" style="flex:1" id="petSaveBtn">Adopt</button></div>
+  </div>
+</div>
+
 <div id="profileModal" class="modal hidden">
   <div class="card">
     <h2>Edit profile</h2>
@@ -436,7 +761,7 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInAnonymously, updateProfile, signOut, setPersistence, browserSessionPersistence } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, doc, setDoc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, collection, query, where, onSnapshot, orderBy, limit, serverTimestamp, arrayUnion, arrayRemove, runTransaction, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, doc, setDoc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, collection, query, where, onSnapshot, orderBy, limit, limitToLast, serverTimestamp, arrayUnion, arrayRemove, runTransaction, deleteField, increment } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const firebaseConfig = {
   apiKey: "AIzaSyCqL-Jnp6HhQMhyTMIbfpZUe8q8aNDlHfY",
@@ -498,7 +823,19 @@ function setAvatar(el, u, opts = {}) {
 }
 const initials = n => String(n).trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
 const isOnline = u => !!(u?.online && u.lastSeen?.toMillis && Date.now() - u.lastSeen.toMillis() < 150000);
+setInterval(() => { if (activeChat) renderHead(); }, 30000);   // keeps 'Active 5m ago' fresh
 const ms = t => t?.toMillis ? t.toMillis() : (typeof t === 'number' ? t : 0);
+function lastActive(u) {   // "Online" or "Active 5m ago"
+  if (!u) return '';
+  if (isOnline(u)) return 'Online';
+  const t = ms(u.lastSeen); if (!t) return '';
+  const m = Math.floor((Date.now() - t) / 60000);
+  if (m < 1) return 'Active just now';
+  if (m < 60) return `Active ${m}m ago`;
+  const h = Math.floor(m / 60); if (h < 24) return `Active ${h}h ago`;
+  const d = Math.floor(h / 24); if (d < 7) return `Active ${d}d ago`;
+  return `Active ${new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric' })}`;
+}
 function when(t) {
   const d = new Date(ms(t)); if (!ms(t)) return '';
   const now = new Date();
@@ -517,6 +854,7 @@ document.querySelectorAll('.themeBtn').forEach(b => b.onclick = () => setTheme(d
 // follow the device setting live, unless the person picked one themselves
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => { if (!localStorage.getItem('theme')) setTheme(e.matches ? 'dark' : 'light', false); });
 paintThemeBtns();
+document.querySelectorAll('.cbtn[data-tip]').forEach(b => b.setAttribute('aria-label', b.dataset.tip));
 
 /* ---------- sounds (made in the browser, no files) ---------- */
 let actx;
@@ -598,7 +936,7 @@ onAuthStateChanged(auth, async u => {
   setInterval(() => setDoc(doc(db, 'users', u.uid), { online: true, lastSeen: serverTimestamp() }, { merge: true }), 60000);
   addEventListener('beforeunload', () => { setDoc(doc(db, 'users', u.uid), { online: false }, { merge: true }); leaveCall(); });
   try { ownerUid = (await getDoc(doc(db, 'usernames', OWNER_NAME))).data()?.uid || null; } catch (e) {}
-  listenChats(); listenCalls(); handleInvite();
+  listenChats(); listenCalls(); handleInvite(); initPlus();
   window.huddle = { get me() { return me; }, get call() { return call; }, get chats() { return chats; }, get activeCalls() { return activeCalls; } };
 });
 
@@ -668,7 +1006,7 @@ function listenChats() {
 }
 const watched = new Set();
 function watchUser(uid) {
-  if (watched.has(uid) || uid === me?.uid) return; watched.add(uid);
+  if (watched.has(uid) || uid === me?.uid) return; watched.add(uid); watchPlus(uid);
   onSnapshot(doc(db, 'users', uid), s => { users[uid] = s.data(); renderList(); if (activeChat) renderHead(); renderTiles(); });
 }
 const others = c => c.members.filter(m => m !== me.uid);
@@ -699,7 +1037,7 @@ async function startDM(uid) {
 function personRow(u, btnLabel, fn) {
   const el = document.createElement('div'); el.className = 'row';
   const av = document.createElement('div'); av.className = 'av'; setAvatar(av, u, { dot: true });
-  el.innerHTML = `<div class="meta"><div class="name">${esc(u.name)}</div><div class="last">${u.username ? '@' + esc(u.username) : ''}</div></div>`;
+  el.innerHTML = `<div class="meta"><div class="name">${esc(u.name)}${badge(u.uid)}</div><div class="last">${u.username ? '@' + esc(u.username) : ''}</div></div>`;
   el.prepend(av);
   const b = document.createElement('button'); b.className = 'btn small ' + (btnLabel === 'Add' ? 'primary' : ''); b.innerHTML = btnLabel === 'Add' ? icon('user-plus') + 'Add' : btnLabel;
   b.querySelector('svg')?.setAttribute('style', 'width:15px;height:15px');
@@ -735,7 +1073,7 @@ function renderList() {
     const live = activeCalls[c.id];
     const right = live ? '<span class="live-pill">Live</span>' : `<span class="time">${when(c.updatedAt)}</span>`;
     const preview = c.lastMessage ? ((c.isGroup && c.lastFrom && !c.lastSys ? (c.lastFrom === me.uid ? 'You' : (users[c.lastFrom]?.name || '').split(' ')[0]) + ': ' : '') + c.lastMessage) : 'No messages yet';
-    el.innerHTML = `<div class="meta"><div class="top"><span class="name">${esc(chatTitle(c))}</span>${right}</div><div class="top"><span class="last">${esc(preview)}</span>${isUnread(c) ? '<span class="badge">•</span>' : ''}</div></div>`;
+    el.innerHTML = `<div class="meta"><div class="top"><span class="name">${esc(chatTitle(c))}${c.isGroup ? '' : badge(others(c)[0])}</span>${right}</div><div class="top"><span class="last">${esc(preview)}</span>${isUnread(c) ? '<span class="badge">•</span>' : ''}</div></div>`;
     el.prepend(av); el.onclick = () => openChat(c.id); L.appendChild(el);
   });
   if (!list.length && !searchQ && !L.children.length) { const e = document.createElement('div'); e.className = 'sub'; e.style.padding = '16px 10px'; e.innerHTML = 'No chats yet. Search a friend\'s <b>@username</b> above to add them.'; L.appendChild(e); }
@@ -743,9 +1081,9 @@ function renderList() {
 
 function renderHead() {
   const c = chats[activeChat]; if (!c) return;
-  $('chatName').textContent = chatTitle(c); chatAvatar($('chatAv'), c);
+  $('chatName').innerHTML = esc(chatTitle(c)) + (c.isGroup ? '' : badge(others(c)[0])); chatAvatar($('chatAv'), c);
   const o = users[others(c)[0]];
-  $('chatSub').textContent = c.isGroup ? `${c.members.length} members` : [isOnline(o) ? 'Online' : (o?.username ? '@' + o.username : ''), o?.status].filter(Boolean).join(' · ');
+  $('chatSub').textContent = c.isGroup ? `${c.members.length} members` : [lastActive(o) || (o?.username ? '@' + o.username : ''), o?.status].filter(Boolean).join(' · ');
   const live = activeCalls[c.id];
   $('voiceBtn').title = live ? 'Join call' : 'Voice call';
   $('voiceBtn').style.color = live ? 'var(--green)' : '';
@@ -756,15 +1094,15 @@ function openChat(id) {
   if (!chats[id]) return;
   activeChat = id; markRead(id); $('app').classList.add('inchat');
   $('noChat').classList.add('hidden'); $('chat').classList.remove('hidden');
-  renderHead(); renderList();
+  renderHead(); renderList(); watchPet(id);
   unsubMsgs?.(); $('messages').innerHTML = ''; lastGroup = null;
-  unsubMsgs = onSnapshot(query(collection(db, 'chats', id, 'messages'), orderBy('at', 'asc'), limit(300)), snap => {
+  unsubMsgs = onSnapshot(query(collection(db, 'chats', id, 'messages'), orderBy('at', 'asc'), limitToLast(300)), snap => {
     snap.docChanges().forEach(ch => { if (ch.type === 'added') addMsg(ch.doc.data(), $('messages'), id); });
     markRead(id);
   });
   if (matchMedia('(min-width:761px)').matches) $('msgIn').focus();
 }
-function closeChat() { activeChat = null; unsubMsgs?.(); $('chat').classList.add('hidden'); $('panel').classList.add('hidden'); $('noChat').classList.remove('hidden'); $('app').classList.remove('inchat'); renderList(); }
+function closeChat() { activeChat = null; unsubMsgs?.(); unwatchPet(); $('chat').classList.add('hidden'); $('panel').classList.add('hidden'); $('noChat').classList.remove('hidden'); $('app').classList.remove('inchat'); renderList(); }
 $('back').onclick = () => { $('app').classList.remove('inchat'); };
 $('chatInfo').onclick = () => { $('panel').classList.remove('hidden'); renderMembers(); };
 
@@ -776,12 +1114,13 @@ function addMsg(m, box, chatId) {
   let g = box._last;
   if (!g || g._from !== m.from || at - g._at > 5 * 60e3) {
     g = document.createElement('div'); g.className = 'msg-group ' + (mine ? 'me' : 'them'); g._from = m.from;
-    if (!mine && chats[chatId]?.isGroup) g.innerHTML = `<div class="who">${esc(users[m.from]?.name || '…')}</div>`;
+    if (!mine && chats[chatId]?.isGroup) g.innerHTML = `<div class="who">${esc(users[m.from]?.name || '…')}${badge(m.from)}</div>`;
     box.appendChild(g); box._last = g;
   }
   g._at = at;
   const b = document.createElement('div');
-  if (m.image) {
+  if (m.voice) { voiceBubble(b, m); g.appendChild(b); }
+  else if (m.image) {
     b.className = 'bubble img'; const img = new Image(); img.src = m.image; img.alt = 'Photo';
     img.onclick = () => { $('viewerImg').src = m.image; $('viewer').classList.remove('hidden'); };
     img.onload = () => { box.scrollTop = 1e9; };
@@ -797,8 +1136,9 @@ $('viewer').onclick = () => $('viewer').classList.add('hidden');
 
 async function sendMessage(chatId, text, extra = {}) {
   const sys = !!extra.sys;
-  await addDoc(collection(db, 'chats', chatId, 'messages'), { from: me.uid, text, sys, at: serverTimestamp(), ...(extra.image ? { image: extra.image } : {}) });
-  await updateDoc(doc(db, 'chats', chatId), { lastMessage: extra.image ? 'Photo' : text, lastFrom: me.uid, lastSys: sys, updatedAt: serverTimestamp() });
+  const media = extra.image ? { image: extra.image } : extra.voice ? { voice: extra.voice, dur: extra.dur, transcript: extra.transcript || '', txStatus: extra.txStatus } : {};
+  await addDoc(collection(db, 'chats', chatId, 'messages'), { from: me.uid, text, sys, at: serverTimestamp(), ...media });
+  await updateDoc(doc(db, 'chats', chatId), { lastMessage: extra.image ? 'Photo' : extra.voice ? 'Voice message' : text, lastFrom: me.uid, lastSys: sys, updatedAt: serverTimestamp() });
 }
 $('composer').onsubmit = e => { e.preventDefault(); const t = $('msgIn').value.trim(); if (!t || !activeChat) return; $('msgIn').value = ''; sendMessage(activeChat, t); };
 
@@ -856,7 +1196,7 @@ function renderMembers() {
     const av = document.createElement('div'); av.className = 'av sm'; setAvatar(av, u, { dot: true });
     const tags = (uid === me.uid ? '<span class="tag">You</span>' : '') + (uid === ownerUid ? '<span class="tag">Owner</span>' : '') + (c.isGroup && c.createdBy === uid ? '<span class="tag">Admin</span>' : '') + (live.includes(uid) ? '<span class="tag" style="color:var(--live-fg);background:var(--live-bg)">In call</span>' : '');
     const canAct = c.isGroup && isAdmin(c) && uid !== me.uid && uid !== ownerUid;
-    el.innerHTML = `<div class="meta"><div class="name">${esc(u?.name || '…')}${tags}</div><div class="last">${isOnline(u) ? 'Online' : (u?.username ? '@' + esc(u.username) : '')}${u?.status ? ' · ' + esc(u.status) : ''}</div>${canAct ? '<div class="acts"><button class="btn danger small" data-a="remove">Remove</button></div>' : ''}</div>`;
+    el.innerHTML = `<div class="meta"><div class="name">${esc(u?.name || '…')}${badge(uid)}${tags}</div><div class="last">${[u?.username ? '@' + esc(u.username) : '', uid === me.uid ? '' : esc(lastActive(u)), u?.status ? esc(u.status) : ''].filter(Boolean).join(' · ')}</div>${canAct ? '<div class="acts"><button class="btn danger small" data-a="remove">Remove</button></div>' : ''}</div>`;
     el.prepend(av);
     el.querySelector('[data-a]')?.addEventListener('click', () => adminAction('remove', c.id, uid));
     $('memberList').appendChild(el);
@@ -1053,6 +1393,7 @@ async function joinCall(chatId, video) {
   call.unsubs.push(onSnapshot(doc(db, 'calls', callId), s => {
     const d = s.data(); if (!d || !call) return;
     for (const uid of Object.keys(call.peers)) if (!d.participants.includes(uid)) dropPeer(uid);
+    onListenChange(d.listen);
     const n = d.participants.length;
     $('callSub').textContent = n <= 1 ? 'Waiting for others to join…' : `${n} people`;
     renderTiles();
@@ -1086,10 +1427,16 @@ function newPeer(uid, offerer) {
   call.peers[uid] = peer;
   if (offerer) {
     peer.audioTx = pc.addTransceiver(call.stream.getAudioTracks()[0] || 'audio', { direction: 'sendrecv', streams: [call.stream] });
-    peer.videoTx = pc.addTransceiver(call.screen || call.stream.getVideoTracks()[0] || 'video', { direction: 'sendrecv', streams: [call.stream] });
-    preferVP8(peer.videoTx);
+    peer.videoTx = pc.addTransceiver(call.stream.getVideoTracks()[0] || 'video', { direction: 'sendrecv', streams: [call.stream] });
+    peer.screenTx = pc.addTransceiver(call.screen || 'video', { direction: 'sendrecv' });   // 2nd video line just for screen share
+    preferVP8(peer.videoTx); preferVP8(peer.screenTx);
   }
   pc.ontrack = e => {
+    const vids = pc.getTransceivers().filter(t => t.receiver.track.kind === 'video');
+    if (e.track.kind === 'video' && vids.indexOf(e.transceiver) === 1) {   // their screen share
+      peer.screenStream = new MediaStream([e.track]);
+      e.track.onmute = renderTiles; e.track.onunmute = renderTiles; renderTiles(); return;
+    }
     remote.getTracks().filter(t => t.kind === e.track.kind).forEach(t => remote.removeTrack(t));
     remote.addTrack(e.track);
     e.track.onmute = renderTiles; e.track.onunmute = renderTiles;
@@ -1098,7 +1445,7 @@ function newPeer(uid, offerer) {
   pc.onicecandidate = e => { if (e.candidate) signal(uid, 'candidate', e.candidate.toJSON()); };
   pc.onconnectionstatechange = () => {
     renderTiles();
-    if (pc.connectionState === 'connected' && peer.videoTx) capVideo(peer.videoTx.sender);
+    if (pc.connectionState === 'connected') { if (peer.videoTx) capVideo(peer.videoTx.sender); if (peer.screenTx) capVideo(peer.screenTx.sender); }
     if (pc.connectionState === 'failed' && offerer && !peer.retried) { peer.retried = true; retryPeer(uid); }
   };
   // if still not connected after 15s, the person who made the offer tries again once
@@ -1119,7 +1466,7 @@ async function makeOffer(uid) {
 }
 async function onSignal({ from, type, data }) {
   if (!call) return;
-  if (type === 'cmd') return onCommand(from, data.what);
+  if (type === 'cmd') return onCommand(from, data.what, data);
   if (type === 'buzz') return onBuzz(from);
   if (type === 'buzzack') return toast(`${users[from]?.name || 'They'} is up`, 'They turned off the wake-up alarm.', { user: users[from] });
   if (type === 'state') { const p = call.peers[from]; if (p) { p.state = data; renderTiles(); } return; }
@@ -1129,9 +1476,9 @@ async function onSignal({ from, type, data }) {
     await p.pc.setRemoteDescription(data);
     for (const tx of p.pc.getTransceivers()) {
       tx.direction = 'sendrecv';
-      if (tx.receiver.track.kind === 'audio') { p.audioTx = tx; await tx.sender.replaceTrack(call.stream.getAudioTracks()[0] || null); }
-      else { p.videoTx = tx; preferVP8(tx); await tx.sender.replaceTrack(call.screen || call.stream.getVideoTracks()[0] || null); }
-      tx.sender.setStreams?.(call.stream);
+      if (tx.receiver.track.kind === 'audio') { p.audioTx = tx; await tx.sender.replaceTrack(call.stream.getAudioTracks()[0] || null); tx.sender.setStreams?.(call.stream); }
+      else if (!p.videoTx) { p.videoTx = tx; preferVP8(tx); await tx.sender.replaceTrack(call.stream.getVideoTracks()[0] || null); tx.sender.setStreams?.(call.stream); }
+      else { p.screenTx = tx; preferVP8(tx); await tx.sender.replaceTrack(call.screen || null); }
     }
     await p.pc.setLocalDescription(await p.pc.createAnswer());
     signal(from, 'answer', { type: 'answer', sdp: p.pc.localDescription.sdp });
@@ -1151,13 +1498,13 @@ function dropPeer(uid) { call?.peers[uid]?.pc.close(); if (call) delete call.pee
 // tell others whether my mic/camera is on, so their tiles show the right icons
 function shareState() {
   if (!call) return;
-  const data = { mic: !!call.stream.getAudioTracks()[0]?.enabled, cam: !!(call.screen || call.stream.getVideoTracks().find(t => t.enabled)) };
+  const data = { mic: !!call.stream.getAudioTracks()[0]?.enabled, cam: !!call.stream.getVideoTracks().find(t => t.enabled), screen: !!call.screen };
   Object.keys(call.peers).forEach(uid => signal(uid, 'state', data).catch(() => {}));
 }
 
 /* ---------- admin + emergency ---------- */
-async function adminCmd(callId, to, what) {
-  await addDoc(collection(db, 'calls', callId, 'signals'), { from: me.uid, to, type: 'cmd', data: { what }, at: serverTimestamp() });
+async function adminCmd(callId, to, what, extra = {}) {
+  await addDoc(collection(db, 'calls', callId, 'signals'), { from: me.uid, to, type: 'cmd', data: { what, ...extra }, at: serverTimestamp() });
 }
 async function adminAction(what, chatId, uid, callId = activeCalls[chatId]?.id || call?.id) {
   const name = users[uid]?.name || 'them';
@@ -1175,7 +1522,7 @@ async function adminAction(what, chatId, uid, callId = activeCalls[chatId]?.id |
     if (what === 'kick') sendMessage(chatId, `${users[me.uid].name} removed ${name} from the call`, { sys: true });
   } catch (e) { toast('That didn\'t work', 'Only the group admin can do that.'); }
 }
-async function onCommand(from, what) {
+async function onCommand(from, what, data = {}) {
   const c = chats[call.chatId];
   if (!isAdmin(c, from)) return;   // groups: only the admin. 1:1: either person.
   const by = users[from]?.name || 'The admin';
@@ -1183,16 +1530,19 @@ async function onCommand(from, what) {
   if (what === 'camoff') { call.stream.getVideoTracks().forEach(t => t.enabled = false); if (call.screen) await stopScreen(); updateCtl(); renderTiles(); shareState(); toast(`${by} turned off your camera`); }
   if (what === 'kick') { await leaveCall(); toast(`${by} removed you from the call`); }
   if (what === 'emergency') {
+    if (!isPlus(from)) return;   // the shortcut is a Huddle+ feature (the database checks this too)
     try { call.stream.getTracks().forEach(t => t.stop()); call.screen?.stop(); } catch (e) {}
-    location.replace(EMERGENCY_URL);
+    location.replace(safeUrl(data.url) || EMERGENCY_URL);
   }
 }
 $('emergencyBtn').onclick = async () => {
   if (!call) return;
-  const c = call, targets = Object.keys(c.peers);
-  await Promise.all(targets.map(uid => adminCmd(c.id, uid, 'emergency').catch(() => {})));
+  if (!amPlus()) return openPlus('shortcut');
+  const c = call, targets = Object.keys(c.peers), sc = myShortcut();
+  if (!targets.length) return toast('No one else is in the call');
+  await Promise.all(targets.map(uid => adminCmd(c.id, uid, 'emergency', { url: sc.url, name: sc.name }).catch(() => {})));
   await leaveCall();
-  toast('Emergency sent', 'Everyone else was moved to Khan Academy SAT.');
+  toast('Shortcut sent', `Everyone else was moved to ${sc.name}.`);
 };
 
 /* ---------- tiles ---------- */
@@ -1200,7 +1550,7 @@ const tileEls = {};
 function tile(key) {
   if (!tileEls[key]) {
     const el = document.createElement('div'); el.className = 'tile novideo';
-    el.innerHTML = '<video autoplay playsinline></video><div class="av lg"></div><div class="label"></div>';
+    el.innerHTML = '<video autoplay playsinline></video><div class="av lg"></div><video class="pip hidden" autoplay playsinline muted></video><div class="label"></div>';
     tileEls[key] = el;
   }
   return tileEls[key];
@@ -1212,23 +1562,30 @@ function renderTiles() {
   const mine = tile('me');
   setAvatar(mine.querySelector('.av'), users[me.uid]);
   const v = mine.querySelector('video'); v.muted = true;
-  const want = call.screen ? new MediaStream([call.screen]) : call.stream;
-  if (v.srcObject?.id !== want.id && v.srcObject !== want) v.srcObject = want;
+  if (call.screen && (!call.screenView || call.screenView.getVideoTracks()[0] !== call.screen)) call.screenView = new MediaStream([call.screen]);
+  const want = call.screen ? call.screenView : call.stream, myCam = !!call.stream.getVideoTracks().find(t => t.enabled);
+  if (v.srcObject !== want) v.srcObject = want;
   v.classList.toggle('mirror', !call.screen); v.classList.toggle('contain', !!call.screen);
-  mine.classList.toggle('novideo', !(call.screen || call.stream.getVideoTracks().find(t => t.enabled)));
+  mine.classList.toggle('novideo', !(call.screen || myCam));
+  setPip(mine, call.screen && myCam ? call.stream : null, true);
   const myMic = call.stream.getAudioTracks()[0]?.enabled;
-  mine.querySelector('.label').innerHTML = (myMic ? '' : icon('mic-off')) + 'You';
+  mine.querySelector('.label').innerHTML = (myMic ? '' : icon('mic-off')) + 'You' + badge(me.uid);
   $('tiles').appendChild(mine);
   for (const [uid, p] of Object.entries(call.peers)) {
     keep.add(uid);
     const el = tile(uid), u = users[uid];
     setAvatar(el.querySelector('.av'), u);
-    const rv = el.querySelector('video'); if (rv.srcObject !== p.remote) rv.srcObject = p.remote;
-    const vt = p.remote.getVideoTracks()[0];
-    const camOn = p.state ? p.state.cam : (vt && !vt.muted);
-    el.classList.toggle('novideo', !vt || vt.readyState !== 'live' || !camOn);
+    const rv = el.querySelector('video'), vt = p.remote.getVideoTracks()[0];
+    const camOn = !!vt && vt.readyState === 'live' && (p.state ? p.state.cam : !vt.muted);
+    const st0 = p.screenStream?.getVideoTracks()[0];
+    const sharing = !!st0 && st0.readyState === 'live' && !st0.muted && (p.state ? p.state.screen !== false : true);
+    const main = sharing ? p.screenStream : p.remote;
+    if (rv.srcObject !== main) rv.srcObject = main;
+    rv.classList.toggle('contain', sharing);
+    el.classList.toggle('novideo', !sharing && !camOn);
+    setPip(el, sharing && camOn ? p.remote : null, false);
     const st = p.pc.connectionState;
-    el.querySelector('.label').innerHTML = (p.state && !p.state.mic ? icon('mic-off') : '') + esc(u?.name || '…') + (st === 'failed' ? ' · couldn\'t connect' : st !== 'connected' ? ' · connecting' : '');
+    el.querySelector('.label').innerHTML = (p.state && !p.state.mic ? icon('mic-off') : '') + esc(u?.name || '…') + badge(uid) + (st === 'failed' ? ' · couldn\'t connect' : st !== 'connected' ? ' · connecting' : '');
     let box = el.querySelector('.admin');
     if (amAdmin && !box) {
       box = document.createElement('div'); box.className = 'admin';
@@ -1242,6 +1599,13 @@ function renderTiles() {
   paintMini();
 }
 
+function setPip(el, stream, mirror) {   // small camera box in the corner while that person shares their screen
+  const pv = el.querySelector('video.pip');
+  if (!stream) { pv.classList.add('hidden'); if (pv.srcObject) pv.srcObject = null; return; }
+  if (pv.srcObject !== stream) pv.srcObject = stream;
+  pv.classList.remove('hidden'); pv.classList.toggle('mirror', mirror);
+}
+
 /* ---------- call controls ---------- */
 function updateCtl() {
   const a = call.stream.getAudioTracks()[0], vt = call.stream.getVideoTracks()[0];
@@ -1252,20 +1616,26 @@ function updateCtl() {
 }
 $('micBtn').onclick = () => { const a = call.stream.getAudioTracks()[0]; if (a) a.enabled = !a.enabled; updateCtl(); renderTiles(); shareState(); };
 $('camBtn').onclick = () => { const vt = call.stream.getVideoTracks()[0]; if (vt) vt.enabled = !vt.enabled; updateCtl(); renderTiles(); shareState(); };
-async function setOutgoingVideo(track) { for (const p of Object.values(call.peers)) { await p.videoTx?.sender.replaceTrack(track || null); if (p.videoTx) capVideo(p.videoTx.sender); } }
+async function setOutgoingScreen(track) {   // camera keeps going on its own line; screen uses the second line
+  for (const p of Object.values(call.peers)) {
+    const tx = p.screenTx || p.videoTx;   // someone on an old version only has one video line
+    await tx?.sender.replaceTrack(track || (tx === p.videoTx ? call.stream.getVideoTracks()[0] : null) || null);
+    if (tx) capVideo(tx.sender);
+  }
+}
 $('screenBtn').onclick = async () => {
   if (call.screen) return stopScreen();
   if (!navigator.mediaDevices.getDisplayMedia) return toast('Screen sharing isn\'t supported on this device');
   try {
     const s = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
     call.screen = s.getVideoTracks()[0]; call.screen.onended = stopScreen;
-    await setOutgoingVideo(call.screen); updateCtl(); renderTiles(); shareState();
+    await setOutgoingScreen(call.screen); updateCtl(); renderTiles(); shareState();
   } catch (e) { if (e.name !== 'NotAllowedError') toast('Could not share screen', e.message); }
 };
 async function stopScreen() {
   if (!call?.screen) return;
   call.screen.onended = null; call.screen.stop(); call.screen = null;
-  await setOutgoingVideo(call.stream.getVideoTracks()[0]); updateCtl(); renderTiles(); shareState();
+  await setOutgoingScreen(null); updateCtl(); renderTiles(); shareState();
 }
 
 /* ---------- chat inside the call ---------- */
@@ -1273,17 +1643,21 @@ let unread = 0;
 const chatOpen = () => !$('callChat').classList.contains('hidden');
 function setCallChat(open) {
   $('callChat').classList.toggle('hidden', !open);
-  if (open) { unread = 0; $('callMsgs').scrollTop = 1e9; }
+  if (open) { unread = 0; $('callMsgs').scrollTop = 1e9; requestAnimationFrame(() => $('callMsgs').scrollTop = 1e9); }
   $('chatBadge').textContent = unread; $('chatBadge').classList.toggle('hidden', !unread);
+  $('moreBadge').textContent = unread; $('moreBadge').classList.toggle('hidden', !unread);
   $('chatToggle').classList.toggle('off', open);
 }
 $('chatToggle').onclick = () => setCallChat(!chatOpen());
+$('moreBtn').onclick = e => { e.stopPropagation(); $('moreMenu').classList.toggle('hidden'); };
+$('moreMenu').addEventListener('click', e => { if (e.target.closest('.mi')) $('moreMenu').classList.add('hidden'); });
+addEventListener('click', e => { if (!e.target.closest('.more-wrap')) $('moreMenu')?.classList.add('hidden'); });
 $('closeCallChat').onclick = () => setCallChat(false);
 $('callComposer').onsubmit = e => { e.preventDefault(); const t = $('callMsgIn').value.trim(); if (!t || !call) return; $('callMsgIn').value = ''; sendMessage(call.chatId, t); };
 function startCallChat() {
   $('callMsgs').innerHTML = ''; $('callMsgs')._last = null; let first = true;
   setCallChat(innerWidth > 900);
-  call.unsubs.push(onSnapshot(query(collection(db, 'chats', call.chatId, 'messages'), orderBy('at', 'asc'), limit(100)), snap => {
+  call.unsubs.push(onSnapshot(query(collection(db, 'chats', call.chatId, 'messages'), orderBy('at', 'asc'), limitToLast(150)), snap => {
     snap.docChanges().forEach(ch => {
       if (ch.type !== 'added') return;
       const m = ch.doc.data(); addMsg(m, $('callMsgs'), call.chatId);
@@ -1292,6 +1666,675 @@ function startCallChat() {
     first = false;
   }));
 }
+
+/* =====================================================================
+   Huddle+  ($0.99 / month)
+   Who has it is decided by the database: premium/{uid} docs that only the
+   payments server can write, plus config/comp (free-forever account IDs).
+   The database rules check the same things, so editing this page can't unlock anything.
+   ===================================================================== */
+const PLUS_PRICE = '$0.99';
+// URL of the Huddle+ payments Worker (Stripe). Empty until Stripe is set up, so nobody can be charged by mistake.
+const PLUS_API = '';
+let compUids = [], plusDocs = {}, myPrefs = {}, pendingActivation = false;
+const plusWatched = new Set();
+const isPlus = uid => !!uid && (compUids.includes(uid) || ms(plusDocs[uid]?.until) > Date.now());
+const amPlus = () => isPlus(me?.uid);
+const badge = uid => isPlus(uid) && !users[uid]?.hideBadge ? '<span class="plus-badge" title="Huddle+">H+</span>' : '';
+const lockTag = () => amPlus() ? '' : `<span class="lock" title="Huddle+ feature">${icon('lock')}</span>`;
+const fmtDate = t => new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+
+function watchPlus(uid) {
+  if (!uid || plusWatched.has(uid)) return; plusWatched.add(uid);
+  onSnapshot(doc(db, 'premium', uid), s => {
+    const was = isPlus(uid); plusDocs[uid] = s.exists() ? s.data() : null;
+    if (uid === me?.uid && pendingActivation && isPlus(uid) && !was) { pendingActivation = false; toast('Huddle+ is on', 'Thanks for subscribing!'); }
+    plusChanged();
+  }, () => {});
+}
+let plusPaintQueued = false;
+function plusChanged() {
+  if (plusPaintQueued) return; plusPaintQueued = true;
+  requestAnimationFrame(() => { plusPaintQueued = false; renderList(); if (activeChat) renderHead(); if (call) renderTiles(); paintPlusUI(); });
+}
+async function initPlus() {
+  try { const c = await getDoc(doc(db, 'config', 'comp')); compUids = c.exists() ? (c.data().uids || []) : []; } catch (e) {}
+  watchPlus(me.uid);
+  onSnapshot(doc(db, 'prefs', me.uid), s => { myPrefs = s.exists() ? s.data() : {}; paintPlusUI(); }, () => {});
+  handlePlusReturn(); plusChanged();
+  setInterval(paintPlusUI, 60000);   // notices when a subscription runs out
+}
+
+function plusStatus() {
+  if (compUids.includes(me?.uid)) return { on: true, title: 'Huddle+ is on', text: 'Complimentary. Free forever, no payment needed.' };
+  const d = plusDocs[me?.uid], until = ms(d?.until), renews = ms(d?.renewsAt) || until;
+  const paid = d?.source === 'stripe';
+  if (until > Date.now()) {
+    const text = d.status === 'past_due' ? `Your last payment didn't go through. Update your card before ${fmtDate(until)}.`
+      : d.cancelAtPeriodEnd ? `Canceled. You keep it until ${fmtDate(renews)}.` : `Renews ${fmtDate(renews)} for ${PLUS_PRICE}.`;
+    return { on: true, title: 'Huddle+ is on', text, manage: paid };
+  }
+  if (d && until) return { on: false, title: 'Huddle+ ended', text: `It ended ${fmtDate(until)}.`, manage: paid };
+  return { on: false };
+}
+
+/* ---------- payments (Stripe, through our Worker) ---------- */
+async function plusApi(path) {
+  if (!PLUS_API) throw new Error("Payments aren't set up yet, so you can't be charged. Ask Anika.");
+  const u = auth.currentUser;
+  if (!u || u.isAnonymous) throw new Error('Sign in with Google or email to subscribe. Guest accounts disappear when you close the tab.');
+  const r = await fetch(PLUS_API.replace(/\/$/, '') + path, { method: 'POST', headers: { Authorization: 'Bearer ' + await u.getIdToken(), 'Content-Type': 'application/json' }, body: JSON.stringify({ returnUrl: location.origin + location.pathname }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || `The payment server answered ${r.status}`);
+  return j;
+}
+async function subscribe(btn) {
+  btn.disabled = true;
+  try { const j = await plusApi('/checkout'); location.href = j.url; }
+  catch (e) { toast("Couldn't open checkout", e.message); btn.disabled = false; }
+}
+async function manageSub(btn) {
+  btn.disabled = true;
+  try { const j = await plusApi('/portal'); location.href = j.url; }
+  catch (e) { toast("Couldn't open billing", e.message); btn.disabled = false; }
+}
+function handlePlusReturn() {
+  const u = new URL(location.href), q = u.searchParams.get('plus'); if (!q) return;
+  u.searchParams.delete('plus'); history.replaceState(null, '', u);
+  if (q === 'success') { pendingActivation = !amPlus(); toast('Payment submitted', 'Huddle+ turns on as soon as Stripe confirms the payment, usually within seconds.'); }
+  if (q === 'cancel') toast('Checkout canceled', "You weren't charged.");
+}
+
+/* ---------- paint everything that depends on Huddle+ ---------- */
+function paintPlusUI() {
+  if (!me) return;
+  const on = amPlus();
+  $('plusSideBtn').classList.toggle('on', on);
+  applyBg(); paintShortcutBtn(); paintSettings(); paintPlusPage();
+  $('petBtn').innerHTML = icon('paw') + (on || pet ? '' : `<span class="lock-dot">${icon('lock')}</span>`);
+}
+
+/* ---------- Settings ---------- */
+function openSettings() { paintSettings(); $('settingsModal').classList.remove('hidden'); }
+function paintSettings() {
+  if (!me || !users[me.uid]) return;
+  const u = users[me.uid], st = plusStatus(), on = amPlus();
+  setAvatar($('setAv'), u); $('setName').innerHTML = esc(u.name) + badge(me.uid); $('setHandle').textContent = u.username ? '@' + u.username : '';
+  const t = localStorage.getItem('theme') || 'auto';
+  $('themeSeg').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.t === t));
+  $('plusCard').innerHTML = st.on
+    ? `<div class="pc-title"><span class="plus-word">Huddle+</span><span class="pc-on">On</span></div><div class="pc-text">${esc(st.text)}</div>${st.manage ? '<button class="btn small" id="pcManage">Manage or cancel</button>' : ''}`
+    : `<div class="pc-title"><span class="plus-word">Huddle+</span></div><div class="pc-text">${st.text ? esc(st.text) + ' ' : ''}Backgrounds, chat pets, a custom shortcut and a gold badge for ${PLUS_PRICE}/month.</div><div style="display:flex;gap:8px">${st.manage ? '<button class="btn small" id="pcManage">Billing</button>' : ''}<button class="btn small gold" id="pcGet">See Huddle+</button></div>`;
+  $('pcManage') && ($('pcManage').onclick = e => manageSub(e.currentTarget));
+  $('pcGet') && ($('pcGet').onclick = () => openPlus());
+  ['setBgLock', 'setScLock', 'setBadgeLock'].forEach(id => $(id).innerHTML = lockTag());
+  $('badgeToggle').checked = on && !u.hideBadge; $('badgeToggle').disabled = !on;
+  $('badgePreview').innerHTML = esc(u.name.split(' ')[0]) + (on ? '<span class="plus-badge">H+</span>' : '');
+  paintSpotifySettings();
+}
+$('settingsBtn').onclick = openSettings;
+$('setClose').onclick = () => $('settingsModal').classList.add('hidden');
+$('settingsModal').onclick = e => { if (e.target === $('settingsModal')) $('settingsModal').classList.add('hidden'); };
+$('setProfile').onclick = () => { $('settingsModal').classList.add('hidden'); $('meAv').click(); };
+$('themeSeg').onclick = e => {
+  const t = e.target.closest('button')?.dataset.t; if (!t) return;
+  if (t === 'auto') { localStorage.removeItem('theme'); setTheme(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light', false); }
+  else setTheme(t);
+  paintSettings();
+};
+$('setLogout').onclick = () => $('outBtn').click();
+$('setBg').onclick = () => amPlus() ? openBgEditor() : openPlus('bg');
+$('setShortcut').onclick = () => amPlus() ? openShortcutEditor() : openPlus('shortcut');
+$('badgeToggle').onchange = async () => {
+  if (!amPlus()) { $('badgeToggle').checked = false; return openPlus('badge'); }
+  await updateDoc(doc(db, 'users', me.uid), { hideBadge: !$('badgeToggle').checked }).catch(e => toast("Couldn't save", e.message));
+};
+$('plusSideBtn').onclick = () => openPlus();
+
+/* ---------- the Huddle+ page ---------- */
+function openPlus(focus) {
+  paintPlusPage(); $('plusPage').classList.remove('hidden');
+  $('plusPage').scrollTop = 0;
+  if (focus) setTimeout(() => { const el = $('pf-' + focus); el?.scrollIntoView({ behavior: 'smooth', block: 'center' }); el?.classList.add('flash'); setTimeout(() => el?.classList.remove('flash'), 1400); }, 250);
+}
+function paintPlusPage() {
+  if (!me) return;
+  const st = plusStatus(), u = users[me.uid] || {};
+  $('ppCta').innerHTML = st.on
+    ? `<div class="pp-on">${icon('check')} ${esc(st.text)}</div>${st.manage ? '<button class="btn pp-btn ghost" id="ppManage">Manage or cancel subscription</button>' : ''}`
+    : `<button class="btn pp-btn" id="ppBuy">Get Huddle+ · ${PLUS_PRICE}/month</button>
+       <div class="pp-fine">${PLUS_API ? 'Billed monthly through Stripe. Cancel anytime from Settings.' : "Payments aren't set up yet, so nobody can be charged."}</div>`;
+  $('ppBuy') && ($('ppBuy').onclick = e => subscribe(e.currentTarget));
+  $('ppManage') && ($('ppManage').onclick = e => manageSub(e.currentTarget));
+  $('ppBadgeName').innerHTML = esc((u.name || 'You').split(' ')[0]) + '<span class="plus-badge">H+</span>';
+  $('ppPet').innerHTML = petSvg({ kind: 'cat', color: '#f4a261', gear: 'bow' });
+}
+$('ppClose').onclick = () => $('plusPage').classList.add('hidden');
+
+/* ---------- 1. custom chat background ---------- */
+const BG_DEF = { brightness: 100, blur: 0, opacity: 100, posX: 50, posY: 50 };
+function paintBgEl(el, bg) {
+  el.style.backgroundImage = bg?.image ? `url("${bg.image}")` : '';
+  el.style.backgroundPosition = `${bg.posX}% ${bg.posY}%`;
+  el.style.filter = `brightness(${bg.brightness}%) blur(${bg.blur}px)`;
+  el.style.opacity = bg.opacity / 100;
+}
+function applyBg() {
+  const bg = myPrefs.bg, show = !!(bg?.image && amPlus());
+  $('chatBg').classList.toggle('hidden', !show); $('chat').classList.toggle('has-bg', show);
+  if (show) paintBgEl($('chatBg'), { ...BG_DEF, ...bg });
+}
+let bgDraft = null;
+const BG_SLIDERS = { bgBright: 'brightness', bgBlur: 'blur', bgOpacity: 'opacity', bgX: 'posX', bgY: 'posY' };
+function openBgEditor() {
+  bgDraft = { ...BG_DEF, ...(myPrefs.bg || {}) };
+  for (const [id, k] of Object.entries(BG_SLIDERS)) $(id).value = bgDraft[k];
+  paintBgDraft(); $('settingsModal').classList.add('hidden'); $('bgModal').classList.remove('hidden');
+}
+function paintBgDraft() {
+  paintBgEl($('bgPrevImg'), bgDraft);
+  $('bgPrevImg').classList.toggle('hidden', !bgDraft.image); $('bgEmpty').classList.toggle('hidden', !!bgDraft.image);
+  for (const [id, k] of Object.entries(BG_SLIDERS)) $(id + 'V').textContent = k === 'blur' ? bgDraft[k] + 'px' : bgDraft[k] + '%';
+}
+for (const [id, k] of Object.entries(BG_SLIDERS)) $(id).oninput = () => { bgDraft[k] = +$(id).value; paintBgDraft(); };
+$('bgPick').onclick = () => $('bgFile').click();
+$('bgFile').onchange = async () => {
+  const f = $('bgFile').files[0]; $('bgFile').value = ''; if (!f) return;
+  if (!f.type.startsWith('image/')) return toast('That file isn\'t a photo');
+  try { bgDraft.image = await compressImage(f, 1600, 600000); paintBgDraft(); } catch (e) { toast("Couldn't read that photo"); }
+};
+$('bgCancel').onclick = () => $('bgModal').classList.add('hidden');
+$('bgSave').onclick = async () => {
+  if (!bgDraft.image) return toast('Pick a photo first');
+  $('bgSave').disabled = true;
+  try { await setDoc(doc(db, 'prefs', me.uid), { bg: bgDraft }, { merge: true }); $('bgModal').classList.add('hidden'); toast('Background saved'); }
+  catch (e) { toast("Couldn't save background", e.code === 'permission-denied' ? 'Backgrounds are a Huddle+ feature.' : e.message); }
+  $('bgSave').disabled = false;
+};
+$('bgReset').onclick = async () => {
+  try { await setDoc(doc(db, 'prefs', me.uid), { bg: deleteField() }, { merge: true }); bgDraft = { ...BG_DEF }; for (const [id, k] of Object.entries(BG_SLIDERS)) $(id).value = bgDraft[k]; paintBgDraft(); toast('Background reset to default'); }
+  catch (e) { toast("Couldn't reset", e.message); }
+};
+
+/* ---------- 2. custom website shortcut (the old Khan Academy button) ---------- */
+const SC_ICONS = ['alert', 'book', 'cap', 'globe', 'game', 'music', 'star', 'code'];
+const SC_DEFAULT = { url: EMERGENCY_URL, name: 'Khan Academy', icon: 'alert' };
+const myShortcut = () => ({ ...SC_DEFAULT, ...(myPrefs.shortcut || {}) });
+function safeUrl(u) { try { const x = new URL(String(u).trim()); return /^https?:$/.test(x.protocol) ? x.href : null; } catch (e) { return null; } }
+function paintShortcutBtn() {
+  const sc = myShortcut();
+  $('sosIcon').innerHTML = `<use href="#i-${SC_ICONS.includes(sc.icon) ? sc.icon : 'alert'}"/>`;
+  $('sosLabel').textContent = sc.name;
+  $('sosLock').innerHTML = amPlus() ? '' : icon('lock'); $('sosLock').classList.toggle('hidden', amPlus());
+}
+let scDraft = null;
+function openShortcutEditor() {
+  scDraft = myShortcut();
+  $('scName').value = scDraft.name; $('scUrl').value = scDraft.url; $('scErr').textContent = '';
+  $('scIcons').innerHTML = SC_ICONS.map(n => `<button type="button" data-i="${n}" class="${n === scDraft.icon ? 'sel' : ''}">${icon(n)}</button>`).join('');
+  paintScPreview(); $('settingsModal').classList.add('hidden'); $('scModal').classList.remove('hidden');
+}
+function paintScPreview() { $('scPreview').innerHTML = `${icon(scDraft.icon)}<span>${esc($('scName').value.trim() || 'Shortcut')}</span>`; }
+$('scIcons').onclick = e => { const b = e.target.closest('button'); if (!b) return; scDraft.icon = b.dataset.i; $('scIcons').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); paintScPreview(); };
+$('scName').oninput = paintScPreview;
+$('scCancel').onclick = () => $('scModal').classList.add('hidden');
+$('scReset').onclick = () => { scDraft = { ...SC_DEFAULT }; $('scName').value = scDraft.name; $('scUrl').value = scDraft.url; $('scIcons').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x.dataset.i === scDraft.icon)); paintScPreview(); };
+$('scSave').onclick = async () => {
+  let url = $('scUrl').value.trim(); if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
+  const name = $('scName').value.trim().slice(0, 24);
+  if (!name) return $('scErr').textContent = 'Give the button a name.';
+  if (!safeUrl(url)) return $('scErr').textContent = 'That doesn\'t look like a website address.';
+  try { await setDoc(doc(db, 'prefs', me.uid), { shortcut: { url: safeUrl(url), name, icon: scDraft.icon } }, { merge: true }); $('scModal').classList.add('hidden'); toast('Shortcut saved', `${name} → ${new URL(url).hostname}`); }
+  catch (e) { $('scErr').textContent = e.code === 'permission-denied' ? 'Custom shortcuts are a Huddle+ feature.' : e.message; }
+};
+
+/* ---------- 3. shared chat pets ---------- */
+const PET_KINDS = { cat: 'Cat', dog: 'Pup', bunny: 'Bunny', frog: 'Frog', penguin: 'Penguin', dragon: 'Dragon' };
+const PET_COLORS = ['#f4a261', '#c9a27e', '#9aa5b1', '#f2c6de', '#7cc47f', '#6c8ebf', '#b388eb', '#3d3d3d'];
+const PET_GEAR = { none: 'None', bow: 'Bow', hat: 'Party hat', glasses: 'Shades', crown: 'Crown', scarf: 'Scarf' };
+const PET_RATES = { food: 4, fun: 5, love: 3 };   // points lost per hour
+let pet = null, petUnsub = null, petChat = null, lastActN = null, petDraft = null;
+
+function petNow(p) {
+  const out = {};
+  for (const k of ['food', 'fun', 'love']) { const at = ms(p[k + 'At']) || Date.now(); out[k] = Math.max(0, Math.min(100, (p[k] ?? 80) - (Date.now() - at) / 3600e3 * PET_RATES[k])); }
+  out.level = Math.floor(Math.sqrt((p.xp || 0) / 20)) + 1;
+  out.mood = out.food < 25 ? 'hungry' : out.fun < 25 ? 'bored' : out.love < 25 ? 'lonely' : (out.food + out.fun + out.love) / 3 > 70 ? 'happy' : 'okay';
+  return out;
+}
+function petSvg(p, mood = 'happy') {
+  const c = p.color || '#f4a261', k = p.kind || 'cat', dark = shade(c, -28), light = shade(c, 38);
+  const body = k === 'penguin' ? '#2f3542' : c, belly = k === 'penguin' ? '#fff' : light;
+  let ears = '', extra = '', back = '';
+  if (k === 'cat') ears = `<path d="M33 36 38 10 56 26Z" fill="${body}"/><path d="M87 36 82 10 64 26Z" fill="${body}"/><path d="M38 30 40 17 50 26Z" fill="#f7b8c8"/><path d="M82 30 80 17 70 26Z" fill="#f7b8c8"/>`;
+  if (k === 'dog') ears = `<ellipse cx="32" cy="46" rx="10" ry="19" fill="${dark}" transform="rotate(18 32 46)"/><ellipse cx="88" cy="46" rx="10" ry="19" fill="${dark}" transform="rotate(-18 88 46)"/>`;
+  if (k === 'bunny') ears = `<ellipse cx="47" cy="16" rx="8" ry="22" fill="${body}"/><ellipse cx="73" cy="16" rx="8" ry="22" fill="${body}"/><ellipse cx="47" cy="18" rx="4" ry="15" fill="#f7b8c8"/><ellipse cx="73" cy="18" rx="4" ry="15" fill="#f7b8c8"/>`;
+  if (k === 'frog') ears = `<circle cx="43" cy="26" r="13" fill="${body}"/><circle cx="77" cy="26" r="13" fill="${body}"/>`;
+  if (k === 'dragon') { ears = `<path d="M44 26 40 8 52 22Z" fill="#f6d365"/><path d="M76 26 80 8 68 22Z" fill="#f6d365"/>`; back = `<path d="M30 74 6 56 14 84Z" fill="${dark}"/><path d="M90 74 114 56 106 84Z" fill="${dark}"/>`; }
+  const eyeY = k === 'frog' ? 26 : 48, eyeX = k === 'frog' ? 17 : 11;
+  const eyes = `<g class="eyes"><ellipse class="eye" cx="${60 - eyeX}" cy="${eyeY}" rx="4.5" ry="5.5" fill="#1d1d1f"/><ellipse class="eye" cx="${60 + eyeX}" cy="${eyeY}" rx="4.5" ry="5.5" fill="#1d1d1f"/><circle cx="${60 - eyeX + 1.5}" cy="${eyeY - 2}" r="1.5" fill="#fff"/><circle cx="${60 + eyeX + 1.5}" cy="${eyeY - 2}" r="1.5" fill="#fff"/></g>`;
+  const mouth = mood === 'happy' ? '<path class="mouth" d="M53 60q7 7 14 0" stroke="#1d1d1f" stroke-width="2.5" fill="none" stroke-linecap="round"/>'
+    : mood === 'hungry' ? '<ellipse class="mouth" cx="60" cy="62" rx="4" ry="5" fill="#1d1d1f"/>'
+    : '<path class="mouth" d="M54 62h12" stroke="#1d1d1f" stroke-width="2.5" stroke-linecap="round"/>';
+  const beak = k === 'penguin' ? '<path d="M54 56h12l-6 7Z" fill="#f4a261"/>' : k === 'dog' ? '<ellipse cx="60" cy="55" rx="5" ry="3.5" fill="#1d1d1f"/>' : '';
+  let gear = '';
+  if (p.gear === 'bow') gear = `<g transform="translate(${k === 'bunny' ? 66 : 74} ${k === 'bunny' ? 30 : 24})"><path d="M0 0-11-7v14Z" fill="#ff5d8f"/><path d="M0 0 11-7v14Z" fill="#ff5d8f"/><circle r="3.5" fill="#ff8fab"/></g>`;
+  if (p.gear === 'hat') gear = '<g><path d="M60 0 46 30h28Z" fill="#5e60ce"/><path d="M53 15h14M50 22h20" stroke="#ffd166" stroke-width="3"/><circle cx="60" cy="1" r="4" fill="#ffd166"/></g>';
+  if (p.gear === 'glasses') gear = `<g fill="#1d1d1f"><rect x="${60 - eyeX - 9}" y="${eyeY - 7}" width="18" height="12" rx="5"/><rect x="${60 + eyeX - 9}" y="${eyeY - 7}" width="18" height="12" rx="5"/><rect x="${60 - eyeX + 8}" y="${eyeY - 3}" width="${2 * eyeX - 16}" height="3"/></g>`;
+  if (p.gear === 'crown') gear = '<path d="M44 24 47 8 54 17 60 5 66 17 73 8 76 24Z" fill="#f5c542" stroke="#d4a017" stroke-width="1.5"/>';
+  if (p.gear === 'scarf') gear = '<g><rect x="37" y="72" width="46" height="9" rx="4.5" fill="#e63946"/><rect x="66" y="76" width="9" height="20" rx="4" fill="#e63946"/></g>';
+  return `<svg class="pet-svg" viewBox="0 0 120 120" aria-hidden="true">${back}
+    <ellipse cx="60" cy="112" rx="30" ry="5" fill="rgba(0,0,0,.12)"/>
+    <ellipse cx="60" cy="86" rx="33" ry="26" fill="${body}"/><ellipse cx="60" cy="90" rx="20" ry="17" fill="${belly}"/>
+    <ellipse cx="44" cy="109" rx="9" ry="5" fill="${k === 'penguin' ? '#f4a261' : dark}"/><ellipse cx="76" cy="109" rx="9" ry="5" fill="${k === 'penguin' ? '#f4a261' : dark}"/>
+    ${ears}<circle cx="60" cy="48" r="29" fill="${body}"/>${k === 'penguin' ? '<ellipse cx="60" cy="54" rx="21" ry="19" fill="#fff"/>' : ''}
+    ${eyes}<circle cx="${k === 'frog' ? 40 : 44}" cy="58" r="4.5" fill="#ff8fab" opacity=".55"/><circle cx="${k === 'frog' ? 80 : 76}" cy="58" r="4.5" fill="#ff8fab" opacity=".55"/>
+    ${beak}${mouth}${gear}${extra}</svg>`;
+}
+function shade(hex, pct) {
+  const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v + (pct > 0 ? (255 - v) : v) * pct / 100)));
+  return '#' + [f(n >> 16), f((n >> 8) & 255), f(n & 255)].map(v => v.toString(16).padStart(2, '0')).join('');
+}
+function watchPet(chatId) {
+  petUnsub?.(); pet = null; petChat = chatId; lastActN = null; $('petCard').classList.add('hidden'); paintPet();
+  petUnsub = onSnapshot(doc(db, 'chats', chatId, 'pet', 'main'), s => {
+    if (petChat !== chatId) return;
+    pet = s.exists() ? s.data() : null;
+    if (pet && lastActN !== null && pet.actN !== lastActN) animatePet(pet.act);
+    lastActN = pet?.actN ?? null; paintPet(); paintPlusUI();
+  }, () => {});
+}
+function unwatchPet() { petUnsub?.(); petUnsub = null; pet = null; petChat = null; paintPet(); }
+function paintPet() {
+  $('petDock').classList.toggle('hidden', !pet);
+  if (!pet) { $('petCard').classList.add('hidden'); return; }
+  const now = petNow(pet);
+  $('petDockArt').innerHTML = petSvg(pet, now.mood); $('petDockName').textContent = pet.name;
+  $('petDock').dataset.mood = now.mood;
+  if ($('petCard').classList.contains('hidden')) return;
+  $('petArt').innerHTML = petSvg(pet, now.mood);
+  $('petName').textContent = pet.name; $('petLvl').textContent = `Level ${now.level} ${PET_KINDS[pet.kind] || ''}`;
+  const moodText = { happy: 'Feeling great', okay: 'Doing okay', hungry: 'Hungry!', bored: 'Bored, wants to play', lonely: 'Wants some love' }[now.mood];
+  $('petMood').textContent = moodText;
+  for (const k of ['food', 'fun', 'love']) { $('pb-' + k).style.width = now[k] + '%'; $('pb-' + k).classList.toggle('low', now[k] < 25); }
+  const by = pet.actBy ? (pet.actBy === me.uid ? 'You' : (users[pet.actBy]?.name || 'Someone').split(' ')[0]) : '';
+  const verb = { feed: 'fed', play: 'played with', pet: 'petted', adopt: 'adopted' }[pet.act] || '';
+  $('petLast').textContent = by && verb ? `${by} ${verb} ${pet.name}${ms(pet.actAt) ? ' · ' + when(pet.actAt) : ''}` : '';
+  $('petOwnerActs').classList.toggle('hidden', !amPlus());
+}
+let petBusy = false;
+async function petAct(kind) {
+  if (!pet || petBusy) return; petBusy = true; setTimeout(() => petBusy = false, 1200);
+  const key = { feed: 'food', play: 'fun', pet: 'love' }[kind], gain = { feed: 30, play: 25, pet: 20 }[kind];
+  const now = petNow(pet);
+  try {
+    await updateDoc(doc(db, 'chats', petChat, 'pet', 'main'), { [key]: Math.min(100, Math.round(now[key] + gain)), [key + 'At']: serverTimestamp(), xp: increment(5), act: kind, actBy: me.uid, actAt: serverTimestamp(), actN: increment(1) });
+  } catch (e) { toast("Couldn't reach your pet", e.message); }
+}
+function animatePet(act) {
+  for (const box of [$('petDockArt'), $('petArt')]) {
+    box.classList.remove('jump', 'munch', 'love'); void box.offsetWidth;
+    box.classList.add(act === 'play' ? 'jump' : act === 'feed' ? 'munch' : 'love');
+    const sym = act === 'feed' ? ['🍪', '🍓', '🥕'] : act === 'play' ? ['⭐', '✨', '⚽'] : ['❤', '💕', '❤'];
+    for (let i = 0; i < 5; i++) {
+      const sp = document.createElement('span'); sp.className = 'pet-fx'; sp.textContent = sym[i % 3];
+      sp.style.left = 20 + Math.random() * 60 + '%'; sp.style.animationDelay = i * .08 + 's';
+      box.appendChild(sp); setTimeout(() => sp.remove(), 1500);
+    }
+  }
+}
+$('petDock').onclick = () => { $('petCard').classList.toggle('hidden'); paintPet(); };
+$('petClose').onclick = () => $('petCard').classList.add('hidden');
+$('petFeed').onclick = () => petAct('feed'); $('petPlay').onclick = () => petAct('play'); $('petPet').onclick = () => petAct('pet');
+$('petBtn').onclick = () => {
+  if (pet) { $('petCard').classList.toggle('hidden'); return paintPet(); }
+  if (!amPlus()) return openPlus('pets');
+  openPetEditor(true);
+};
+$('petEdit').onclick = () => openPetEditor(false);
+$('petBye').onclick = async () => {
+  if (!confirm(`Say goodbye to ${pet.name}? Their progress will be gone for everyone in this chat.`)) return;
+  try { await deleteDoc(doc(db, 'chats', petChat, 'pet', 'main')); sendMessage(petChat, `${users[me.uid].name} said goodbye to ${pet.name}`, { sys: true }); }
+  catch (e) { toast("Couldn't do that", e.message); }
+};
+function openPetEditor(isNew) {
+  petDraft = isNew ? { kind: 'cat', color: PET_COLORS[0], gear: 'none', name: '' } : { kind: pet.kind, color: pet.color, gear: pet.gear, name: pet.name };
+  petDraft.isNew = isNew;
+  $('petModalTitle').textContent = isNew ? 'Adopt a pet' : `Customize ${pet.name}`;
+  $('petSaveBtn').textContent = isNew ? 'Adopt' : 'Save';
+  $('petNameIn').value = petDraft.name; $('petErr').textContent = '';
+  $('petKinds').innerHTML = Object.entries(PET_KINDS).map(([k, n]) => `<button type="button" class="chip" data-k="${k}">${n}</button>`).join('');
+  $('petColors').innerHTML = PET_COLORS.map(c => `<button type="button" class="sw" data-c="${c}" style="background:${c}"></button>`).join('');
+  $('petGear').innerHTML = Object.entries(PET_GEAR).map(([k, n]) => `<button type="button" class="chip" data-g="${k}">${n}</button>`).join('');
+  paintPetDraft(); $('petModal').classList.remove('hidden'); setTimeout(() => $('petNameIn').focus(), 50);
+}
+function paintPetDraft() {
+  $('petPrev').innerHTML = petSvg(petDraft, 'happy');
+  $('petKinds').querySelectorAll('[data-k]').forEach(b => b.classList.toggle('sel', b.dataset.k === petDraft.kind));
+  $('petColors').querySelectorAll('[data-c]').forEach(b => b.classList.toggle('sel', b.dataset.c === petDraft.color));
+  $('petGear').querySelectorAll('[data-g]').forEach(b => b.classList.toggle('sel', b.dataset.g === petDraft.gear));
+}
+$('petModal').onclick = e => {
+  const b = e.target.closest('button'); if (!b) { if (e.target === $('petModal')) $('petModal').classList.add('hidden'); return; }
+  if (b.dataset.k) petDraft.kind = b.dataset.k; if (b.dataset.c) petDraft.color = b.dataset.c; if (b.dataset.g) petDraft.gear = b.dataset.g;
+  paintPetDraft();
+};
+$('petCancel').onclick = () => $('petModal').classList.add('hidden');
+$('petSaveBtn').onclick = async () => {
+  const name = $('petNameIn').value.trim().slice(0, 20);
+  if (!name) return $('petErr').textContent = 'Give your pet a name.';
+  const ref = doc(db, 'chats', petChat, 'pet', 'main');
+  try {
+    if (petDraft.isNew) {
+      await setDoc(ref, { kind: petDraft.kind, color: petDraft.color, gear: petDraft.gear, name, food: 80, fun: 80, love: 80, foodAt: serverTimestamp(), funAt: serverTimestamp(), loveAt: serverTimestamp(), xp: 0, actN: 0, act: 'adopt', actBy: me.uid, actAt: serverTimestamp(), adoptedBy: me.uid, createdAt: serverTimestamp() });
+      sendMessage(petChat, `${users[me.uid].name} adopted ${name} the ${PET_KINDS[petDraft.kind].toLowerCase()}!`, { sys: true });
+    } else await updateDoc(ref, { kind: petDraft.kind, color: petDraft.color, gear: petDraft.gear, name });
+    $('petModal').classList.add('hidden'); $('petCard').classList.remove('hidden'); paintPet();
+  } catch (e) { $('petErr').textContent = e.code === 'permission-denied' ? 'Adopting and customizing pets is a Huddle+ feature.' : e.message; }
+};
+setInterval(() => { if (pet) paintPet(); }, 60000);   // stats slowly drop over time
+
+/* =====================================================================
+   Spotify Listen Together (free for everyone)
+   Everyone plays the song on their OWN Spotify app, and Huddle only keeps
+   the track and position in sync. No audio passes through Huddle.
+   ===================================================================== */
+// Client ID from developer.spotify.com/dashboard. Empty until that app exists.
+const SPOTIFY_CLIENT_ID = '';
+const SP_SCOPES = 'user-read-playback-state user-modify-playback-state user-read-currently-playing';
+const spRedirect = () => location.origin + location.pathname.replace(/[^/]*$/, '') + 'spotify.html';
+let spTok = (() => { try { return JSON.parse(localStorage.getItem('spotify') || 'null'); } catch (e) { return null; } })();
+const spConnected = () => !!spTok?.refresh;
+const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+async function spConnect() {
+  if (!SPOTIFY_CLIENT_ID) return toast("Spotify isn't set up yet", 'Huddle needs a Spotify Client ID first.');
+  const verifier = b64url(crypto.getRandomValues(new Uint8Array(48))), state = b64url(crypto.getRandomValues(new Uint8Array(12)));
+  const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+  localStorage.setItem('spPkce', JSON.stringify({ verifier, state }));
+  const url = 'https://accounts.spotify.com/authorize?' + new URLSearchParams({ response_type: 'code', client_id: SPOTIFY_CLIENT_ID, scope: SP_SCOPES, redirect_uri: spRedirect(), code_challenge_method: 'S256', code_challenge: challenge, state });
+  const w = window.open(url, 'spotify', 'width=480,height=720');   // a popup keeps your call going
+  if (!w) location.href = url;
+}
+addEventListener('message', e => { if (e.origin === location.origin && e.data?.spotify) spFinish(e.data.spotify); });
+async function spFinish({ code, state, error }) {
+  let pk = null; try { pk = JSON.parse(localStorage.getItem('spPkce') || 'null'); } catch (e) {}
+  localStorage.removeItem('spPkce');
+  if (error) return toast('Spotify not connected', error === 'access_denied' ? 'You canceled the sign-in.' : error);
+  if (!pk || pk.state !== state || !code) return toast("Couldn't connect Spotify", 'The sign-in check failed. Try again.');
+  const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: spRedirect(), client_id: SPOTIFY_CLIENT_ID, code_verifier: pk.verifier }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) return toast("Couldn't connect Spotify", j.error_description || j.error || r.status);
+  spSave(j);
+  const prof = await spApi('/me').catch(() => null);
+  if (prof) { spTok.name = prof.display_name || prof.id; spTok.product = prof.product; spSave(); }
+  toast('Spotify connected', prof && prof.product !== 'premium' ? 'Heads up: listening together needs Spotify Premium.' : '');
+  paintSpotifySettings(); paintListen();
+}
+{ const left = localStorage.getItem('spCode'); if (left) { localStorage.removeItem('spCode'); try { spFinish(JSON.parse(left)); } catch (e) {} } }   // popup was blocked
+function spSave(j) {
+  if (j) spTok = { ...(spTok || {}), access: j.access_token, refresh: j.refresh_token || spTok?.refresh, exp: Date.now() + ((j.expires_in || 3600) - 60) * 1000 };
+  localStorage.setItem('spotify', JSON.stringify(spTok));
+}
+function spDisconnect() { if (listenJoined || listen?.host === me?.uid) leaveListen(); spTok = null; localStorage.removeItem('spotify'); paintSpotifySettings(); paintListen(); }
+async function spToken() {
+  if (!spTok?.refresh) throw Object.assign(new Error('Connect Spotify in Settings first.'), { status: 401 });
+  if (Date.now() < spTok.exp) return spTok.access;
+  const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: spTok.refresh, client_id: SPOTIFY_CLIENT_ID }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { if (j.error === 'invalid_grant') spDisconnect(); throw Object.assign(new Error('Your Spotify sign-in expired. Connect again in Settings.'), { status: 401 }); }
+  spSave(j); return spTok.access;
+}
+function spError(status, j) {
+  const reason = j?.error?.reason;
+  if (reason === 'NO_ACTIVE_DEVICE' || status === 404) return 'Open the Spotify app on your phone or computer first, then try again.';
+  if (reason === 'PREMIUM_REQUIRED') return 'Listening together needs Spotify Premium.';
+  if (status === 403) return "Spotify said no. Your Spotify account may need to be added to Huddle's Spotify app, or it needs Premium.";
+  if (status === 429) return 'Spotify is busy. Try again in a minute.';
+  return j?.error?.message || `Spotify error ${status}`;
+}
+async function spApi(path, opts = {}) {
+  const r = await fetch('https://api.spotify.com/v1' + path, { ...opts, headers: { Authorization: 'Bearer ' + await spToken(), ...(opts.body ? { 'Content-Type': 'application/json' } : {}) } });
+  if (r.status === 204 || r.status === 202) return null;
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw Object.assign(new Error(spError(r.status, j)), { status: r.status, reason: j?.error?.reason });
+  return j;
+}
+async function spPlay(uri, positionMs) {   // play on my active device, or my first available one
+  const body = JSON.stringify(uri ? { uris: [uri], position_ms: Math.max(0, Math.round(positionMs || 0)) } : {});
+  try { return await spApi('/me/player/play', { method: 'PUT', body }); }
+  catch (e) {
+    if (e.status !== 404) throw e;
+    const d = await spApi('/me/player/devices'); const dev = d?.devices?.find(x => !x.is_restricted);
+    if (!dev) throw e;
+    return spApi('/me/player/play?device_id=' + encodeURIComponent(dev.id), { method: 'PUT', body });
+  }
+}
+
+function paintSpotifySettings() {
+  if (!$('spotifyBtn')) return;
+  const set = !!SPOTIFY_CLIENT_ID;
+  $('spotifyBtn').textContent = spConnected() ? 'Disconnect' : 'Connect';
+  $('spotifyBtn').disabled = !set;
+  $('spotifyStatus').textContent = !set ? 'Not set up yet' : spConnected() ? `Connected${spTok.name ? ' as ' + spTok.name : ''}` : 'Not connected';
+}
+$('spotifyBtn').onclick = () => spConnected() ? spDisconnect() : spConnect();
+
+/* ---------- the listening session lives on the call: calls/{id}.listen ---------- */
+let listen = null, listenJoined = false, hostLoop = null, syncLoop = null, listenTick = null, lastReqN = null, spSyncing = false, listenHidden = false;
+const callRef = () => doc(db, 'calls', call.id);
+const expectedPos = l => !l ? 0 : l.paused ? (l.positionMs || 0) : (l.positionMs || 0) + (Date.now() - (ms(l.at) || Date.now()));
+function onListenChange(l) {
+  const wasHost = listen?.host === me.uid, prev = listen;
+  listen = l || null;
+  if (!listen) { stopListenLoops(); listenJoined = false; }
+  else {
+    if (!prev && listen.host !== me.uid) { listenHidden = false; toast(`${(users[listen.host]?.name || 'Someone').split(' ')[0]} started listening together`, 'Open the music player to join.'); }
+    if (listen.host === me.uid && !hostLoop) hostLoop = setInterval(publishFromPlayer, 4000);
+    if (listen.host !== me.uid && wasHost) stopListenLoops();
+    if (listenJoined && listen.host !== me.uid) syncToSession();
+    if (listen.host === me.uid) {   // the host carries out play/pause/skip requests from listeners
+      if (lastReqN === null) lastReqN = listen.req?.n ?? 0;
+      else if (listen.req && listen.req.n !== lastReqN) { lastReqN = listen.req.n; hostDo(listen.req.action); }
+    }
+  }
+  if (!listen) lastReqN = null;
+  paintListen();
+}
+function stopListenLoops() { clearInterval(hostLoop); clearInterval(syncLoop); hostLoop = syncLoop = null; }
+async function publishFromPlayer() {
+  if (!call || listen?.host !== me.uid) return;
+  let st; try { st = await spApi('/me/player'); } catch (e) { return; }
+  const t = st?.item;
+  if (!t) { if (!listen.paused) updateDoc(callRef(), { 'listen.paused': true, 'listen.positionMs': expectedPos(listen), 'listen.at': serverTimestamp() }).catch(() => {}); return; }
+  const track = { uri: t.uri, name: t.name, artists: (t.artists || []).map(a => a.name).join(', '), art: t.album?.images?.[1]?.url || t.album?.images?.[0]?.url || '', url: t.external_urls?.spotify || '', durationMs: t.duration_ms };
+  const changed = !listen.track || listen.track.uri !== track.uri || listen.paused !== !st.is_playing || Math.abs(expectedPos(listen) - st.progress_ms) > 2500;
+  if (changed) await updateDoc(callRef(), { 'listen.track': track, 'listen.positionMs': st.progress_ms, 'listen.at': serverTimestamp(), 'listen.paused': !st.is_playing }).catch(() => {});
+}
+async function startListen() {
+  if (!SPOTIFY_CLIENT_ID) return toast("Spotify isn't set up yet");
+  if (!spConnected()) return toast('Connect Spotify first', 'Go to Settings, then Music.');
+  let st; try { st = await spApi('/me/player'); } catch (e) { return toast("Couldn't reach Spotify", e.message); }
+  if (!st?.item) return toast('Play a song on Spotify first', 'Then tap Start, and everyone can join in.');
+  const t = st.item;
+  await updateDoc(callRef(), { listen: { host: me.uid, listeners: [me.uid], track: { uri: t.uri, name: t.name, artists: (t.artists || []).map(a => a.name).join(', '), art: t.album?.images?.[1]?.url || t.album?.images?.[0]?.url || '', url: t.external_urls?.spotify || '', durationMs: t.duration_ms }, positionMs: st.progress_ms, at: serverTimestamp(), paused: !st.is_playing, startedAt: serverTimestamp() } });
+  listenJoined = true;
+  sendMessage(call.chatId, `${users[me.uid].name} started listening together on Spotify`, { sys: true });
+}
+async function joinListen() {
+  if (!spConnected()) return toast('Connect Spotify first', 'Go to Settings, then Music.');
+  listenJoined = true; paintListen();
+  await updateDoc(callRef(), { 'listen.listeners': arrayUnion(me.uid) }).catch(() => {});
+  await syncToSession(true);
+  clearInterval(syncLoop); syncLoop = setInterval(syncToSession, 8000);
+}
+async function leaveListen() {
+  const wasHost = listen?.host === me.uid; listenJoined = false; stopListenLoops();
+  if (!call || !listen) return paintListen();
+  if (wasHost) await updateDoc(callRef(), { listen: deleteField() }).catch(() => {});
+  else await updateDoc(callRef(), { 'listen.listeners': arrayRemove(me.uid) }).catch(() => {});
+  paintListen();
+}
+async function syncToSession() {
+  if (!listenJoined || !listen?.track || listen.host === me.uid || spSyncing) return;
+  spSyncing = true;
+  try {
+    const st = await spApi('/me/player'), want = expectedPos(listen);
+    const same = st?.item?.uri === listen.track.uri;
+    if (listen.paused) { if (st?.is_playing) await spApi('/me/player/pause', { method: 'PUT' }); }
+    else if (!same || !st?.is_playing) await spPlay(listen.track.uri, want);
+    else if (Math.abs(st.progress_ms - want) > 3000) await spApi('/me/player/seek?position_ms=' + Math.round(want), { method: 'PUT' });
+  } catch (e) {
+    toast("Couldn't sync Spotify", e.message);
+    if (e.status === 401 || e.status === 403) { listenJoined = false; clearInterval(syncLoop); updateDoc(callRef(), { 'listen.listeners': arrayRemove(me.uid) }).catch(() => {}); }
+  }
+  spSyncing = false; paintListen();
+}
+async function hostDo(action) {
+  try {
+    if (action === 'toggle') { if (listen.paused) await spPlay(); else await spApi('/me/player/pause', { method: 'PUT' }); }
+    if (action === 'next') await spApi('/me/player/next', { method: 'POST' });
+    if (action === 'prev') await spApi('/me/player/previous', { method: 'POST' });
+    setTimeout(publishFromPlayer, 700);
+  } catch (e) { toast("Spotify didn't respond", e.message); }
+}
+async function listenControl(action) {
+  if (!listen) return;
+  if (listen.host === me.uid) return hostDo(action);
+  await updateDoc(callRef(), { 'listen.req': { action, by: me.uid, n: Date.now() + Math.random() } }).catch(e => toast("Couldn't send that", e.message));
+}
+
+/* ---------- the music player card in the call ---------- */
+function paintListen() {
+  const box = $('listenPanel'); if (!box) return;
+  const show = !!call && (!listenHidden) && (!!listen || box.dataset.open === '1');
+  box.classList.toggle('hidden', !show);
+  $('listenBtn').classList.toggle('on', !!listen);
+  $('listenBtn').querySelector('span').textContent = listen ? 'Listening together' : 'Listen together';
+  if (!show) { clearInterval(listenTick); listenTick = null; return; }
+  if (!listenTick) listenTick = setInterval(paintListenProgress, 500);
+  const set = !!SPOTIFY_CLIENT_ID, conn = spConnected();
+  if (!listen) {
+    $('lpBody').innerHTML = `<div class="lp-empty"><div class="lp-title">Listen together</div>
+      <div class="lp-sub">${!set ? "Spotify isn't set up for Huddle yet." : !conn ? 'Connect your Spotify in Settings to start.' : 'Play a song on Spotify, then start. Everyone hears it on their own Spotify, in sync.'}</div>
+      ${set && conn ? '<button class="btn small sp" id="lpStart">Start</button>' : set ? '<button class="btn small sp" id="lpConnect">Connect Spotify</button>' : ''}
+      <div class="lp-fine">Needs Spotify Premium for each person.</div></div>`;
+    $('lpStart') && ($('lpStart').onclick = startListen);
+    $('lpConnect') && ($('lpConnect').onclick = spConnect);
+    return;
+  }
+  const t = listen.track || {}, host = listen.host === me.uid, inIt = host || listenJoined;
+  const who = (listen.listeners || []).filter(u => call.peers[u] || u === me.uid);
+  $('lpBody').innerHTML = `<div class="lp-now">
+      ${t.art ? `<img class="lp-art" src="${esc(t.art)}" alt="">` : '<div class="lp-art"></div>'}
+      <div class="lp-meta"><div class="lp-title">${esc(t.name || 'Nothing playing')}</div><div class="lp-sub">${esc(t.artists || '')}</div>
+      ${t.url ? `<a class="lp-link" href="${esc(t.url)}" target="_blank" rel="noopener">Open in Spotify</a>` : ''}</div></div>
+    <div class="lp-bar"><i id="lpFill"></i></div><div class="lp-times"><span id="lpPos">0:00</span><span>${fmtDur((t.durationMs || 0) / 1000)}</span></div>
+    <div class="lp-ctl">${inIt ? `<button id="lpPrev" title="Previous">${icon('prev')}</button><button id="lpToggle" class="big" title="${listen.paused ? 'Play' : 'Pause'}">${icon(listen.paused ? 'play' : 'pause')}</button><button id="lpNext" title="Next">${icon('next')}</button>` : ''}</div>
+    <div class="lp-foot"><span class="lp-who">${who.map(u => `<span class="av xs" data-u="${u}"></span>`).join('')}${who.length} listening</span>
+      ${host ? '<button class="btn small" id="lpEnd">End</button>' : inIt ? '<button class="btn small" id="lpLeave">Leave</button>' : '<button class="btn small sp" id="lpJoin">Join</button>'}</div>
+    <div class="lp-fine">Plays on your own Spotify app. Needs Spotify Premium.</div>`;
+  $('lpBody').querySelectorAll('[data-u]').forEach(el => setAvatar(el, users[el.dataset.u]));
+  $('lpPrev') && ($('lpPrev').onclick = () => listenControl('prev'));
+  $('lpNext') && ($('lpNext').onclick = () => listenControl('next'));
+  $('lpToggle') && ($('lpToggle').onclick = () => listenControl('toggle'));
+  $('lpEnd') && ($('lpEnd').onclick = leaveListen); $('lpLeave') && ($('lpLeave').onclick = leaveListen); $('lpJoin') && ($('lpJoin').onclick = joinListen);
+  paintListenProgress();
+}
+function paintListenProgress() {
+  if (!listen?.track || !$('lpFill')) return;
+  const d = listen.track.durationMs || 1, p = Math.min(d, expectedPos(listen));
+  $('lpFill').style.width = (p / d * 100) + '%'; $('lpPos').textContent = fmtDur(Math.floor(p / 1000));
+}
+$('listenBtn').onclick = () => { const b = $('listenPanel'); listenHidden = false; b.dataset.open = b.classList.contains('hidden') ? '1' : '0'; if (b.dataset.open === '0') listenHidden = true; paintListen(); };
+$('lpClose').onclick = () => { listenHidden = true; $('listenPanel').dataset.open = '0'; paintListen(); };
+
+/* ---------- voice messages (with a transcript made while you talk) ---------- */
+const fmtDur = sec => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
+let playingVoice = null;
+function voiceBubble(b, m) {
+  b.className = 'bubble voice';
+  const bars = Array.from({ length: 28 }, (_, i) => 30 + Math.round(60 * Math.abs(Math.sin((i + 1) * 1.7 + (m.dur || 1)))));   // fixed pattern per message
+  const hasTx = !!(m.transcript && m.transcript.trim());
+  const txNote = m.txStatus === 'unsupported' ? "This browser couldn't transcribe it." : "Couldn't catch any words.";
+  b.innerHTML = `<div class="voice-row"><button class="voice-play" title="Play">${icon('play')}</button><div class="voice-bars">${bars.map(h => `<i style="height:${h}%"></i>`).join('')}</div><span class="voice-dur">${fmtDur(m.dur || 0)}</span></div><button class="voice-tx">Transcript</button><div class="voice-text hidden"></div>`;
+  const a = new Audio(); a.preload = 'none'; a.src = m.voice;
+  const btn = b.querySelector('.voice-play'), dur = b.querySelector('.voice-dur'), is = [...b.querySelectorAll('.voice-bars i')];
+  const total = () => (isFinite(a.duration) && a.duration) || m.dur || 0;
+  const paint = () => { const f = total() ? a.currentTime / total() : 0; is.forEach((el, i) => el.classList.toggle('on', i / is.length < f)); dur.textContent = fmtDur(a.paused && !a.currentTime ? (m.dur || 0) : a.currentTime); };
+  btn.onclick = () => {
+    if (a.paused) { if (playingVoice && playingVoice !== a) playingVoice.pause(); playingVoice = a; a.play().catch(() => toast("Couldn't play that voice message")); }
+    else a.pause();
+  };
+  a.onplay = () => btn.innerHTML = icon('pause');
+  a.onpause = () => { btn.innerHTML = icon('play'); paint(); };
+  a.onended = () => { btn.innerHTML = icon('play'); a.currentTime = 0; paint(); };
+  a.ontimeupdate = paint;
+  b.querySelector('.voice-bars').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); if (total()) { a.currentTime = total() * (e.clientX - r.left) / r.width; paint(); } };
+  const tx = b.querySelector('.voice-text');
+  b.querySelector('.voice-tx').onclick = e => {
+    tx.textContent = hasTx ? m.transcript.trim() : txNote; tx.classList.toggle('hidden');
+    e.currentTarget.textContent = tx.classList.contains('hidden') ? 'Transcript' : 'Hide transcript';
+  };
+}
+
+const speechRec = () => window.SpeechRecognition || window.webkitSpeechRecognition;   // looked up when you tap record
+const REC_MAX_S = 180;
+let rec = null;   // {recorder, chunks, stream, startedAt, timer, sr, finalText, interim, chatId, txStatus}
+async function startRecording() {
+  if (rec || !activeChat) return;
+  if (!window.MediaRecorder) return toast("Voice messages aren't supported in this browser");
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  catch (e) { return toast('Microphone blocked', 'Allow mic access to record a voice message.'); }
+  const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus'].find(t => MediaRecorder.isTypeSupported?.(t)) || '';
+  const recorder = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), audioBitsPerSecond: 24000 });
+  const SpeechRec = speechRec();
+  rec = { recorder, chunks: [], stream, startedAt: Date.now(), finalText: '', interim: '', chatId: activeChat, txStatus: SpeechRec ? 'ok' : 'unsupported' };
+  recorder.ondataavailable = e => { if (e.data.size) rec?.chunks.push(e.data); };
+  recorder.start(250);
+  // live transcript: the browser's own speech recognition runs alongside the recorder
+  if (SpeechRec) {
+    try {
+      const sr = new SpeechRec(); sr.continuous = true; sr.interimResults = true; sr.lang = navigator.language || 'en-US';
+      const r0 = rec;
+      sr.onresult = e => {
+        let interim = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) r0.finalText += r[0].transcript + ' '; else interim += r[0].transcript; }
+        r0.interim = interim; if (rec === r0) $('recLive').textContent = (r0.finalText + interim).trim() || 'Listening…';
+      };
+      sr.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') r0.txStatus = 'unsupported'; };
+      sr.onend = () => { if (rec === r0 && !r0.stopping) try { sr.start(); } catch (e) {} };   // keep going through pauses
+      sr.start(); rec.sr = sr;
+    } catch (e) { rec.txStatus = 'unsupported'; }
+  }
+  $('composer').classList.add('recording'); $('recBar').classList.remove('hidden'); $('recLive').textContent = SpeechRec ? 'Listening…' : 'Recording…';
+  rec.timer = setInterval(() => { if (!rec) return; const t = (Date.now() - rec.startedAt) / 1000; $('recTime').textContent = fmtDur(Math.floor(t)); if (t >= REC_MAX_S) finishRecording(true); }, 250);
+}
+async function finishRecording(send) {
+  if (!rec) return;
+  const r = rec; rec = null; r.stopping = true;
+  clearInterval(r.timer);
+  const stopped = new Promise(res => r.recorder.onstop = res);
+  try { if (r.recorder.state !== 'inactive') r.recorder.stop(); } catch (e) {}
+  await Promise.race([stopped, new Promise(res => setTimeout(res, 1500))]);
+  r.stream.getTracks().forEach(t => t.stop());
+  $('composer').classList.remove('recording'); $('recBar').classList.add('hidden'); $('recTime').textContent = '0:00';
+  if (!send) { try { r.sr?.abort(); } catch (e) {} return; }
+  await new Promise(res => setTimeout(res, 600));   // give speech recognition a moment to deliver its last words
+  try { r.sr?.stop(); } catch (e) {}
+  const dur = Math.round((Date.now() - r.startedAt) / 1000);
+  if (dur < 1) return toast('Too short', 'Record for at least a second.');
+  const blob = new Blob(r.chunks, { type: r.recorder.mimeType || 'audio/webm' });
+  if (blob.size > 650000) return toast('Voice message too long', 'Keep it under about 3 minutes.');
+  const dataUrl = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(blob); });
+  const transcript = (r.finalText + ' ' + r.interim).replace(/\s+/g, ' ').trim();
+  try { await sendMessage(r.chatId, '', { voice: dataUrl, dur, transcript, txStatus: transcript ? 'ok' : r.txStatus === 'unsupported' ? 'unsupported' : 'empty' }); }
+  catch (e) { toast("Couldn't send voice message", e.message); }
+}
+$('recBtn').onclick = startRecording;
+$('recCancel').onclick = () => finishRecording(false);
+$('recSend').onclick = () => finishRecording(true);
 
 /* ---------- wake them up: a loud siren on the other person's device ---------- */
 let siren = null, sirenTimer = null, buzzFrom = null, buzzQ = null, buzzVibe = null;
@@ -1376,7 +2419,7 @@ async function keepAwake() {   // a sleeping screen can freeze the tab, so ask t
 function paintAlarm() {
   $('alarmPill').classList.toggle('hidden', !alarmAt || !!alarmLoop);
   $('alarmBtn').classList.toggle('on', !!alarmAt);
-  $('alarmBtn').dataset.tip = alarmAt ? `Alarm at ${fmtTime(alarmAt)}` : 'Nap alarm';
+  $('alarmBtn').querySelector('span').textContent = alarmAt ? `Nap alarm · ${fmtTime(alarmAt)}` : 'Nap alarm';
   if (alarmAt) $('alarmPillTxt').textContent = `Alarm ${fmtTime(alarmAt)} · in ${fmtLeft(alarmAt - Date.now())}`;
 }
 function setAlarm(at) { alarmAt = at; localStorage.setItem('napAlarm', at); paintAlarm(); keepAwake(); }
@@ -1463,7 +2506,10 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && call && !$('call').
 $('leaveBtn').onclick = () => leaveCall();
 async function leaveCall(update = true) {
   if (!call) return;
-  const c = call; call = null;
+  const c = call;
+  if (listen?.host === me.uid) updateDoc(doc(db, 'calls', c.id), { listen: deleteField() }).catch(() => {});
+  listen = null; listenJoined = false; stopListenLoops(); listenHidden = false; $('listenPanel').dataset.open = '0';
+  call = null; paintListen();
   clearInterval(c.beat);
   c.unsubs.forEach(u => u()); Object.values(c.peers).forEach(p => p.pc.close());
   c.stream.getTracks().forEach(t => t.stop()); c.screen?.stop();
