@@ -763,7 +763,7 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
     <div class="set-label">Notifications</div>
     <div class="set-sec">
       <label class="set-row"><span class="set-ic"><svg class="i"><use href="#i-bell"/></svg></span><span class="grow"><span>Phone notifications</span><span class="last" id="pushStatus"></span></span><input type="checkbox" class="switch" id="pushToggle"></label>
-      <p class="set-fine">Get a notification for new messages and calls, even when Huddle is closed. This only changes this device.</p>
+      <p class="set-fine">Banners for new messages and calls, like other apps. Tip: install Huddle (Safari: File → Add to Dock, Chrome: Install icon in the address bar, iPhone: Share → Add to Home Screen) so they show up as Huddle with its own icon. Only changes this device.</p>
     </div>
     <div class="set-label">Music</div>
     <div class="set-sec">
@@ -1033,7 +1033,15 @@ let ringTimer = null;
 function startRing() { stopRing(); const r = () => tone([659.3, 784, 659.3, 784], .16, .04, .16); r(); ringTimer = setInterval(r, 2200); }
 function stopRing() { clearInterval(ringTimer); ringTimer = null; }
 addEventListener('pointerdown', () => { try { actx = actx || new AudioContext(); actx.resume(); } catch (e) {} if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); }, { once: true });
-function sysNotify(title, body) { try { if (me && localStorage.getItem('push:' + me.uid)) return; if (document.hidden && 'Notification' in window && Notification.permission === 'granted') new Notification(title, { body, silent: true }); } catch (e) {} }
+const notifOn = () => 'Notification' in window && Notification.permission === 'granted' && !!me && localStorage.getItem('notif:' + me.uid) !== 'off';
+function sysNotify(title, body, chatId, tag) {
+  try {
+    if (!notifOn() || document.hasFocus()) return;
+    if (document.hidden && localStorage.getItem('push:' + me.uid)) return;   // the phone-notification service already shows this one
+    const n = new Notification(title, { body, icon: 'icon-192.png', tag: tag || chatId, renotify: true, silent: true });
+    n.onclick = () => { focus(); if (chatId && chats[chatId]) openChat(chatId); n.close(); };
+  } catch (e) {}
+}
 
 /* ---------- banners that fade out ---------- */
 function toast(title, desc = '', opts = {}) {
@@ -1176,7 +1184,7 @@ function listenChats() {
           const title = c.isGroup ? `${c.name}` : (from?.name || 'New message');
           const body = c.isGroup ? `${from?.name || ''}: ${d.lastMessage}` : d.lastMessage;
           toast(title, body, { user: from, onClick: () => openChat(id) });
-          sysNotify(title, body);
+          sysNotify(title, body, id);
         } else markRead(id);
       }
     });
@@ -1806,9 +1814,11 @@ const pushKey = () => 'push:' + me.uid;
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent), isInstalled = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 const fcm = () => import('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js');
 function paintPush() {
-  const on = !!localStorage.getItem(pushKey());
-  $('pushToggle').checked = on;
-  $('pushStatus').textContent = on ? 'On for this device' : !NOTIFY_API ? 'Not set up yet' : isIOS && !isInstalled ? 'Add to Home Screen first' : 'Off';
+  const blocked = 'Notification' in window && Notification.permission === 'denied';
+  $('pushToggle').checked = notifOn();
+  $('pushStatus').textContent = blocked ? 'Blocked: allow notifications for this site in your browser settings'
+    : !('Notification' in window) ? "This browser can't show notifications"
+    : !notifOn() ? 'Off' : localStorage.getItem(pushKey()) ? 'On, even when Huddle is closed' : 'On while Huddle is open';
 }
 async function setPush(on) {
   const M = await fcm();
@@ -1829,8 +1839,19 @@ async function setPush(on) {
 }
 $('pushToggle').onchange = async () => {
   const want = $('pushToggle').checked;
-  try { await setPush(want); toast(want ? 'Notifications on' : 'Notifications off', want ? "You'll get messages and calls even when Huddle is closed." : ''); }
-  catch (e) { toast("Couldn't change notifications", e.message); }
+  try {
+    if (want) {
+      if (!('Notification' in window)) throw new Error(isIOS && !isInstalled ? 'On iPhone: tap Share, then Add to Home Screen, then turn this on from the home-screen app.' : "This browser can't show notifications.");
+      if (await Notification.requestPermission() !== 'granted') throw new Error('Notifications are blocked. Allow them for this site in your browser settings.');
+      localStorage.setItem('notif:' + me.uid, 'on');
+      if (NOTIFY_API && VAPID_KEY) await setPush(true).catch(e => toast('Banners are on while Huddle is open', e.message));
+      toast('Notifications on', localStorage.getItem(pushKey()) ? "You'll get messages and calls even when Huddle is closed." : "You'll get a banner for messages and calls while Huddle is open, even minimized.");
+    } else {
+      localStorage.setItem('notif:' + me.uid, 'off');
+      if (localStorage.getItem(pushKey())) await setPush(false);
+      toast('Notifications off');
+    }
+  } catch (e) { toast("Couldn't change notifications", e.message); }
   paintPush();
 };
 // tell everyone else in the chat (fire and forget: a message still sends if this fails)
@@ -1887,7 +1908,7 @@ function listenCalls() {
       const ch = chats[c.chatId], caller = users[c.startedBy];
       const title = ch.isGroup ? `${ch.name}` : (caller?.name || 'Incoming call');
       const desc = `${ch.isGroup ? (caller?.name || 'Someone') + ' started a' : 'Incoming'} ${c.video ? 'video' : 'voice'} call`;
-      startRing(); sysNotify(title, desc);
+      startRing(); sysNotify(title, desc, c.chatId, 'call-' + c.id);
       ringing[c.id] = toast(title, desc, {
         ring: true, ms: 30000, user: ch.isGroup ? null : caller, group: ch.isGroup, groupName: ch.name,
         actions: [['Decline', 'danger', () => {}], ['Join', 'primary', () => joinCall(c.chatId, c.video)]],
@@ -2373,6 +2394,7 @@ function paintPlusUI() {
 /* ---------- Settings ---------- */
 function openSettings() { paintSettings(); $('settingsModal').classList.remove('hidden'); }
 function paintSettings() {
+  paintPush();
   if (!me || !users[me.uid]) return;
   const u = users[me.uid], st = plusStatus(), on = amPlus();
   setAvatar($('setAv'), u); $('setName').innerHTML = esc(u.name) + badge(me.uid); $('setHandle').textContent = u.username ? '@' + u.username : '';
