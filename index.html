@@ -106,7 +106,19 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .me .quote{border-left-color:#fff;background:rgba(255,255,255,.2)}
 .quote b{display:block;font-size:12px}.quote span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;opacity:.85}
 .bubble.img .quote,.bubble.sticker .quote{margin:0 0 4px}
-.bubble.flash{animation:flash 1.2s}@keyframes flash{30%{filter:brightness(1.35);transform:scale(1.03)}}
+.bubble.flash{animation:flash 1.2s}
+.reacts{position:absolute;bottom:-13px;right:10px;display:flex;gap:2px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:1px 6px;font-size:12px;line-height:18px;color:var(--text);box-shadow:var(--shadow);cursor:default;white-space:nowrap}
+.msg-group.them .reacts{right:auto;left:10px}.reacts.mine{border-color:var(--accent)}
+.bubble.has-r{margin-bottom:14px}
+.edited{font-size:11px;opacity:.65;margin-left:6px}
+.react-row{display:flex;gap:2px;padding:2px 2px 6px;border-bottom:1px solid var(--line);margin-bottom:4px}
+#msgMenu .react-row button{width:auto;padding:4px 6px;font-size:22px;border-radius:10px;justify-content:center}
+#msgMenu .react-row button.on{background:var(--hover);box-shadow:inset 0 0 0 1.5px var(--accent)}
+#chatSearch{display:flex;align-items:center;gap:6px;padding:6px 12px;border-bottom:1px solid var(--line);background:var(--surface)}
+#chatSearch input{flex:1;height:34px;border-radius:10px;background:var(--surface2);padding:0 12px;border:none;color:var(--text);font-size:14px;outline:none}
+#chatSearch .cnt{font-size:12px;color:var(--muted);min-width:54px;text-align:center}
+.bubble.hit{outline:2px solid #f6c544;outline-offset:1px}
+.row .pin{font-size:11px;margin-left:4px}@keyframes flash{30%{filter:brightness(1.35);transform:scale(1.03)}}
 #replyBar{display:flex;align-items:center;gap:10px;padding:8px 14px;border-top:1px solid var(--line);background:var(--glass2)}
 #replyBar .quote{flex:1;margin:0;max-width:none;cursor:default}
 .them .bubble{background:var(--bubble)}
@@ -647,9 +659,11 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
         <div class="info" id="chatInfo"><div class="n" id="chatName"></div><div class="s" id="chatSub"></div></div>
         <button class="icon-btn" id="voiceBtn" title="Voice call"><svg class="i"><use href="#i-phone"/></svg></button>
         <button class="icon-btn" id="videoBtn" title="Video call"><svg class="i"><use href="#i-video"/></svg></button>
+        <button class="icon-btn" id="findBtn" title="Search in chat"><svg class="i"><use href="#i-search"/></svg></button>
         <button class="icon-btn" id="petBtn" title="Chat pet"><svg class="i"><use href="#i-paw"/></svg></button>
         <button class="icon-btn" id="membersBtn" title="Details"><svg class="i"><use href="#i-users"/></svg></button>
       </div>
+      <div id="chatSearch" class="hidden"><input id="findIn" placeholder="Search this chat" autocomplete="off"><span class="cnt" id="findCnt"></span><button class="icon-btn" id="findUp" title="Older"><svg class="i" style="transform:rotate(180deg)"><use href="#i-chev"/></svg></button><button class="icon-btn" id="findDown" title="Newer"><svg class="i"><use href="#i-chev"/></svg></button><button class="icon-btn" id="findClose" title="Close search"><svg class="i"><use href="#i-x"/></svg></button></div>
       <div style="position:relative;flex:1;display:flex;flex-direction:column;min-height:0" id="dropZone">
         <div class="chat-bg hidden" id="chatBg"></div>
         <div id="messages"></div>
@@ -689,7 +703,7 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
       <div class="panel-head"><span>Details</span><button class="icon-btn" id="closePanel"><svg class="i"><use href="#i-x"/></svg></button></div>
       <div class="panel-hero"><div class="av lg" id="panelAv"></div><div class="n" id="panelName"></div><div class="handle" id="panelSub"></div></div>
       <div class="status-line" id="panelStatus" style="text-align:center;padding:0 16px 6px"></div>
-      <div class="panel-actions"><button class="btn danger small hidden" id="unfriendBtn"><svg class="i" style="width:16px;height:16px"><use href="#i-user-minus"/></svg>Unfriend</button><button class="btn danger small hidden" id="deleteChatBtn"><svg class="i" style="width:16px;height:16px"><use href="#i-trash"/></svg>Delete chat</button><button class="btn small" id="wallBtn"><svg class="i" style="width:16px;height:16px"><use href="#i-image"/></svg>Wallpaper<span id="wallLock"></span></button><button class="btn small" id="shareBtn"><svg class="i" style="width:16px;height:16px"><use href="#i-link"/></svg>Copy invite link</button></div>
+      <div class="panel-actions"><button class="btn danger small hidden" id="unfriendBtn"><svg class="i" style="width:16px;height:16px"><use href="#i-user-minus"/></svg>Unfriend</button><button class="btn danger small hidden" id="deleteChatBtn"><svg class="i" style="width:16px;height:16px"><use href="#i-trash"/></svg>Delete chat</button><button class="btn small" id="wallBtn"><svg class="i" style="width:16px;height:16px"><use href="#i-image"/></svg>Wallpaper<span id="wallLock"></span></button><button class="btn small" id="pinBtn">📌 <span id="pinLabel">Pin chat</span></button><button class="btn small" id="shareBtn"><svg class="i" style="width:16px;height:16px"><use href="#i-link"/></svg>Copy invite link</button></div>
       <div class="section" id="membersTitle" style="padding-left:16px">Members</div>
       <div class="list" id="memberList" style="padding-top:0"></div>
       <div id="addMember" style="padding:12px 16px;border-top:1px solid var(--line)">
@@ -1138,6 +1152,7 @@ onAuthStateChanged(auth, async u => {
     $('hello').textContent = `Hi, ${d.name.split(' ')[0]}`;
     $('myHandle').textContent = d.username ? '@' + d.username : '';
     if (!d.username) askUsername();
+    renderList();
   });
   setInterval(() => setDoc(doc(db, 'users', u.uid), { online: true, lastSeen: serverTimestamp() }, { merge: true }), 60000);
   addEventListener('beforeunload', () => { setDoc(doc(db, 'users', u.uid), { online: false }, { merge: true }); leaveCall(); });
@@ -1277,7 +1292,8 @@ function renderList() {
   if (!me) return;
   const L = $('list'); L.innerHTML = '';
   const sec = t => { const s = document.createElement('div'); s.className = 'section'; s.textContent = t; L.appendChild(s); };
-  let list = Object.values(chats).sort((a, b) => (ms(b.updatedAt) || 9e15) - (ms(a.updatedAt) || 9e15));
+  const pins = users[me.uid]?.pins || [];
+  let list = Object.values(chats).sort((a, b) => (pins.includes(b.id) - pins.includes(a.id)) || (ms(b.updatedAt) || 9e15) - (ms(a.updatedAt) || 9e15));
   if (searchQ) {
     list = list.filter(c => chatTitle(c).toLowerCase().includes(searchQ) || (!c.isGroup && (users[others(c)[0]]?.username || '').includes(searchQ)));
     if (searchResults.length) {
@@ -1301,8 +1317,8 @@ function renderList() {
     const live = activeCalls[c.id];
     const right = live ? '<span class="live-pill">Live</span>' : `<span class="time">${when(c.updatedAt)}</span>`;
     const preview = c.lastMessage ? ((c.isGroup && c.lastFrom && !c.lastSys ? (c.lastFrom === me.uid ? 'You' : (users[c.lastFrom]?.name || '').split(' ')[0]) + ': ' : '') + c.lastMessage) : 'No messages yet';
-    el.innerHTML = `<div class="meta"><div class="top"><span class="name">${esc(chatTitle(c))}${c.isGroup ? '' : badge(others(c)[0])}</span>${right}</div><div class="top"><span class="last">${esc(preview)}</span>${isUnread(c) ? '<span class="badge">•</span>' : ''}</div></div>`;
-    el.prepend(av); el.onclick = () => openChat(c.id); L.appendChild(el);
+    el.innerHTML = `<div class="meta"><div class="top"><span class="name">${esc(chatTitle(c))}${c.isGroup ? '' : badge(others(c)[0])}${pins.includes(c.id) ? '<span class="pin" title="Pinned">📌</span>' : ''}</span>${right}</div><div class="top"><span class="last">${esc(preview)}</span>${isUnread(c) ? '<span class="badge">•</span>' : ''}</div></div>`;
+    el.prepend(av); el.onclick = () => openChat(c.id); el.oncontextmenu = e => { e.preventDefault(); togglePin(c.id); }; L.appendChild(el);
   });
   if (!list.length && !searchQ && !L.children.length) { const e = document.createElement('div'); e.className = 'sub'; e.style.padding = '16px 10px'; e.innerHTML = 'No chats yet. Search a friend\'s <b>@username</b> above to add them.'; L.appendChild(e); }
 }
@@ -1319,14 +1335,14 @@ function renderHead() {
 }
 
 function openChat(id) {
-  endSelect(); endReply();
+  endSelect(); endReply(); $('chatSearch').classList.add('hidden'); endFind();
   if (!chats[id]) return;
   activeChat = id; markRead(id); $('app').classList.add('inchat');
   $('noChat').classList.add('hidden'); $('chat').classList.remove('hidden');
   renderHead(); renderList(); watchPet(id); watchHidden(id); watchWall(id);
   unsubMsgs?.(); watchReads(id); $('messages').innerHTML = ''; lastGroup = null;
   unsubMsgs = onSnapshot(query(collection(db, 'chats', id, 'messages'), orderBy('at', 'asc'), limitToLast(300)), snap => {
-    snap.docChanges().forEach(ch => { if (ch.type === 'added') addMsg(ch.doc.data(), $('messages'), id, ch.doc.id); if (ch.type === 'removed') removeMsg($('messages'), ch.doc.id); if (ch.type === 'modified' && ch.doc.data().deleted) markDeleted($('messages'), ch.doc.id, ch.doc.data()); });
+    snap.docChanges().forEach(ch => { if (ch.type === 'added') addMsg(ch.doc.data(), $('messages'), id, ch.doc.id); if (ch.type === 'removed') removeMsg($('messages'), ch.doc.id); if (ch.type === 'modified') msgChanged($('messages'), ch.doc.id, ch.doc.data()); });
     markRead(id);
   });
   if (matchMedia('(min-width:761px)').matches) $('msgIn').focus();
@@ -1375,12 +1391,12 @@ function addMsg(m, box, chatId, id) {
     img.onload = () => { box.scrollTop = 1e9; };
     b.appendChild(img);
     if (m.text) { const t = document.createElement('div'); t.className = 'bubble'; t.textContent = m.text; g.appendChild(b); b.after(t); }
-  } else { b.className = 'bubble'; b.textContent = m.text; }
+  } else { b.className = 'bubble'; const tx = document.createElement('span'); tx.className = 'txt'; tx.textContent = m.text; b.appendChild(tx); if (m.edited) b.insertAdjacentHTML('beforeend', '<span class="edited">edited</span>'); }
   if (m.replyTo && !m.deleted) b.prepend(makeQuote(m.replyTo, box));
   if (!b.isConnected) g.appendChild(b);
   if (id) {
     b.dataset.mid = id; b.nextElementSibling?.classList.contains('bubble') && !b.nextElementSibling.dataset.mid && (b.nextElementSibling.dataset.mid = id);
-    addMsgMenu(b, chatId, id, m);
+    addMsgMenu(b, chatId, id, m); paintReacts(b, m);
   }
   g.querySelector('.stamp')?.remove();
   const s = document.createElement('div'); s.className = 'stamp'; s.textContent = when(at); g.appendChild(s);
@@ -1415,11 +1431,12 @@ function paintDeleted(b, m) {
 function addMsgMenu(b, chatId, id, m) {
   b._m = m; b._chat = chatId;
   const more = document.createElement('button'); more.className = 'msg-more'; more.title = 'Message options'; more.innerHTML = icon('chev');
-  more.onclick = e => { e.stopPropagation(); const r = more.getBoundingClientRect(); openMsgMenu(r.left, r.bottom + 4, chatId, id, m); };
+  more.onclick = e => { e.stopPropagation(); const r = more.getBoundingClientRect(); openMsgMenu(r.left, r.bottom + 4, chatId, id, b._m); };
   b.appendChild(more);
-  b.addEventListener('contextmenu', e => { e.preventDefault(); openMsgMenu(e.clientX, e.clientY, chatId, id, m); });
+  b.addEventListener('contextmenu', e => { e.preventDefault(); openMsgMenu(e.clientX, e.clientY, chatId, id, b._m); });
+  b.ondblclick = e => { if (!b._m.deleted && !e.target.closest('.msg-more,.quote')) react(chatId, id, b._m, '❤️'); };
   let t = null;   // phones: press and hold a message
-  b.addEventListener('touchstart', e => { const p = e.touches[0]; t = setTimeout(() => { t = null; navigator.vibrate?.(15); openMsgMenu(p.clientX, p.clientY, chatId, id, m); }, 500); }, { passive: true });
+  b.addEventListener('touchstart', e => { const p = e.touches[0]; t = setTimeout(() => { t = null; navigator.vibrate?.(15); openMsgMenu(p.clientX, p.clientY, chatId, id, b._m); }, 500); }, { passive: true });
   ['touchend', 'touchmove', 'touchcancel'].forEach(ev => b.addEventListener(ev, () => { clearTimeout(t); t = null; }, { passive: true }));
 }
 function openMsgMenu(x, y, chatId, id, m) {
@@ -1427,12 +1444,15 @@ function openMsgMenu(x, y, chatId, id, m) {
   const menu = document.createElement('div'); menu.id = 'msgMenu';
   const items = [];
   if (!m.deleted && chatId === activeChat) items.push(['reply', 'Reply', () => startReply(id, m)]);
+  if (canEditMsg(m) && chatId === activeChat) items.push(['book', 'Edit', () => startEdit(id, m)]);
   if (!m.deleted && m.text) items.push(['copy', 'Copy', () => navigator.clipboard?.writeText(m.text).then(() => toast('Copied')).catch(() => {})]);
   if (!m.deleted && m.image) items.push(['image', 'Set as chat wallpaper', () => amPlus() ? openBgEditor('chat', m.image) : openPlus('bg')]);
   if (chatId === activeChat) items.push(['check', 'Select', () => startSelect(id)]);
   items.push(['trash', 'Delete', () => askDelete(chatId, [id]), 'danger']);
-  menu.innerHTML = items.map(([ic, label, , cls], i) => `<button data-i="${i}" class="${cls || ''}">${icon(ic)}${label}</button>`).join('');
-  menu.onclick = e => { const btn = e.target.closest('button'); if (!btn) return; closeMsgMenu(); items[+btn.dataset.i][2](); };
+  const mineR = m.reacts?.[me.uid];
+  menu.innerHTML = (m.deleted ? '' : `<div class="react-row">${REACTS.map(r => `<button data-r="${r}" class="${r === mineR ? 'on' : ''}" title="React ${r}">${r}</button>`).join('')}</div>`)
+    + items.map(([ic, label, , cls], i) => `<button data-i="${i}" class="${cls || ''}">${icon(ic)}${label}</button>`).join('');
+  menu.onclick = e => { const btn = e.target.closest('button'); if (!btn) return; closeMsgMenu(); if (btn.dataset.r) return react(chatId, id, m, btn.dataset.r); items[+btn.dataset.i][2](); };
   document.body.appendChild(menu);
   const w = menu.offsetWidth, h = menu.offsetHeight;
   menu.style.left = Math.max(8, Math.min(innerWidth - w - 8, x - (x > innerWidth / 2 ? w : 0))) + 'px';
@@ -1567,7 +1587,74 @@ function startReply(id, m) {
   bar.querySelector('button').onclick = endReply;
   $('composer').before(bar); $('msgIn').focus();
 }
-function endReply() { replying = null; $('replyBar')?.remove(); }
+function endReply() { replying = null; if (editing) { editing = null; $('msgIn').value = ''; } $('replyBar')?.remove(); }
+
+/* ---------- reactions, editing, pins, search in chat ---------- */
+const REACTS = ['❤️', '😂', '😮', '😢', '👍', '🔥'];
+const EDIT_WINDOW_MS = 15 * 60e3;
+let editing = null;
+function paintReacts(b, m) {
+  b.querySelector(':scope > .reacts')?.remove();
+  const r = m.deleted ? {} : (m.reacts || {}), list = Object.values(r);
+  b.classList.toggle('has-r', list.length > 0); if (!list.length) return;
+  const counts = {}; list.forEach(e => counts[e] = (counts[e] || 0) + 1);
+  const d = document.createElement('div'); d.className = 'reacts' + (r[me.uid] ? ' mine' : '');
+  d.textContent = Object.entries(counts).map(([e, n]) => e + (n > 1 ? n : '')).join(' ');
+  d.title = Object.entries(r).map(([u, e]) => `${e} ${u === me.uid ? 'You' : firstName(u)}`).join('\n');
+  b.appendChild(d);
+}
+async function react(chatId, id, m, emoji) {
+  const same = m.reacts?.[me.uid] === emoji;   // same emoji again takes it back
+  try { await updateDoc(doc(db, 'chats', chatId, 'messages', id), { [`reacts.${me.uid}`]: same ? deleteField() : emoji }); }
+  catch (e) { toast("Couldn't react", e.message); }
+}
+const canEditMsg = m => !m.deleted && !m.sys && m.from === me.uid && m.text && !m.image && !m.voice && !m.sticker && Date.now() - msgTime(m) < EDIT_WINDOW_MS;
+function startEdit(id, m) {
+  endReply(); endSelect(); editing = { chat: activeChat, id };
+  const bar = document.createElement('div'); bar.id = 'replyBar';
+  bar.innerHTML = `<div class="quote"><b>Editing message</b><span></span></div><button class="icon-btn" title="Cancel edit">${icon('x')}</button>`;
+  bar.querySelector('span').textContent = m.text; bar.querySelector('button').onclick = endReply;
+  $('composer').before(bar); $('msgIn').value = m.text; $('msgIn').focus();
+}
+async function saveEdit(text) {
+  const { chat, id } = editing; editing = null; $('replyBar')?.remove();
+  try { await updateDoc(doc(db, 'chats', chat, 'messages', id), { text, edited: true }); }
+  catch (e) { toast("Couldn't edit", e.code === 'permission-denied' ? 'Messages can only be edited for 15 minutes.' : e.message); }
+}
+function msgChanged(box, id, m) {
+  if (m.deleted) return markDeleted(box, id, m);
+  const b = box.querySelector(`[data-mid="${id}"]`); if (!b) return;
+  b._m = m;
+  const tx = b.querySelector(':scope > .txt');
+  if (tx && tx.textContent !== m.text) { tx.textContent = m.text; if (m.edited && !b.querySelector(':scope > .edited')) tx.insertAdjacentHTML('afterend', '<span class="edited">edited</span>'); }
+  box.querySelectorAll(`.quote[data-for="${id}"]`).forEach(q => paintQuote(q, m));
+  paintReacts(b, m);
+}
+async function togglePin(chatId) {
+  const on = (users[me.uid]?.pins || []).includes(chatId);
+  try { await updateDoc(doc(db, 'users', me.uid), { pins: on ? arrayRemove(chatId) : arrayUnion(chatId) }); toast(on ? 'Unpinned' : 'Pinned to the top'); }
+  catch (e) { toast("Couldn't pin", e.message); }
+}
+$('pinBtn').onclick = () => activeChat && togglePin(activeChat).then(renderMembers);
+// search only looks through the messages already loaded (the last 300)
+let finds = [], findAt = -1;
+$('findBtn').onclick = () => { $('chatSearch').classList.toggle('hidden'); if ($('chatSearch').classList.contains('hidden')) return endFind(); $('findIn').focus(); };
+$('findClose').onclick = () => { $('chatSearch').classList.add('hidden'); endFind(); };
+function endFind() { $('findIn').value = ''; $('findCnt').textContent = ''; document.querySelectorAll('#messages .hit').forEach(x => x.classList.remove('hit')); finds = []; }
+$('findIn').oninput = () => {
+  const q = $('findIn').value.trim().toLowerCase();
+  document.querySelectorAll('#messages .hit').forEach(x => x.classList.remove('hit'));
+  finds = !q ? [] : [...document.querySelectorAll('#messages .bubble[data-mid]:not(.deleted)')].filter(b => (b.querySelector(':scope > .txt')?.textContent ?? (b.classList.contains('img') ? '' : b.textContent)).toLowerCase().includes(q));
+  finds.forEach(b => b.classList.add('hit')); findAt = finds.length; findStep(-1);
+};
+function findStep(d) {
+  if (!finds.length) { $('findCnt').textContent = $('findIn').value.trim() ? 'No results' : ''; return; }
+  findAt = Math.max(0, Math.min(finds.length - 1, findAt + d)); const b = finds[findAt];
+  $('findCnt').textContent = `${finds.length - findAt} of ${finds.length}`;
+  b.scrollIntoView({ block: 'center', behavior: 'smooth' }); b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash');
+}
+$('findUp').onclick = () => findStep(-1); $('findDown').onclick = () => findStep(1);
+$('findIn').onkeydown = e => { if (e.key === 'Enter') findStep(e.shiftKey ? 1 : -1); if (e.key === 'Escape') $('findClose').onclick(); };
 async function sendMessage(chatId, text, extra = {}) {
   const sys = !!extra.sys;
   const replyTo = !sys && replying?.chat === chatId ? replying.id : null;
@@ -1587,7 +1674,7 @@ $('msgIn').addEventListener('input', e => {
   if (swapped === head) return;
   el.value = swapped + el.value.slice(pos - 1); el.setSelectionRange(swapped.length + 1, swapped.length + 1);
 });
-$('composer').onsubmit = e => { e.preventDefault(); const t = swapLastFace($('msgIn').value.trim()); if (!t || !activeChat) return; $('msgIn').value = ''; sendMessage(activeChat, t); };
+$('composer').onsubmit = e => { e.preventDefault(); const t = swapLastFace($('msgIn').value.trim()); if (!t || !activeChat) return; $('msgIn').value = ''; if (editing) return saveEdit(t); sendMessage(activeChat, t); };
 
 /* ---------- photos & screenshots ---------- */
 // Images are shrunk in the browser and saved inside the message (Firestore allows ~1 MB per message).
@@ -1738,7 +1825,7 @@ function renderMembers() {
   $('panelSub').textContent = c.isGroup ? `Group · ${c.members.length} members` : (o?.username ? '@' + o.username : '');
   $('membersTitle').textContent = c.isGroup ? `Members · ${c.members.length}` : 'People';
   $('panelStatus').textContent = c.isGroup ? '' : (o?.status || '');
-  $('unfriendBtn').classList.toggle('hidden', c.isGroup);
+  $('unfriendBtn').classList.toggle('hidden', c.isGroup); $('pinLabel').textContent = (users[me.uid]?.pins || []).includes(c.id) ? 'Unpin chat' : 'Pin chat';
   $('deleteChatBtn').classList.toggle('hidden', c.isGroup && c.createdBy !== me.uid && me.uid !== ownerUid);
   $('addMember').classList.toggle('hidden', !c.isGroup || !isAdmin(c));
   const live = activeCalls[c.id]?.participants || [];
@@ -2328,7 +2415,7 @@ function startCallChat() {
   call.unsubs.push(onSnapshot(query(collection(db, 'chats', call.chatId, 'messages'), orderBy('at', 'asc'), limitToLast(150)), snap => {
     snap.docChanges().forEach(ch => {
       if (ch.type === 'removed') return removeMsg($('callMsgs'), ch.doc.id);
-      if (ch.type === 'modified') { if (ch.doc.data().deleted) markDeleted($('callMsgs'), ch.doc.id, ch.doc.data()); return; }
+      if (ch.type === 'modified') return msgChanged($('callMsgs'), ch.doc.id, ch.doc.data());
       if (ch.type !== 'added') return;
       const m = ch.doc.data(); addMsg(m, $('callMsgs'), call.chatId, ch.doc.id);
       if (!first && !chatOpen() && m.from !== me.uid && !m.sys) { unread++; ding(); setCallChat(false); }
