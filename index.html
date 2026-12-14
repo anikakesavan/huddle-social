@@ -1809,7 +1809,7 @@ $('shareBtn').onclick = () => shareLink(activeChat);
 $('callShareBtn').onclick = () => call && shareLink(call.chatId);
 /* ---------- phone notifications (Firebase Cloud Messaging + our Notify Worker) ---------- */
 // Empty until the Notify Worker is set up, so the switch explains instead of half-working
-const NOTIFY_API = '', VAPID_KEY = '';
+const NOTIFY_API = 'https://huddle-notify.anika-kesavan.workers.dev', VAPID_KEY = 'BJ5rzZkT7cjuvNx9e26HaOfUTNwVtTRfLjeDPWSpVOqGfYzZ1acBgXMm8rYf7H2mRpZEYphyWtfyy9ZFwllHcAM';   // public Web Push key from Firebase (safe to publish)
 const pushKey = () => 'push:' + me.uid;
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent), isInstalled = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 const fcm = () => import('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js');
