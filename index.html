@@ -118,7 +118,13 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 #chatSearch input{flex:1;height:34px;border-radius:10px;background:var(--surface2);padding:0 12px;border:none;color:var(--text);font-size:14px;outline:none}
 #chatSearch .cnt{font-size:12px;color:var(--muted);min-width:54px;text-align:center}
 .bubble.hit{outline:2px solid #f6c544;outline-offset:1px}
-.row .pin{font-size:11px;margin-left:4px}@keyframes flash{30%{filter:brightness(1.35);transform:scale(1.03)}}
+.row .pin{font-size:11px;margin-left:4px}
+#typingBar{font-size:12px;color:var(--muted);padding:0 18px 2px;height:18px;display:flex;align-items:center;gap:6px}
+#typingBar .dots{display:inline-flex;gap:3px}#typingBar .dots i{width:5px;height:5px;border-radius:50%;background:var(--muted);animation:tdot 1.2s infinite}
+#typingBar .dots i:nth-child(2){animation-delay:.2s}#typingBar .dots i:nth-child(3){animation-delay:.4s}
+@keyframes tdot{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+#blockedBar{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px;font-size:14px;color:var(--muted);border-top:1px solid var(--line)}
+.report-opts{display:flex;flex-direction:column;gap:6px}.report-opts label{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--surface2);font-size:14px;cursor:pointer}@keyframes flash{30%{filter:brightness(1.35);transform:scale(1.03)}}
 #replyBar{display:flex;align-items:center;gap:10px;padding:8px 14px;border-top:1px solid var(--line);background:var(--glass2)}
 #replyBar .quote{flex:1;margin:0;max-width:none;cursor:default}
 .them .bubble{background:var(--bubble)}
@@ -683,6 +689,8 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
         </div>
         <div class="drop-hint hidden" id="dropHint">Drop image to send</div>
       </div>
+      <div id="typingBar"></div>
+      <div id="blockedBar" class="hidden"><span id="blockedText"></span><button class="btn small" id="unblockBtn">Unblock</button></div>
       <form class="composer" id="composer">
         <button type="button" class="icon-btn" id="attachBtn" title="Send a photo"><svg class="i"><use href="#i-image"/></svg></button>
         <button type="button" class="icon-btn" id="stkBtn" title="Stickers"><svg class="i"><use href="#i-smile"/></svg></button>
@@ -703,7 +711,7 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
       <div class="panel-head"><span>Details</span><button class="icon-btn" id="closePanel"><svg class="i"><use href="#i-x"/></svg></button></div>
       <div class="panel-hero"><div class="av lg" id="panelAv"></div><div class="n" id="panelName"></div><div class="handle" id="panelSub"></div></div>
       <div class="status-line" id="panelStatus" style="text-align:center;padding:0 16px 6px"></div>
-      <div class="panel-actions"><button class="btn danger small hidden" id="unfriendBtn"><svg class="i" style="width:16px;height:16px"><use href="#i-user-minus"/></svg>Unfriend</button><button class="btn danger small hidden" id="deleteChatBtn"><svg class="i" style="width:16px;height:16px"><use href="#i-trash"/></svg>Delete chat</button><button class="btn small" id="wallBtn"><svg class="i" style="width:16px;height:16px"><use href="#i-image"/></svg>Wallpaper<span id="wallLock"></span></button><button class="btn small" id="pinBtn">📌 <span id="pinLabel">Pin chat</span></button><button class="btn small" id="shareBtn"><svg class="i" style="width:16px;height:16px"><use href="#i-link"/></svg>Copy invite link</button></div>
+      <div class="panel-actions"><button class="btn danger small hidden" id="unfriendBtn"><svg class="i" style="width:16px;height:16px"><use href="#i-user-minus"/></svg>Unfriend</button><button class="btn danger small hidden" id="deleteChatBtn"><svg class="i" style="width:16px;height:16px"><use href="#i-trash"/></svg>Delete chat</button><button class="btn small" id="wallBtn"><svg class="i" style="width:16px;height:16px"><use href="#i-image"/></svg>Wallpaper<span id="wallLock"></span></button><button class="btn small hidden" id="blockBtn">🚫 <span id="blockLabel">Block</span></button><button class="btn small hidden" id="reportUserBtn">⚠️ Report</button><button class="btn small" id="pinBtn">📌 <span id="pinLabel">Pin chat</span></button><button class="btn small" id="shareBtn"><svg class="i" style="width:16px;height:16px"><use href="#i-link"/></svg>Copy invite link</button></div>
       <div class="section" id="membersTitle" style="padding-left:16px">Members</div>
       <div class="list" id="memberList" style="padding-top:0"></div>
       <div id="addMember" style="padding:12px 16px;border-top:1px solid var(--line)">
@@ -909,6 +917,22 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
   </div>
 </div>
 
+<div id="reportModal" class="modal hidden">
+  <div class="card">
+    <h2 id="reportTitle">Report</h2>
+    <p class="sub">Reports go privately to the Huddle owner. The person isn't told who reported them.</p>
+    <div class="report-opts" id="reportOpts">
+      <label><input type="radio" name="rr" value="Spam" checked> Spam</label>
+      <label><input type="radio" name="rr" value="Bullying or harassment"> Bullying or harassment</label>
+      <label><input type="radio" name="rr" value="Inappropriate content"> Inappropriate content</label>
+      <label><input type="radio" name="rr" value="Something else"> Something else</label>
+    </div>
+    <label class="set-row" style="display:flex;gap:10px;align-items:center;font-size:14px"><input type="checkbox" id="reportBlock" checked> Also block them</label>
+    <div class="err" id="reportErr"></div>
+    <div style="display:flex;gap:8px"><button class="btn" style="flex:1" id="reportCancel">Cancel</button><button class="btn danger" style="flex:1" id="reportSend">Report</button></div>
+  </div>
+</div>
+
 <div id="petModal" class="modal hidden">
   <div class="card">
     <h2 id="petModalTitle">Adopt a pet</h2>
@@ -972,6 +996,7 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getDatabase, ref as rref, set as rset, remove as rremove, onValue, onDisconnect } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInAnonymously, updateProfile, signOut, setPersistence, browserSessionPersistence } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, setDoc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, collection, query, where, onSnapshot, orderBy, limit, limitToLast, serverTimestamp, arrayUnion, arrayRemove, runTransaction, deleteField, increment, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
@@ -981,12 +1006,14 @@ const firebaseConfig = {
   projectId: "huddle-social-558fc",
   storageBucket: "huddle-social-558fc.firebasestorage.app",
   messagingSenderId: "916376403531",
-  appId: "1:916376403531:web:650f24a51bcf2fbf0ed7ce"
+  appId: "1:916376403531:web:650f24a51bcf2fbf0ed7ce",
+  databaseURL: "https://huddle-social-558fc-default-rtdb.firebaseio.com"
 };
 // the -test copy keeps its own sign-ins (and ?sb= sandboxes) so testing never touches real accounts
 const sandbox = new URLSearchParams(location.search).get('sb') || sessionStorage.getItem('sb');
 if (sandbox) sessionStorage.setItem('sb', sandbox);
 const fb = location.pathname.includes('-test') ? initializeApp(firebaseConfig, 'huddle-test' + (sandbox ? '-' + sandbox : '')) : initializeApp(firebaseConfig);
+const rtdb = getDatabase(fb);   // Realtime Database: only for "typing…" (no per-read limit)
 const auth = getAuth(fb), db = initializeFirestore(fb, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });   // cache = far fewer billed reads on reloads
 
 const EMERGENCY_URL = 'https://www.khanacademy.org/test-prep/digital-sat';
@@ -1157,7 +1184,7 @@ onAuthStateChanged(auth, async u => {
   setInterval(() => setDoc(doc(db, 'users', u.uid), { online: true, lastSeen: serverTimestamp() }, { merge: true }), 60000);
   addEventListener('beforeunload', () => { setDoc(doc(db, 'users', u.uid), { online: false }, { merge: true }); leaveCall(); });
   try { ownerUid = (await getDoc(doc(db, 'usernames', OWNER_NAME))).data()?.uid || null; } catch (e) {}
-  listenChats(); listenCalls(); handleInvite(); handleChatLink(); initPlus(); watchStickers(); paintPush();
+  listenChats(); listenCalls(); handleInvite(); handleChatLink(); initPlus(); watchStickers(); watchBlocks(); paintPush();
   window.huddle = { get me() { return me; }, get call() { return call; }, get chats() { return chats; }, get activeCalls() { return activeCalls; } };
 });
 
@@ -1231,7 +1258,7 @@ function listenChats() {
       }
       chats[id] = { id, ...d };
       // new message notification: not mine, newer than page load, and I'm not looking at that chat
-      if (old && d.lastFrom && d.lastFrom !== me.uid && ms(d.updatedAt) > ms(old.updatedAt) && ms(d.updatedAt) > startedAt && !d.lastSys) {
+      if (old && d.lastFrom && d.lastFrom !== me.uid && !myBlocks.has(d.lastFrom) && ms(d.updatedAt) > ms(old.updatedAt) && ms(d.updatedAt) > startedAt && !d.lastSys) {
         const looking = activeChat === id && !document.hidden;
         if (!looking) {
           ding();
@@ -1316,7 +1343,7 @@ function renderList() {
     const av = document.createElement('div'); av.className = 'av'; chatAvatar(av, c);
     const live = activeCalls[c.id];
     const right = live ? '<span class="live-pill">Live</span>' : `<span class="time">${when(c.updatedAt)}</span>`;
-    const preview = c.lastMessage ? ((c.isGroup && c.lastFrom && !c.lastSys ? (c.lastFrom === me.uid ? 'You' : (users[c.lastFrom]?.name || '').split(' ')[0]) + ': ' : '') + c.lastMessage) : 'No messages yet';
+    const preview = !c.isGroup && myBlocks.has(others(c)[0]) ? 'Blocked' : c.lastMessage ? ((c.isGroup && c.lastFrom && !c.lastSys ? (c.lastFrom === me.uid ? 'You' : (users[c.lastFrom]?.name || '').split(' ')[0]) + ': ' : '') + c.lastMessage) : 'No messages yet';
     el.innerHTML = `<div class="meta"><div class="top"><span class="name">${esc(chatTitle(c))}${c.isGroup ? '' : badge(others(c)[0])}${pins.includes(c.id) ? '<span class="pin" title="Pinned">📌</span>' : ''}</span>${right}</div><div class="top"><span class="last">${esc(preview)}</span>${isUnread(c) ? '<span class="badge">•</span>' : ''}</div></div>`;
     el.prepend(av); el.onclick = () => openChat(c.id); el.oncontextmenu = e => { e.preventDefault(); togglePin(c.id); }; L.appendChild(el);
   });
@@ -1335,11 +1362,12 @@ function renderHead() {
 }
 
 function openChat(id) {
+  if (activeChat !== id) stopTyping();
   endSelect(); endReply(); $('chatSearch').classList.add('hidden'); endFind();
   if (!chats[id]) return;
   activeChat = id; markRead(id); $('app').classList.add('inchat');
   $('noChat').classList.add('hidden'); $('chat').classList.remove('hidden');
-  renderHead(); renderList(); watchPet(id); watchHidden(id); watchWall(id);
+  renderHead(); renderList(); watchPet(id); watchHidden(id); watchWall(id); watchTyping(id); paintBlocked();
   unsubMsgs?.(); watchReads(id); $('messages').innerHTML = ''; lastGroup = null;
   unsubMsgs = onSnapshot(query(collection(db, 'chats', id, 'messages'), orderBy('at', 'asc'), limitToLast(300)), snap => {
     snap.docChanges().forEach(ch => { if (ch.type === 'added') addMsg(ch.doc.data(), $('messages'), id, ch.doc.id); if (ch.type === 'removed') removeMsg($('messages'), ch.doc.id); if (ch.type === 'modified') msgChanged($('messages'), ch.doc.id, ch.doc.data()); });
@@ -1366,6 +1394,7 @@ function makeQuote(rid, box) {
 }
 function addMsg(m, box, chatId, id) {
   if (id && hiddenFor(chatId).has(id)) return;   // you deleted it just for you
+  if (m.from !== me?.uid && myBlocks.has(m.from) && chats[chatId]?.isGroup) return;   // blocked people's group messages stay hidden
   const at = ms(m.at) || Date.now();
   if (m.sys) { const d = document.createElement('div'); d.className = 'sys'; d.textContent = m.text; d.dataset.mid = id || ''; box.appendChild(d); box._last = null; box.scrollTop = 1e9; return; }
   const mine = m.from === me.uid;
@@ -1448,6 +1477,7 @@ function openMsgMenu(x, y, chatId, id, m) {
   if (!m.deleted && m.text) items.push(['copy', 'Copy', () => navigator.clipboard?.writeText(m.text).then(() => toast('Copied')).catch(() => {})]);
   if (!m.deleted && m.image) items.push(['image', 'Set as chat wallpaper', () => amPlus() ? openBgEditor('chat', m.image) : openPlus('bg')]);
   if (chatId === activeChat) items.push(['check', 'Select', () => startSelect(id)]);
+  if (!m.deleted && !m.sys && m.from !== me.uid) items.push(['alert', 'Report', () => openReport(m.from, chatId, id, m.text || (m.image ? '[photo]' : m.sticker ? '[sticker]' : m.voice ? '[voice message]' : ''))]);
   items.push(['trash', 'Delete', () => askDelete(chatId, [id]), 'danger']);
   const mineR = m.reacts?.[me.uid];
   menu.innerHTML = (m.deleted ? '' : `<div class="react-row">${REACTS.map(r => `<button data-r="${r}" class="${r === mineR ? 'on' : ''}" title="React ${r}">${r}</button>`).join('')}</div>`)
@@ -1630,6 +1660,72 @@ function msgChanged(box, id, m) {
   box.querySelectorAll(`.quote[data-for="${id}"]`).forEach(q => paintQuote(q, m));
   paintReacts(b, m);
 }
+/* ---------- typing… (Realtime Database), block and report ---------- */
+let typingUnsub = null, typingNow = {}, typingSent = 0, typingIdle = null, typingChat = null;
+function watchTyping(chatId) {
+  stopTyping(); typingUnsub?.(); typingNow = {}; paintTyping();
+  typingUnsub = onValue(rref(rtdb, `typing/${chatId}`), s => { if (activeChat === chatId) { typingNow = s.val() || {}; paintTyping(); } }, () => {});
+}
+function paintTyping() {
+  const c = chats[activeChat];
+  const who = Object.entries(typingNow).filter(([u, t]) => u !== me?.uid && !myBlocks.has(u) && Date.now() - t < 8000).map(([u]) => firstName(u));
+  $('typingBar').innerHTML = !who.length ? '' : `<span class="dots"><i></i><i></i><i></i></span><span></span>`;
+  if (who.length) $('typingBar').lastChild.textContent = !c?.isGroup ? 'typing…' : who.length > 2 ? 'Several people are typing…' : `${who.join(' and ')} ${who.length > 1 ? 'are' : 'is'} typing…`;
+}
+setInterval(paintTyping, 3000);   // drops stale "typing…" if someone closed the tab mid-sentence
+function stopTyping() {
+  clearTimeout(typingIdle);
+  if (typingChat && me) rremove(rref(rtdb, `typing/${typingChat}/${me.uid}`)).catch(() => {});
+  typingChat = null; typingSent = 0;
+}
+$('msgIn').addEventListener('input', () => {
+  if (!activeChat || !me) return;
+  if (!$('msgIn').value.trim()) return stopTyping();
+  clearTimeout(typingIdle); typingIdle = setTimeout(stopTyping, 6000);
+  if (Date.now() - typingSent < 3000 && typingChat === activeChat) return;   // at most one write every 3 s
+  typingSent = Date.now(); typingChat = activeChat;
+  const r = rref(rtdb, `typing/${activeChat}/${me.uid}`);
+  rset(r, Date.now()).then(() => onDisconnect(r).remove()).catch(() => {});
+});
+$('msgIn').addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== $('msgIn')) stopTyping(); }, 300));
+
+let myBlocks = new Set();
+function watchBlocks() { onSnapshot(doc(db, 'blocks', me.uid), s => { myBlocks = new Set(s.data()?.uids || []); renderList(); paintBlocked(); if (activeChat) renderMembers(); }, () => {}); }
+async function setBlocked(uid, on) {
+  try { await setDoc(doc(db, 'blocks', me.uid), { uids: on ? arrayUnion(uid) : arrayRemove(uid) }, { merge: true }); toast(on ? `Blocked ${firstName(uid)}` : `Unblocked ${firstName(uid)}`, on ? "They can't message or call you in your chat with them." : ''); }
+  catch (e) { toast("Couldn't update", e.message); }
+}
+function paintBlocked() {
+  const c = chats[activeChat], other = c && !c.isGroup ? others(c)[0] : null, blocked = !!other && myBlocks.has(other);
+  $('blockedBar').classList.toggle('hidden', !blocked); $('composer').classList.toggle('hidden', blocked);
+  if (blocked) $('blockedText').textContent = `You blocked ${firstName(other)}.`;
+  ['voiceBtn', 'videoBtn'].forEach(b => $(b).disabled = blocked);
+}
+$('unblockBtn').onclick = () => { const c = chats[activeChat]; if (c && !c.isGroup) setBlocked(others(c)[0], false); };
+$('blockBtn').onclick = () => {
+  const c = chats[activeChat]; if (!c || c.isGroup) return; const u = others(c)[0];
+  if (myBlocks.has(u)) return setBlocked(u, false);
+  if (confirm(`Block ${firstName(u)}? Neither of you will be able to message or call in this chat until you unblock.`)) setBlocked(u, true);
+};
+let reportFor = null;
+function openReport(uid, chatId, messageId, text) {
+  reportFor = { uid, chatId, messageId, text };
+  $('reportTitle').textContent = `Report ${users[uid]?.name || 'this person'}`; $('reportErr').textContent = '';
+  $('reportBlock').checked = !myBlocks.has(uid); $('reportBlock').parentElement.classList.toggle('hidden', myBlocks.has(uid));
+  $('reportModal').classList.remove('hidden');
+}
+$('reportUserBtn').onclick = () => { const c = chats[activeChat]; if (c && !c.isGroup) openReport(others(c)[0], c.id, null, ''); };
+$('reportCancel').onclick = () => $('reportModal').classList.add('hidden');
+$('reportSend').onclick = async () => {
+  const r = reportFor; if (!r) return;
+  const reason = document.querySelector('#reportOpts input:checked').value;
+  try {
+    await addDoc(collection(db, 'reports'), { by: me.uid, about: r.uid, chatId: r.chatId, messageId: r.messageId || '', text: (r.text || '').slice(0, 1000), reason, at: serverTimestamp() });
+    if ($('reportBlock').checked) await setBlocked(r.uid, true);
+    $('reportModal').classList.add('hidden'); toast('Report sent', 'Thanks for helping keep Huddle safe.');
+  } catch (e) { $('reportErr').textContent = e.message; }
+};
+
 async function togglePin(chatId) {
   const on = (users[me.uid]?.pins || []).includes(chatId);
   try { await updateDoc(doc(db, 'users', me.uid), { pins: on ? arrayRemove(chatId) : arrayUnion(chatId) }); toast(on ? 'Unpinned' : 'Pinned to the top'); }
@@ -1674,7 +1770,7 @@ $('msgIn').addEventListener('input', e => {
   if (swapped === head) return;
   el.value = swapped + el.value.slice(pos - 1); el.setSelectionRange(swapped.length + 1, swapped.length + 1);
 });
-$('composer').onsubmit = e => { e.preventDefault(); const t = swapLastFace($('msgIn').value.trim()); if (!t || !activeChat) return; $('msgIn').value = ''; if (editing) return saveEdit(t); sendMessage(activeChat, t); };
+$('composer').onsubmit = e => { e.preventDefault(); const t = swapLastFace($('msgIn').value.trim()); if (!t || !activeChat) return; $('msgIn').value = ''; if (editing) return saveEdit(t); stopTyping(); sendMessage(activeChat, t).catch(e => toast("Couldn't send", e.code === 'permission-denied' ? "You can't message this person right now." : e.message)); };
 
 /* ---------- photos & screenshots ---------- */
 // Images are shrunk in the browser and saved inside the message (Firestore allows ~1 MB per message).
@@ -1825,6 +1921,7 @@ function renderMembers() {
   $('panelSub').textContent = c.isGroup ? `Group · ${c.members.length} members` : (o?.username ? '@' + o.username : '');
   $('membersTitle').textContent = c.isGroup ? `Members · ${c.members.length}` : 'People';
   $('panelStatus').textContent = c.isGroup ? '' : (o?.status || '');
+  ['blockBtn', 'reportUserBtn'].forEach(b => $(b).classList.toggle('hidden', c.isGroup)); if (!c.isGroup) $('blockLabel').textContent = myBlocks.has(others(c)[0]) ? 'Unblock' : 'Block';
   $('unfriendBtn').classList.toggle('hidden', c.isGroup); $('pinLabel').textContent = (users[me.uid]?.pins || []).includes(c.id) ? 'Unpin chat' : 'Pin chat';
   $('deleteChatBtn').classList.toggle('hidden', c.isGroup && c.createdBy !== me.uid && me.uid !== ownerUid);
   $('addMember').classList.toggle('hidden', !c.isGroup || !isAdmin(c));
@@ -2031,7 +2128,7 @@ function listenCalls() {
     const liveIds = new Set(Object.values(activeCalls).map(c => c.id));
     for (const c of Object.values(activeCalls)) {
       if ((call && call.id === c.id) || c.participants.includes(me.uid) || dismissed.has(c.id) || ringing[c.id]) continue;
-      if (!chats[c.chatId]) continue;
+      if (!chats[c.chatId] || myBlocks.has(c.startedBy)) continue;
       const ch = chats[c.chatId], caller = users[c.startedBy];
       const title = ch.isGroup ? `${ch.name}` : (caller?.name || 'Incoming call');
       const desc = `${ch.isGroup ? (caller?.name || 'Someone') + ' started a' : 'Incoming'} ${c.video ? 'video' : 'voice'} call`;
@@ -2418,7 +2515,7 @@ function startCallChat() {
       if (ch.type === 'modified') return msgChanged($('callMsgs'), ch.doc.id, ch.doc.data());
       if (ch.type !== 'added') return;
       const m = ch.doc.data(); addMsg(m, $('callMsgs'), call.chatId, ch.doc.id);
-      if (!first && !chatOpen() && m.from !== me.uid && !m.sys) { unread++; ding(); setCallChat(false); }
+      if (!first && !chatOpen() && m.from !== me.uid && !m.sys && !myBlocks.has(m.from)) { unread++; ding(); setCallChat(false); }
     });
     first = false;
   }));
