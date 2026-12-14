@@ -2242,8 +2242,8 @@ function newPeer(uid, offerer) {
     if (pc.connectionState === 'connected') { if (peer.videoTx) capVideo(peer.videoTx.sender); if (peer.screenTx) capVideo(peer.screenTx.sender); }
     if (pc.connectionState === 'failed' && offerer && !peer.retried) { peer.retried = true; retryPeer(uid); }
   };
-  // if still not connected after 15s, the person who made the offer tries again once
-  setTimeout(() => { if (call?.peers[uid] === peer && pc.connectionState !== 'connected' && offerer && !peer.retried) { peer.retried = true; retryPeer(uid); } }, 15000);
+  // if still not connected after 10s, the person who made the offer tries again once
+  setTimeout(() => { if (call?.peers[uid] === peer && pc.connectionState !== 'connected' && offerer && !peer.retried) { peer.retried = true; retryPeer(uid); } }, 10000);
   renderTiles();
   return peer;
 }
@@ -2267,6 +2267,7 @@ async function onSignal({ from, type, data }) {
   if (type === 'offer') {
     if (call.peers[from]) dropPeer(from);
     const p = newPeer(from, false);
+    p.pending.push(...(call.early?.[from] || [])); if (call.early) delete call.early[from];   // candidates that beat the offer here
     await p.pc.setRemoteDescription(data);
     for (const tx of p.pc.getTransceivers()) {
       tx.direction = 'sendrecv';
@@ -2284,7 +2285,9 @@ async function onSignal({ from, type, data }) {
     p.pending.forEach(c => p.pc.addIceCandidate(c).catch(() => {})); p.pending = [];
     shareState();
   } else if (type === 'candidate') {
-    const p = call.peers[from]; if (!p) return;
+    const p = call.peers[from];
+    // signals can arrive out of order: keep candidates that show up before their offer instead of dropping them
+    if (!p) { ((call.early ||= {})[from] ||= []).push(data); return; }
     if (p.pc.remoteDescription) p.pc.addIceCandidate(data).catch(() => {}); else p.pending.push(data);
   }
 }
