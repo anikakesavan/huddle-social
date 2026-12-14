@@ -465,6 +465,38 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
 #petLast{font-size:12px;color:var(--muted);text-align:center;min-height:15px}
 #petOwnerActs{display:flex;gap:6px;justify-content:center}
 .pet-prev{width:120px;height:120px;align-self:center}
+/* pet places, poop, symptoms, fetch, map */
+.pet-scene{position:relative;height:132px;border-radius:16px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;flex:none}
+.pet-scene #petArt{margin-bottom:4px}
+.pet-scene .deco{position:absolute;font-size:22px;pointer-events:none}
+.pl-home{background:linear-gradient(#ffe9d6 64%,#e9c39b 64%)}.pl-park{background:linear-gradient(#bde3ff 60%,#8fd07a 60%)}
+.pl-beach{background:linear-gradient(#9ad7ff 58%,#f3dca2 58%)}.pl-snow{background:linear-gradient(#d6e6f5 60%,#fff 60%)}
+.pl-space{background:radial-gradient(circle at 30% 20%,#3a3f7a,#0b0d26 70%)}
+.poop{position:absolute;bottom:6px;font-size:18px;cursor:pointer;animation:pop2 .2s ease-out}
+#petDockArt .poop{bottom:-4px;font-size:14px;pointer-events:none}
+#petStreak{font-size:12px;font-weight:700;color:#ff7a00}
+[data-sick=cold] .pet-svg{animation:shiver .12s infinite alternate}@keyframes shiver{to{transform:translateX(1.5px)}}
+[data-sick=tummy] .pet-svg{filter:hue-rotate(70deg) saturate(.75);animation:woozy 2s ease-in-out infinite}@keyframes woozy{50%{transform:rotate(4deg)}}
+[data-sick=fleas] .pet-svg{animation:scratch .3s infinite alternate}@keyframes scratch{to{transform:rotate(-3deg) translateY(1px)}}
+[data-sick=sprain] .pet-svg{animation:limp 1.2s ease-in-out infinite}@keyframes limp{50%{transform:rotate(-7deg) translateY(2px)}}
+[data-sick=germs] .pet-svg{filter:hue-rotate(95deg) saturate(.8)}
+.sneeze .pet-svg{animation:sneeze .5s ease-out!important}@keyframes sneeze{30%{transform:scale(1.08) rotate(-6deg)}60%{transform:translateY(4px) scale(.95)}}
+.t-roll .pet-svg{animation:troll 1s ease-in-out}@keyframes troll{50%{transform:translateX(14px) rotate(360deg)}}
+.t-high5 .pet-svg{animation:thigh 0.8s ease-out}@keyframes thigh{40%{transform:translateY(-16px) rotate(12deg)}}
+.t-moon .pet-svg{animation:tmoon 1.2s ease-in-out}@keyframes tmoon{50%{transform:translateX(-18px) skewX(-8deg)}}
+#fetchBox{position:absolute;inset:0;z-index:2}
+#fetchBox .toy{position:absolute;font-size:28px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;animation:pop2 .15s ease-out}
+#fetchBox .score{position:absolute;top:6px;left:8px;font-size:12px;font-weight:700;background:rgba(255,255,255,.85);color:#1d1d1f;border-radius:99px;padding:2px 8px}
+#mapPath{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.map-stop{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:start;position:relative}
+.map-stop:not(:last-child):before{content:'';position:absolute;left:21px;top:44px;bottom:-12px;width:3px;background:var(--line)}
+.map-stop.done:not(:last-child):before{background:var(--green)}
+.map-stop .dot{width:44px;height:44px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;z-index:1}
+.map-stop.done .dot{background:var(--green);color:#fff}.map-stop.here .dot{background:var(--accent);color:#fff;box-shadow:0 0 0 5px rgba(10,132,255,.25)}
+.map-stop.locked{opacity:.55}
+.map-stop .chips{gap:6px;margin-top:4px}.map-stop .chip{height:30px;font-size:13px;padding:0 10px}
+.map-stop .chip:disabled{cursor:default}
+.xpbar{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden;margin-top:6px}.xpbar i{display:block;height:100%;background:var(--accent)}
 /* listen together */
 #gamePanel{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:safe center;min-height:0;overflow:auto;background:rgba(255,255,255,.06);border-radius:18px;padding:16px;color:#fff;text-align:center}
 #gamePanel.hidden{display:none}
@@ -623,12 +655,13 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
         <div id="messages"></div>
         <div id="petDock" class="hidden" title="Drag me anywhere · tap for more · double-tap to pet"><div class="pet-say hidden" id="petSay"></div><div id="petDockArt"></div><div id="petDockName"></div></div>
         <div id="petCard" class="hidden">
-          <div class="pc-top"><div class="t"><div id="petName"></div><div id="petLvl"></div></div><button class="icon-btn" id="petClose" title="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
-          <div id="petArt"></div><div id="petMood" style="text-align:center"></div>
+          <div class="pc-top"><div class="t"><div id="petName"></div><div id="petLvl"></div></div><span id="petStreak"></span><button class="icon-btn" id="petMapBtn" title="Level map">🗺️</button><button class="icon-btn" id="petSoundBtn" title="Pet sounds">🔊</button><button class="icon-btn" id="petClose" title="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
+          <div class="pet-scene" id="petScene"><div id="petArt"></div></div><div id="petMood" style="text-align:center"></div>
           <div class="pbars"><div class="pbar">Food<div><i id="pb-food"></i></div></div><div class="pbar">Fun<div><i id="pb-fun"></i></div></div><div class="pbar">Love<div><i id="pb-love"></i></div></div><div class="pbar">Clean<div><i id="pb-clean"></i></div></div><div class="pbar">Energy<div><i id="pb-energy"></i></div></div><div class="pbar">Health<div><i id="pb-health"></i></div></div></div>
           <div class="pacts"><button class="btn small" id="petFeed">Feed</button><button class="btn small" id="petPlay">Play</button><button class="btn small" id="petPet">Pet</button></div>
           <div class="pacts"><button class="btn small" id="petBath">Bath</button><button class="btn small" id="petTrick">Trick</button><button class="btn small" id="petNap">Nap</button></div>
-          <div class="pacts"><button class="btn small hidden" id="petMed">💊 Give medicine</button></div>
+          <div class="pacts"><button class="btn small" id="petFetch">Fetch</button><button class="btn small hidden" id="petScoop">🧹 Clean up</button></div>
+          <div class="pacts"><button class="btn small hidden" id="petMed">💊 Medicine</button><button class="btn small hidden" id="petVet">🏥 Vet (30 XP)</button></div>
           <div id="petGone" class="hidden"><p id="petGoneText"></p><button class="btn small" id="petBury">Say goodbye</button></div>
           <div class="pet-hint">Drag your pet anywhere in the chat. Double-tap to pet.</div>
           <div id="petLast"></div>
@@ -872,6 +905,13 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
     <label class="lbl">Accessory</label><div class="chips" id="petGear"></div>
     <div class="err" id="petErr"></div>
     <div style="display:flex;gap:8px"><button class="btn" style="flex:1" id="petCancel">Cancel</button><button class="btn primary" style="flex:1" id="petSaveBtn">Adopt</button></div>
+  </div>
+</div>
+
+<div id="petMapModal" class="modal hidden">
+  <div class="card" style="width:min(420px,94vw)">
+    <div class="pc-top"><div class="t"><h2 id="mapTitle">Pet map</h2><div class="sub" id="mapXp"></div><div class="xpbar"><i id="mapXpBar"></i></div></div><button class="icon-btn" id="mapClose" title="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div id="mapPath"></div>
   </div>
 </div>
 
@@ -2586,11 +2626,66 @@ const PET_KINDS = { cat: 'Cat', dog: 'Pup', bunny: 'Bunny', frog: 'Frog', pengui
 const PET_COLORS = ['#f4a261', '#c9a27e', '#9aa5b1', '#f2c6de', '#7cc47f', '#6c8ebf', '#b388eb', '#3d3d3d'];
 const PET_GEAR = { none: 'None', bow: 'Bow', hat: 'Party hat', glasses: 'Shades', crown: 'Crown', scarf: 'Scarf' };
 const PET_RATES = { food: 4, fun: 5, love: 3, clean: 3 };   // points lost per hour
-const ENERGY_USE = 6, ENERGY_SLEEP = 60, NAP_MIN = 20;       // energy per hour awake / asleep, nap length
-const TRICKS = { spin: 'did a spin', flip: 'did a backflip', dance: 'danced', wave: 'waved' };
+const ENERGY_USE = 6, ENERGY_SLEEP = 60;       // energy per hour awake / asleep
+const TRICKS = { spin: 'did a spin', wave: 'waved', dance: 'danced', flip: 'did a backflip', roll: 'rolled over', high5: 'gave a high five', moon: 'moonwalked' };
+const TRICK_NAMES = { spin: 'Spin', wave: 'Wave', dance: 'Dance', flip: 'Backflip', roll: 'Roll over', high5: 'High five', moon: 'Moonwalk' };
+const PET_PLACES = { home: ['Home', '🛋️', '🪴'], park: ['Park', '🌳', '🌼'], beach: ['Beach', '🌴', '🐚'], snow: ['Snow day', '⛄', '❄️'], space: ['Space', '🪐', '⭐'] };
+const PET_TOYS = { ball: ['Ball', '⚽'], bone: ['Bone', '🦴'], frisbee: ['Frisbee', '🥏'], star: ['Star', '🌟'] };
+// the level map: what each level unlocks
+const PET_MAP = [
+  { lv: 1, place: 'home', toy: 'ball', tricks: ['spin', 'wave'], grow: 'Baby' }, { lv: 2, gear: 'bow' }, { lv: 3, place: 'park', tricks: ['dance'] },
+  { lv: 4, gear: 'scarf', toy: 'bone' }, { lv: 5, grow: 'Teen', tricks: ['flip'] }, { lv: 6, place: 'beach', gear: 'hat' },
+  { lv: 7, tricks: ['roll'], toy: 'frisbee' }, { lv: 8, place: 'snow', gear: 'glasses' }, { lv: 9, tricks: ['high5'] },
+  { lv: 10, grow: 'Adult', gear: 'crown' }, { lv: 11, tricks: ['moon'], toy: 'star' }, { lv: 12, place: 'space' }
+];
+const unlockLv = (key, val) => (PET_MAP.find(m => m[key] === val || (m.tricks || []).includes(val)) || { lv: 1 }).lv;
+const petLevel = xp => Math.floor(Math.sqrt(Math.max(0, xp || 0) / 20)) + 1;
+const lvXp = lv => (lv - 1) * (lv - 1) * 20;   // xp needed to reach a level
+const petStage = lv => lv >= 10 ? 'Adult' : lv >= 5 ? 'Teen' : 'Baby';
+const POOP_DIRT = 4, VET_XP = 30;   // clean lost per hour per poop left out; vet price
 // health: drops only when the pet is neglected, never while 2+ people in the chat are online
 const HEALTH_LOSS = 5, HEALTH_GAIN = 3, SICK_EXTRA = 2, SICK_BELOW = 50;   // points per hour
-const SICKNESS = { cold: 'has a cold', tummy: 'has a tummy ache', fleas: 'has fleas' };
+const SICKNESS = { cold: 'has a cold', tummy: 'has a tummy ache', fleas: 'has fleas', sprain: 'hurt a paw', germs: 'caught germs' };
+const CURE = { cold: 'Give them medicine.', tummy: 'Give them medicine.', fleas: 'Give them a bath.', sprain: 'Let them sleep it off (30 min) or visit the vet.', germs: 'Clean up the mess and visit the vet.' };
+const MEDICINE_CURES = ['cold', 'tummy'];
+// daily streak: bonus XP the first time anyone cares for the pet each day
+function streakBonus(days) { return Math.min(20, 5 + days * 3); }
+
+/* pet sounds, made in the browser like the other sounds */
+const SFX = {
+  cat: [{ f: [520, 820], d: .15, w: 'triangle' }, { f: [820, 480], d: .25, w: 'triangle' }],
+  dog: [{ f: [420, 260], d: .09, w: 'square', v: .07 }, { gap: .08 }, { f: [440, 270], d: .09, w: 'square', v: .07 }],
+  bunny: [{ f: [1300, 1700], d: .06 }, { f: [1500, 1900], d: .06 }],
+  frog: [{ f: [180, 140], d: .07, w: 'sawtooth', v: .07 }, { f: [200, 150], d: .12, w: 'sawtooth', v: .07 }],
+  penguin: [{ f: [900, 1500], d: .08 }, { f: [1000, 1600], d: .1 }],
+  dragon: [{ f: [160, 70], d: .5, w: 'sawtooth', v: .09 }],
+  eat: [{ n: 1, d: .05 }, { gap: .06 }, { n: 1, d: .05 }, { gap: .06 }, { n: 1, d: .05 }],
+  bubble: [{ f: [600, 1100], d: .06 }, { f: [800, 1400], d: .06 }, { f: [500, 1000], d: .06 }],
+  snore: [{ f: [110, 150], d: .7, w: 'triangle', v: .12 }],
+  achoo: [{ f: [700, 950], d: .14 }, { n: 1, d: .25, v: .16 }],
+  pop: [{ f: [500, 1200], d: .07 }],
+  sparkle: [{ f: [1200, 1800], d: .08 }, { f: [1500, 2200], d: .1 }],
+  level: [{ f: [523, 523], d: .12 }, { f: [659, 659], d: .12 }, { f: [784, 784], d: .12 }, { f: [1047, 1047], d: .28 }],
+  sad: [{ f: [400, 280], d: .35, w: 'triangle' }]
+};
+const petSoundOn = () => localStorage.getItem('petSound') !== 'off';
+function petSfx(...names) {
+  if (!petSoundOn()) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    let t = actx.currentTime;
+    for (const st of names.flatMap(n => [...(SFX[n] || []), { gap: .05 }])) {
+      if (st.gap) { t += st.gap; continue; }
+      const g = actx.createGain(), v = st.v || .14; g.connect(actx.destination);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + st.d);
+      let src;
+      if (st.n) { const b = actx.createBuffer(1, actx.sampleRate * st.d, actx.sampleRate), a = b.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; src = actx.createBufferSource(); src.buffer = b; }
+      else { src = actx.createOscillator(); src.type = st.w || 'sine'; src.frequency.setValueAtTime(st.f[0], t); src.frequency.exponentialRampToValueAtTime(st.f[1], t + st.d); }
+      src.connect(g); src.start(t); src.stop(t + st.d + .02); t += st.d;
+    }
+  } catch (e) {}
+}
+const petVoice = () => pet?.kind || 'cat';
 const PET_LINES = {
   sick: ["I don't feel so good…", 'Medicine please?', '*sniffle*', 'Can you take care of me, {name}?'],
   happy: ['I love this chat!', 'Hi {name}!', 'Best day ever', '*happy wiggle*', '{name} is my favorite'],
@@ -2602,6 +2697,7 @@ const PET_LINES = {
   sleepy: ['*yawn*', 'So sleepy…', 'Nap time?'],
   sleeping: ['Zzz…', '*snore*']
 };
+PET_LINES.sick.push('Achoo!');
 let pet = null, petUnsub = null, petChat = null, lastActN = null, lastLevel = null, petDraft = null, petOpenedAt = 0;
 
 function petNow(p) {
@@ -2612,7 +2708,9 @@ function petNow(p) {
   const sleptH = Math.max(0, s1 - s0) / 3600e3, awakeH = Math.max(0, (now - eAt) / 3600e3 - sleptH);
   out.energy = Math.max(0, Math.min(100, (p.energy ?? 80) - awakeH * ENERGY_USE + sleptH * ENERGY_SLEEP));
   out.sleeping = (p.sleepUntil || 0) > now;
-  out.level = Math.floor(Math.sqrt((p.xp || 0) / 20)) + 1;
+  out.level = petLevel(p.xp); out.stage = petStage(out.level);
+  // poop left out makes the pet dirty faster
+  if (p.poop) out.clean = Math.max(0, out.clean - p.poop * POOP_DIRT * (now - Math.max(ms(p.poopAt) || now, ms(p.cleanAt) || 0)) / 3600e3);
   // shortcut: health rate uses today's care level for the whole time since healthAt, fine while someone opens the chat at least daily
   const care = (out.food + out.clean + out.love) / 3, hAt = ms(p.healthAt) || now;
   const rate = (care < 30 ? -HEALTH_LOSS : care > 60 ? HEALTH_GAIN : 0) - (p.sick ? SICK_EXTRA : 0);
@@ -2644,20 +2742,21 @@ function petSvg(p, mood = 'happy') {
   const beak = k === 'penguin' ? '<path d="M54 56h12l-6 7Z" fill="#f4a261"/>' : k === 'dog' ? '<ellipse cx="60" cy="55" rx="5" ry="3.5" fill="#1d1d1f"/>' : '';
   const dirt = mood === 'dirty' ? '<g fill="#7a5a3a" opacity=".55"><circle cx="42" cy="84" r="4"/><circle cx="76" cy="94" r="5"/><circle cx="70" cy="36" r="3"/><circle cx="50" cy="100" r="3"/></g>' : '';
   if (mood === 'dead') return `<svg class="pet-svg" viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="112" rx="34" ry="5" fill="rgba(0,0,0,.12)"/><path d="M30 110V50a30 30 0 0 1 60 0v60Z" fill="#a4a9b3" stroke="#7d828c" stroke-width="2"/><text x="60" y="66" text-anchor="middle" font-size="15" font-weight="700" fill="#4b4f57" font-family="system-ui">RIP</text><path d="M44 104q8-10 16 0 8-10 16 0" stroke="#5aa05a" stroke-width="4" fill="none"/></svg>`;
-  const ill = mood === 'sick' ? ({ cold: '<path d="M60 66v14" stroke="#e63946" stroke-width="3" stroke-linecap="round"/><circle cx="60" cy="80" r="3" fill="#e63946"/><ellipse cx="66" cy="58" rx="2" ry="3.5" fill="#8ecae6"/>', tummy: '<path d="M54 90q6-8 12 0t-12 0" stroke="#1d1d1f" stroke-width="2" fill="none" opacity=".5"/><path d="M50 70l3 3M70 70l-3 3" stroke="#1d1d1f" stroke-width="2"/>', fleas: '<g fill="#3d2b1f"><circle cx="40" cy="78" r="2"/><circle cx="82" cy="70" r="2"/><circle cx="70" cy="100" r="2"/><circle cx="48" cy="30" r="2"/><circle cx="78" cy="36" r="2"/></g>' }[p.sick] || '') + '<ellipse cx="60" cy="48" rx="29" ry="29" fill="#7bd389" opacity=".18"/>' : '';
+  const ill = mood === 'sick' ? ({ cold: '<path d="M60 66v14" stroke="#e63946" stroke-width="3" stroke-linecap="round"/><circle cx="60" cy="80" r="3" fill="#e63946"/><ellipse cx="66" cy="58" rx="2" ry="3.5" fill="#8ecae6"/>', tummy: '<path d="M54 90q6-8 12 0t-12 0" stroke="#1d1d1f" stroke-width="2" fill="none" opacity=".5"/><path d="M50 70l3 3M70 70l-3 3" stroke="#1d1d1f" stroke-width="2"/>', fleas: '<g fill="#3d2b1f"><circle cx="40" cy="78" r="2"/><circle cx="82" cy="70" r="2"/><circle cx="70" cy="100" r="2"/><circle cx="48" cy="30" r="2"/><circle cx="78" cy="36" r="2"/></g>', sprain: '<rect x="68" y="103" width="16" height="9" rx="3" fill="#fff" stroke="#ccc"/><path d="M72 103v9M76 103v9M80 103v9" stroke="#e63946" stroke-width="1"/>', germs: '<g fill="#5cb85c" opacity=".8"><circle cx="46" cy="80" r="3"/><circle cx="74" cy="92" r="3.5"/><circle cx="66" cy="32" r="2.5"/><circle cx="38" cy="52" r="2.5"/></g>' }[p.sick] || '') + '<ellipse cx="60" cy="48" rx="29" ry="29" fill="#7bd389" opacity=".18"/>' : '';
   let gear = '';
   if (p.gear === 'bow') gear = `<g transform="translate(${k === 'bunny' ? 66 : 74} ${k === 'bunny' ? 30 : 24})"><path d="M0 0-11-7v14Z" fill="#ff5d8f"/><path d="M0 0 11-7v14Z" fill="#ff5d8f"/><circle r="3.5" fill="#ff8fab"/></g>`;
   if (p.gear === 'hat') gear = '<g><path d="M60 0 46 30h28Z" fill="#5e60ce"/><path d="M53 15h14M50 22h20" stroke="#ffd166" stroke-width="3"/><circle cx="60" cy="1" r="4" fill="#ffd166"/></g>';
   if (p.gear === 'glasses' && !closed) gear = `<g fill="#1d1d1f"><rect x="${60 - eyeX - 9}" y="${eyeY - 7}" width="18" height="12" rx="5"/><rect x="${60 + eyeX - 9}" y="${eyeY - 7}" width="18" height="12" rx="5"/><rect x="${60 - eyeX + 8}" y="${eyeY - 3}" width="${2 * eyeX - 16}" height="3"/></g>`;
   if (p.gear === 'crown') gear = '<path d="M44 24 47 8 54 17 60 5 66 17 73 8 76 24Z" fill="#f5c542" stroke="#d4a017" stroke-width="1.5"/>';
   if (p.gear === 'scarf') gear = '<g><rect x="37" y="72" width="46" height="9" rx="4.5" fill="#e63946"/><rect x="66" y="76" width="9" height="20" rx="4" fill="#e63946"/></g>';
-  return `<svg class="pet-svg${mood === 'sleeping' ? ' asleep' : ''}" viewBox="0 0 120 120" aria-hidden="true">${back}
+  const sc = { Baby: .74, Teen: .87, Adult: 1 }[petStage(petLevel(p.xp))];   // grows up with levels
+  return `<svg class="pet-svg${mood === 'sleeping' ? ' asleep' : ''}" viewBox="0 0 120 120" aria-hidden="true"><g transform="translate(60 116) scale(${sc}) translate(-60 -116)">${back}
     <ellipse cx="60" cy="112" rx="30" ry="5" fill="rgba(0,0,0,.12)"/>
     <ellipse cx="60" cy="86" rx="33" ry="26" fill="${body}"/><ellipse cx="60" cy="90" rx="20" ry="17" fill="${belly}"/>
     <ellipse cx="44" cy="109" rx="9" ry="5" fill="${k === 'penguin' ? '#f4a261' : dark}"/><ellipse cx="76" cy="109" rx="9" ry="5" fill="${k === 'penguin' ? '#f4a261' : dark}"/>
     ${ears}<circle cx="60" cy="48" r="29" fill="${body}"/>${k === 'penguin' ? '<ellipse cx="60" cy="54" rx="21" ry="19" fill="#fff"/>' : ''}
     ${eyes}<circle cx="${k === 'frog' ? 40 : 44}" cy="58" r="4.5" fill="#ff8fab" opacity=".55"/><circle cx="${k === 'frog' ? 80 : 76}" cy="58" r="4.5" fill="#ff8fab" opacity=".55"/>
-    ${beak}${mouth}${dirt}${ill}${gear}</svg>`;
+    ${beak}${mouth}${dirt}${ill}${gear}</g></svg>`;
 }
 function shade(hex, pct) {
   const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v + (pct > 0 ? (255 - v) : v) * pct / 100)));
@@ -2715,7 +2814,16 @@ function petSay(text) {
   clearTimeout(sayTimer); sayTimer = setTimeout(() => el.classList.add('hidden'), 4000);
 }
 const moodLine = () => { const m = petNow(pet).mood, L = PET_LINES[m] || PET_LINES.okay; return L[Math.floor(Math.random() * L.length)]; };
-setInterval(() => { if (pet && !document.hidden && $('petCard').classList.contains('hidden') && Math.random() < .5) petSay(moodLine()); }, 40000);
+setInterval(() => {
+  if (!pet || document.hidden) return;
+  const n = petNow(pet);
+  if (n.sick === 'cold' && !n.sleeping && Math.random() < .6) return sneeze();
+  if ($('petCard').classList.contains('hidden') && Math.random() < .5) petSay(moodLine());
+}, 40000);
+function sneeze() {
+  for (const box of [$('petDockArt'), $('petArt')]) { box.classList.remove('sneeze'); void box.offsetWidth; box.classList.add('sneeze'); }
+  petSay('Achoo! 🤧'); petSfx('achoo');
+}
 
 /* it hops when a new message arrives */
 new MutationObserver(() => { if (pet && Date.now() - petOpenedAt > 2000) bounce(); }).observe($('messages'), { childList: true, subtree: true });
@@ -2729,12 +2837,13 @@ setInterval(async () => {
   if (now.dead) { up.dead = true; up.diedAt = serverTimestamp(); up.health = 0; }
   // together: no harm. Keep the stored health if someone froze it in the last 3 minutes, else start from today's value
   else if (together) { up.health = Math.round(Date.now() - ms(pet.healthAt) < 180000 ? (pet.health ?? 100) : now.health); up.healthAt = serverTimestamp(); }
-  if (!now.dead && !pet.sick && now.health < SICK_BELOW) up.sick = now.food < now.clean && now.food < now.love ? 'tummy' : now.clean < now.love ? 'fleas' : 'cold';
+  if (!now.dead && !pet.sick && (pet.poop || 0) >= 2 && Date.now() - ms(pet.poopAt) > 3 * 3600e3) up.sick = 'germs';
+  else if (!now.dead && !pet.sick && now.health < SICK_BELOW) up.sick = now.food < now.clean && now.food < now.love ? 'tummy' : now.clean < now.love ? 'fleas' : 'cold';
   if (!Object.keys(up).length) return;
   up.actBy = me.uid;
   try {
     await updateDoc(doc(db, 'chats', petChat, 'pet', 'main'), up);
-    if (up.sick) chatNote(petChat, `${pet.name} ${SICKNESS[up.sick]}! Give them medicine${up.sick === 'fleas' ? ' or a bath' : ''}.`);
+    if (up.sick) chatNote(petChat, `${pet.name} ${SICKNESS[up.sick]}! ${CURE[up.sick]}`);
     if (up.dead) chatNote(petChat, `${pet.name} passed away 🪦`);
   } catch (e) {}
 }, 60000);
@@ -2745,9 +2854,13 @@ function watchPet(chatId) {
     const had = !!pet; pet = s.exists() ? s.data() : null;
     if (pet && lastActN !== null && pet.actN !== lastActN) animatePet(pet.act, pet.trick);
     const lvl = pet ? petNow(pet).level : null;
-    if (pet && lastLevel !== null && lvl > lastLevel) { celebrate(); toast(`${pet.name} reached level ${lvl}!`, 'Keep caring for them together.'); }
+    if (pet && lastLevel !== null && lvl > lastLevel) {
+      celebrate(); petSfx('level');
+      const got = PET_MAP.find(m => m.lv === lvl), what = got ? [got.grow && `grew into a ${got.grow.toLowerCase()}`, got.place && `unlocked the ${PET_PLACES[got.place][0]}`, got.gear && `unlocked the ${PET_GEAR[got.gear]}`, got.toy && `unlocked the ${PET_TOYS[got.toy][0].toLowerCase()}`, got.tricks && `learned ${got.tricks.map(t => TRICK_NAMES[t]).join(' and ')}`].filter(Boolean).join(', ') : '';
+      toast(`${pet.name} reached level ${lvl}!`, what ? `${pet.name} ${what}. Check the map 🗺️` : 'Keep caring for them together.');
+    }
     lastActN = pet?.actN ?? null; lastLevel = lvl;
-    paintPet(); paintPlusUI();
+    paintPet(); paintPlusUI(); if (!$('petMapModal').classList.contains('hidden')) paintMap();
     if (pet && !had) { requestAnimationFrame(placePet); setTimeout(() => petSay(moodLine()), 900); }
   }, () => {});
 }
@@ -2756,7 +2869,9 @@ function paintPet() {
   $('petDock').classList.toggle('hidden', !pet);
   if (!pet) { $('petCard').classList.add('hidden'); return; }
   const now = petNow(pet);
-  $('petDockArt').innerHTML = petSvg(pet, now.mood) + (now.sleeping ? '<span class="zzz">z<b>z</b><i>z</i></span>' : '');
+  const poops = '<span class="poop" style="left:-14px">💩</span>'.repeat(Math.min(1, pet.poop || 0));
+  $('petDockArt').innerHTML = petSvg(pet, now.mood) + (now.sleeping ? '<span class="zzz">z<b>z</b><i>z</i></span>' : '') + (now.dead ? '' : poops);
+  $('petDockArt').dataset.sick = $('petArt').dataset.sick = now.dead || now.sleeping ? '' : now.sick || '';
   $('petDockName').textContent = pet.name; $('petDock').dataset.mood = now.mood;
   if ($('petCard').classList.contains('hidden')) return;
   // open the card on the side away from the pet
@@ -2764,58 +2879,87 @@ function paintPet() {
   const wide = innerWidth > 760;   // on phones the card spans the width instead
   $('petCard').style.left = !wide ? '' : left ? '14px' : 'auto'; $('petCard').style.right = !wide ? '' : left ? 'auto' : '14px';
   $('petArt').innerHTML = petSvg(pet, now.mood) + (now.sleeping ? '<span class="zzz">z<b>z</b><i>z</i></span>' : '');
-  $('petName').textContent = pet.name; $('petLvl').textContent = `Level ${now.level} ${PET_KINDS[pet.kind] || ''}`;
-  const wakeIn = Math.max(1, Math.ceil(((pet.sleepUntil || 0) - Date.now()) / 60000));
-  $('petMood').textContent = { happy: 'Feeling great', okay: 'Doing okay', hungry: 'Hungry!', bored: 'Bored, wants to play', lonely: 'Wants some love', dirty: 'Needs a bath', sleepy: 'Getting sleepy', sleeping: `Napping · wakes in ${wakeIn} min`, sick: `Sick: ${SICKNESS[now.sick] || 'not feeling well'}`, dead: 'Passed away' }[now.mood];
+  const place = PET_PLACES[pet.place] ? pet.place : 'home', [, d1, d2] = PET_PLACES[place];
+  $('petScene').className = 'pet-scene pl-' + place;
+  $('petScene').querySelectorAll('.deco,.poop').forEach(x => x.remove());
+  $('petScene').insertAdjacentHTML('beforeend', `<span class="deco" style="left:12px;bottom:14px">${d1}</span><span class="deco" style="right:14px;top:10px">${d2}</span>`
+    + (now.dead ? '' : Array.from({ length: Math.min(3, pet.poop || 0) }, (_, i) => `<span class="poop" data-scoop style="left:${58 + i * 22}%">💩</span>`).join('')));
+  $('petName').textContent = pet.name; $('petLvl').textContent = `Level ${now.level} ${now.stage} ${(PET_KINDS[pet.kind] || '').toLowerCase()}`;
+  $('petStreak').textContent = pet.streak > 1 ? `🔥 ${pet.streak}` : ''; $('petStreak').title = pet.streak > 1 ? `${pet.streak}-day care streak` : '';
+  $('petSoundBtn').textContent = petSoundOn() ? '🔊' : '🔇';
+  $('petMood').textContent = { happy: 'Feeling great', okay: 'Doing okay', hungry: 'Hungry!', bored: 'Bored, wants to play', lonely: 'Wants some love', dirty: 'Needs a bath', sleepy: 'Getting sleepy', sleeping: `Sleeping · energy ${Math.round(now.energy)}%`, sick: `${pet.name} ${SICKNESS[now.sick] || 'is not feeling well'}. ${CURE[now.sick] || ''}`, dead: 'Passed away' }[now.mood];
   $('petGone').classList.toggle('hidden', !now.dead); $('petCard').querySelectorAll('.pacts,.pbars,.pet-hint').forEach(el => el.classList.toggle('hidden', now.dead));
   if (now.dead) $('petGoneText').textContent = `${pet.name} got too sick and passed away at level ${now.level}. Pets need food, baths and love, so check on the next one often.`;
-  $('petMed').classList.toggle('hidden', !now.sick || now.dead);
-  for (const k of ['food', 'fun', 'love', 'clean', 'energy', 'health']) { $('pb-' + k).style.width = now[k] + '%'; $('pb-' + k).classList.toggle('low', now[k] < 25); }
+  $('petMed').classList.toggle('hidden', !now.sick || now.dead || !MEDICINE_CURES.includes(now.sick));
+  $('petVet').classList.toggle('hidden', !now.sick || now.dead); $('petVet').disabled = (pet.xp || 0) - VET_XP < lvXp(now.level); $('petVet').title = $('petVet').disabled ? `Earn ${VET_XP} XP this level first` : '';
+  $('petScoop').classList.toggle('hidden', !pet.poop || now.dead);
   const tired = now.energy < 10;
-  $('petPlay').disabled = now.sleeping || tired; $('petTrick').disabled = now.sleeping || tired; $('petBath').disabled = now.sleeping;
+  for (const k of ['food', 'fun', 'love', 'clean', 'energy', 'health']) { $('pb-' + k).style.width = now[k] + '%'; $('pb-' + k).classList.toggle('low', now[k] < 25); }
+  $('petPlay').disabled = now.sleeping || tired; $('petFetch').disabled = now.sleeping || tired; $('petTrick').disabled = now.sleeping || tired; $('petBath').disabled = now.sleeping;
   $('petNap').textContent = now.sleeping ? 'Wake up' : 'Nap';
   const by = pet.actBy ? (pet.actBy === me.uid ? 'You' : (users[pet.actBy]?.name || 'Someone').split(' ')[0]) : '';
-  const P = pet.name, line = { medicine: `gave ${P} medicine`, feed: `fed ${P}`, play: `played with ${P}`, pet: `petted ${P}`, adopt: `adopted ${P}`, bath: `gave ${P} a bath`, nap: `put ${P} down for a nap`, wake: `woke ${P} up`, trick: `asked for a trick and ${P} ${TRICKS[pet.trick] || 'did a trick'}` }[pet.act];
+  const P = pet.name, line = { vet: `took ${P} to the vet`, scoop: `cleaned up after ${P}`, fetch: `played fetch with ${P}`, medicine: `gave ${P} medicine`, feed: `fed ${P}`, play: `played with ${P}`, pet: `petted ${P}`, adopt: `adopted ${P}`, bath: `gave ${P} a bath`, nap: `put ${P} down for a nap`, wake: `woke ${P} up`, trick: `asked for a trick and ${P} ${TRICKS[pet.trick] || 'did a trick'}` }[pet.act];
   $('petLast').textContent = by && line ? `${by} ${line}${ms(pet.actAt) ? ' · ' + when(pet.actAt) : ''}` : '';
   $('petOwnerActs').classList.toggle('hidden', !amPlus());
 }
 let petBusy = false;
-async function petAct(kind) {
+async function petAct(kind, caught = 0) {
   if (!pet || petBusy) return;
   const now = petNow(pet);
   if (now.dead) return;
-  if (now.sleeping && !['pet', 'wake', 'medicine'].includes(kind)) return petSay('Zzz… (shh, napping)');
-  if ((kind === 'play' || kind === 'trick') && now.energy < 10) return petSay('Too tired… nap first?');
+  if (now.sleeping && !['pet', 'wake', 'medicine', 'vet', 'scoop'].includes(kind)) return petSay('Zzz… (shh, sleeping)');
+  if (['play', 'trick', 'fetch'].includes(kind) && now.energy < 10) return petSay('Too tired… nap first?');
+  if (kind === 'medicine' && !MEDICINE_CURES.includes(now.sick)) return petSay(now.sick === 'fleas' ? 'A bath would help more!' : 'I think I need the vet…');
+  if (kind === 'vet' && (pet.xp || 0) - VET_XP < lvXp(now.level)) return petSay(`The vet costs ${VET_XP} XP`);   // never costs a level
   petBusy = true; setTimeout(() => petBusy = false, 1000);
-  const up = { xp: increment(kind === 'trick' ? 8 : 5), act: kind, actBy: me.uid, actAt: serverTimestamp(), actN: increment(1) };
+  let xp = { trick: 8, fetch: 3 + caught * 2, vet: -VET_XP, scoop: 3 }[kind] ?? 5;
+  const up = { act: kind, actBy: me.uid, actAt: serverTimestamp(), actN: increment(1) };
+  const today = new Date().toLocaleDateString('en-CA'), yday = new Date(Date.now() - 864e5).toLocaleDateString('en-CA');
+  let streak = 0;
+  if (kind !== 'vet' && pet.streakDay !== today) { streak = pet.streakDay === yday ? (pet.streak || 0) + 1 : 1; up.streak = streak; up.streakDay = today; xp += streakBonus(streak); }
+  up.xp = increment(xp);
   const setStat = (k, v) => { up[k] = Math.round(Math.max(0, Math.min(100, v))); up[k + 'At'] = serverTimestamp(); };
-  if (kind === 'feed') setStat('food', now.food + 30);
+  if (kind === 'feed') {
+    setStat('food', now.food + 30);
+    if ((pet.poop || 0) < 3) { up.poop = (pet.poop || 0) + 1; up.poopAt = serverTimestamp(); setStat('clean', now.clean); }   // what goes in…
+    if (now.food > 85 && !now.sick && Math.random() < .5) up.sick = 'tummy';   // overeating
+  }
   if (kind === 'play') { setStat('fun', now.fun + 25); setStat('energy', now.energy - 15); }
+  if (kind === 'fetch') { setStat('fun', now.fun + 5 + caught * 6); setStat('energy', now.energy - 12); up.caught = caught; }
+  if ((kind === 'play' || kind === 'fetch') && now.energy < 25 && !now.sick && Math.random() < .35) up.sick = 'sprain';   // played too hard while tired
+  if (kind === 'scoop') { up.poop = 0; setStat('clean', now.clean + 10); }
+  if (kind === 'vet') { up.sick = null; setStat('health', 100); }
   if (kind === 'pet') setStat('love', now.love + 20);
   if (kind === 'bath') { setStat('clean', 100); if (now.sick === 'fleas') up.sick = null; }
   if (kind === 'medicine') { up.sick = null; setStat('health', now.health + 30); }
-  if (kind === 'trick') { setStat('fun', now.fun + 10); setStat('energy', now.energy - 8); up.trick = Object.keys(TRICKS)[Math.floor(Math.random() * 4)]; }
-  if (kind === 'nap') { setStat('energy', now.energy); up.sleepStart = Date.now(); up.sleepUntil = Date.now() + NAP_MIN * 60000; }
-  if (kind === 'wake') { setStat('energy', now.energy); up.sleepUntil = Date.now(); }
+  if (kind === 'trick') { setStat('fun', now.fun + 10); setStat('energy', now.energy - 8); const known = Object.keys(TRICKS).filter(t => unlockLv('tricks', t) <= now.level); up.trick = known[Math.floor(Math.random() * known.length)]; }
+  if (kind === 'nap') { setStat('energy', now.energy); up.sleepStart = Date.now(); up.sleepUntil = 8.64e15; }   // stays asleep until someone taps Wake up
+  if (kind === 'wake') { setStat('energy', now.energy); up.sleepUntil = Date.now(); if (now.sick === 'sprain' && Date.now() - (pet.sleepStart || 0) >= 30 * 60000) up.sick = null; }
   try {
     await updateDoc(doc(db, 'chats', petChat, 'pet', 'main'), up);
     const N = firstName(me.uid), P = pet.name;
-    const line = { medicine: `${N} gave ${P} medicine`, feed: `${N} fed ${P}`, play: `${N} played with ${P}`, pet: `${N} petted ${P}`, bath: `${N} gave ${P} a bath`, nap: `${N} put ${P} down for a nap`, wake: `${N} woke ${P} up`, trick: `${N} asked ${P} for a trick, and ${P} ${TRICKS[up.trick]}` }[kind];
+    const line = { vet: `${N} took ${P} to the vet. All better!`, scoop: `${N} cleaned up after ${P}`, fetch: `${N} played fetch with ${P} (caught ${caught}/5)`, medicine: `${N} gave ${P} medicine`, feed: `${N} fed ${P}`, play: `${N} played with ${P}`, pet: `${N} petted ${P}`, bath: `${N} gave ${P} a bath`, nap: `${N} put ${P} down for a nap`, wake: `${N} woke ${P} up`, trick: `${N} asked ${P} for a trick, and ${P} ${TRICKS[up.trick]}` }[kind];
     chatNote(petChat, line, kind === 'trick' ? null : `pet:${petChat}:${kind}`);
+    if (up.sick === 'tummy') chatNote(petChat, `${P} ate too much and ${SICKNESS.tummy}. ${CURE.tummy}`);
+    if (up.sick === 'sprain') chatNote(petChat, `${P} played too hard while tired and ${SICKNESS.sprain}. ${CURE.sprain}`);
+    if (up.sick === null && kind === 'wake') chatNote(petChat, `${P}'s paw is all better after that sleep`);
+    if (streak > 1) toast(`🔥 ${streak}-day streak!`, `+${streakBonus(streak)} bonus XP for ${P}`);
+    petSfx(...({ feed: ['eat', petVoice()], play: [petVoice()], fetch: [petVoice()], pet: [petVoice()], bath: ['bubble'], nap: ['snore'], wake: [petVoice()], trick: ['sparkle', petVoice()], medicine: ['sparkle'], vet: ['sparkle'], scoop: ['pop'] }[kind] || []));
+    if (up.sick) setTimeout(() => petSfx('sad'), 900);
   } catch (e) { toast("Couldn't reach your pet", e.message); }
 }
 function animatePet(act, trick) {
-  const fx = { medicine: ['💊', '✨', '💚'], feed: ['🍪', '🍓', '🥕'], play: ['⭐', '✨', '⚽'], pet: ['❤', '💕', '❤'], bath: ['🫧', '🫧', '💧'], nap: ['💤', '🌙', '💤'], wake: ['☀️', '✨', '☀️'], trick: ['✨', '🎉', '⭐'] }[act] || ['✨'];
-  const cls = act === 'trick' ? 't-' + (trick || 'spin') : act === 'play' ? 'jump' : act === 'feed' ? 'munch' : act === 'bath' ? 'wash' : 'love';
+  const fx = { vet: ['🩺', '💚', '✨'], scoop: ['🧹', '✨', '🫧'], fetch: [PET_TOYS[pet?.toy]?.[1] || '⚽', '⭐', '✨'], medicine: ['💊', '✨', '💚'], feed: ['🍪', '🍓', '🥕'], play: ['⭐', '✨', '⚽'], pet: ['❤', '💕', '❤'], bath: ['🫧', '🫧', '💧'], nap: ['💤', '🌙', '💤'], wake: ['☀️', '✨', '☀️'], trick: ['✨', '🎉', '⭐'] }[act] || ['✨'];
+  const cls = act === 'trick' ? 't-' + (trick || 'spin') : act === 'play' || act === 'fetch' ? 'jump' : act === 'feed' ? 'munch' : act === 'bath' ? 'wash' : 'love';
   for (const box of [$('petDockArt'), $('petArt')]) {
-    box.classList.remove('jump', 'munch', 'love', 'wash', 't-spin', 't-flip', 't-dance', 't-wave'); void box.offsetWidth; box.classList.add(cls);
+    box.classList.remove('jump', 'munch', 'love', 'wash', 'sneeze', ...Object.keys(TRICKS).map(t => 't-' + t)); void box.offsetWidth; box.classList.add(cls);
     for (let i = 0; i < 5; i++) {
       const sp = document.createElement('span'); sp.className = 'pet-fx'; sp.textContent = fx[i % fx.length];
       sp.style.left = 15 + Math.random() * 70 + '%'; sp.style.animationDelay = i * .08 + 's';
       box.appendChild(sp); setTimeout(() => sp.remove(), 1500);
     }
   }
-  const say = { medicine: 'Feeling better already!', feed: 'Yum!', play: 'Again! Again!', pet: '♥', bath: 'So fresh!', nap: 'Goodnight…', wake: 'Good morning!', trick: { spin: 'Ta-da!', flip: 'Did you see that?!', dance: '*dances*', wave: 'Hiii!' }[trick] };
+  const say = { vet: 'Thanks, doc!', scoop: 'Oops… thanks!', fetch: 'Got it!', medicine: 'Feeling better already!', feed: 'Yum!', play: 'Again! Again!', pet: '♥', bath: 'So fresh!', nap: 'Goodnight…', wake: 'Good morning!', trick: { spin: 'Ta-da!', flip: 'Did you see that?!', dance: '*dances*', wave: 'Hiii!', roll: '*rolls over*', high5: 'Up top!', moon: '*smooth*' }[trick] };
   petSay(typeof say[act] === 'string' ? say[act] : 'Ta-da!');
 }
 function celebrate() {
@@ -2830,6 +2974,64 @@ $('petClose').onclick = () => $('petCard').classList.add('hidden');
 $('petFeed').onclick = () => petAct('feed'); $('petPlay').onclick = () => petAct('play'); $('petPet').onclick = () => petAct('pet');
 $('petBath').onclick = () => petAct('bath'); $('petMed').onclick = () => petAct('medicine'); $('petTrick').onclick = () => petAct('trick');
 $('petNap').onclick = () => petAct(petNow(pet).sleeping ? 'wake' : 'nap');
+$('petVet').onclick = () => petAct('vet'); $('petScoop').onclick = () => petAct('scoop');
+$('petScene').onclick = e => { if (e.target.closest('[data-scoop]')) petAct('scoop'); };
+$('petSoundBtn').onclick = () => { localStorage.setItem('petSound', petSoundOn() ? 'off' : 'on'); paintPet(); if (petSoundOn()) petSfx(petVoice()); };
+
+/* fetch: tap the toy before it lands, 5 throws */
+let fetching = false;
+$('petFetch').onclick = () => {
+  if (!pet || fetching) return;
+  const n = petNow(pet); if (n.dead || n.sleeping) return; if (n.energy < 10) return petSay('Too tired… nap first?');
+  fetching = true; let round = 0, caught = 0;
+  const box = document.createElement('div'); box.id = 'fetchBox'; box.innerHTML = '<span class="score">0 / 5</span>'; $('petScene').appendChild(box);
+  const toy = PET_TOYS[pet.toy]?.[1] || '⚽';
+  const next = () => {
+    box.querySelector('.toy')?.remove();
+    if (round++ >= 5) { box.remove(); fetching = false; petSay(caught >= 4 ? 'Again! Again!' : caught ? 'Good throws!' : 'Missed them all 😅'); return petAct('fetch', caught); }
+    const b = document.createElement('button'); b.className = 'toy'; b.textContent = toy; b.title = 'Catch!';
+    b.style.left = 8 + Math.random() * 70 + '%'; b.style.top = 6 + Math.random() * 50 + '%';
+    let done = false;
+    b.onpointerdown = e => { e.stopPropagation(); if (done) return; done = true; caught++; box.querySelector('.score').textContent = `${caught} / 5`; petSfx('pop'); bounce(); setTimeout(next, 250); };
+    box.appendChild(b); setTimeout(() => { if (!done) { done = true; next(); } }, 1100);
+  };
+  petSay('Throw it!'); setTimeout(next, 500);
+};
+
+/* the level map: what every level unlocks, and pick a place or toy you've reached */
+$('petMapBtn').onclick = () => { paintMap(); $('petMapModal').classList.remove('hidden'); };
+$('mapClose').onclick = () => $('petMapModal').classList.add('hidden');
+$('petMapModal').onclick = async e => {
+  if (e.target === $('petMapModal')) return $('petMapModal').classList.add('hidden');
+  const b = e.target.closest('button[data-set]'); if (!b || b.disabled || !pet) return;
+  const [key, val] = b.dataset.set.split(':');
+  if (key === 'gear' && !amPlus()) return openPlus('pets');
+  try {
+    await updateDoc(doc(db, 'chats', petChat, 'pet', 'main'), { [key]: val, actBy: me.uid });
+    petSfx('sparkle'); if (key === 'place') chatNote(petChat, `${firstName(me.uid)} took ${pet.name} to the ${PET_PLACES[val][0].toLowerCase()}`, `pet:${petChat}:place`);
+  } catch (err) { toast("Couldn't change that", err.message); }
+};
+function paintMap() {
+  if (!pet) return;
+  const n = petNow(pet), xp = pet.xp || 0, from = lvXp(n.level), to = lvXp(n.level + 1);
+  $('mapTitle').textContent = `${pet.name}'s map`;
+  $('mapXp').textContent = n.level >= 12 ? `Level ${n.level} · every spot unlocked!` : `Level ${n.level} · ${to - xp} XP to level ${n.level + 1}`;
+  $('mapXpBar').style.width = (n.level >= 12 ? 100 : (xp - from) / (to - from) * 100) + '%';
+  const chip = (key, val, label, lv) => {
+    const on = pet[key] === val || (!pet[key] && key === 'place' && val === 'home') || (!pet[key] && key === 'toy' && val === 'ball');
+    return `<button class="chip${on ? ' sel' : ''}" data-set="${key}:${val}" ${lv > n.level ? 'disabled' : ''}>${label}</button>`;
+  };
+  $('mapPath').innerHTML = PET_MAP.map(m => {
+    const bits = [];
+    if (m.grow) bits.push(`<span class="chip" style="pointer-events:none">🌱 Grows into a ${m.grow.toLowerCase()}</span>`);
+    if (m.place) bits.push(chip('place', m.place, `${PET_PLACES[m.place][1]} ${PET_PLACES[m.place][0]}`, m.lv));
+    if (m.gear) bits.push(chip('gear', m.gear, `👕 ${PET_GEAR[m.gear]}`, m.lv));
+    if (m.toy) bits.push(chip('toy', m.toy, `${PET_TOYS[m.toy][1]} ${PET_TOYS[m.toy][0]}`, m.lv));
+    if (m.tricks) bits.push(...m.tricks.map(t => `<span class="chip" style="pointer-events:none">🎪 ${TRICK_NAMES[t]}</span>`));
+    const cls = m.lv < n.level ? 'done' : m.lv === n.level ? 'here' : 'locked';
+    return `<div class="map-stop ${cls}"><div class="dot">${m.lv > n.level ? '🔒' : m.lv}</div><div><b>Level ${m.lv}</b>${m.lv === n.level ? ' · you are here' : ''}<div class="chips">${bits.join('')}</div></div></div>`;
+  }).join('');
+}
 $('petBtn').onclick = () => {
   if (pet) { $('petCard').classList.toggle('hidden'); return paintPet(); }
   if (!amPlus()) return openPlus('pets');
@@ -2843,14 +3045,15 @@ $('petBye').onclick = async () => {
   catch (e) { toast("Couldn't do that", e.message); }
 };
 function openPetEditor(isNew) {
-  petDraft = isNew ? { kind: 'cat', color: PET_COLORS[0], gear: 'none', name: '' } : { kind: pet.kind, color: pet.color, gear: pet.gear, name: pet.name };
+  petDraft = isNew ? { kind: 'cat', color: PET_COLORS[0], gear: 'none', name: '' } : { kind: pet.kind, color: pet.color, gear: pet.gear, name: pet.name, xp: pet.xp };
   petDraft.isNew = isNew;
   $('petModalTitle').textContent = isNew ? 'Adopt a pet' : `Customize ${pet.name}`;
   $('petSaveBtn').textContent = isNew ? 'Adopt' : 'Save';
   $('petNameIn').value = petDraft.name; $('petErr').textContent = '';
   $('petKinds').innerHTML = Object.entries(PET_KINDS).map(([k, n]) => `<button type="button" class="chip" data-k="${k}">${n}</button>`).join('');
   $('petColors').innerHTML = PET_COLORS.map(c => `<button type="button" class="sw" data-c="${c}" style="background:${c}"></button>`).join('');
-  $('petGear').innerHTML = Object.entries(PET_GEAR).map(([k, n]) => `<button type="button" class="chip" data-g="${k}">${n}</button>`).join('');
+  const lv = isNew ? 1 : petNow(pet).level;
+  $('petGear').innerHTML = Object.entries(PET_GEAR).map(([k, n]) => { const need = k === 'none' ? 1 : unlockLv('gear', k); return `<button type="button" class="chip" data-g="${k}" ${need > lv && k !== pet?.gear ? `disabled title="Unlocks at level ${need}"` : ''}>${need > lv ? '🔒 ' : ''}${n}</button>`; }).join('');
   paintPetDraft(); $('petModal').classList.remove('hidden'); setTimeout(() => $('petNameIn').focus(), 50);
 }
 function paintPetDraft() {
@@ -2861,6 +3064,7 @@ function paintPetDraft() {
 }
 $('petModal').onclick = e => {
   const b = e.target.closest('button'); if (!b) { if (e.target === $('petModal')) $('petModal').classList.add('hidden'); return; }
+  if (b.disabled) return;
   if (b.dataset.k) petDraft.kind = b.dataset.k; if (b.dataset.c) petDraft.color = b.dataset.c; if (b.dataset.g) petDraft.gear = b.dataset.g;
   paintPetDraft();
 };
