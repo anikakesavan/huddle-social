@@ -526,6 +526,19 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
 #gpClose{position:absolute;top:8px;right:8px;color:#fff}
 #gamePanel h3{font-size:16px;margin:2px 0 10px}#gamePanel .gstat{font-size:13px;opacity:.85;margin:8px 0}
 .gpick{display:flex;flex-direction:column;gap:8px}.gpick button{padding:12px;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;font-weight:600}
+.gcustom{width:min(440px,100%);margin:0 auto}.gcanvas{display:block;max-width:100%;max-height:52vh;width:auto;height:auto;margin:0 auto;border-radius:14px;touch-action:none;user-select:none}
+.pool .gcanvas,.gcustom:has(canvas[style*="560"]) .gcanvas{border-radius:10px}
+.ghelp{font-size:14px;opacity:.9;margin:6px 0 12px;line-height:1.4}.gbig{padding:12px 34px;border-radius:14px;background:#30d158;color:#000;font-weight:800;font-size:17px}
+.gres{display:flex;gap:10px;justify-content:center;margin-top:12px}.gres>div{flex:1;background:rgba(255,255,255,.08);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:2px}.gres span{font-size:24px;font-weight:800}.gres small{font-size:11px;opacity:.75;text-transform:uppercase}
+.gtime{position:relative;height:22px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin-bottom:8px}.gtime i{position:absolute;inset:0 auto 0 0;background:#30d158;transition:width .1s linear}.gtime span{position:relative;font-size:12px;font-weight:700;line-height:22px}
+.wh-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;min-height:30px}.wh-score{font-size:24px}.wh-word{font-size:20px;font-weight:800;letter-spacing:2px}
+.wh-word.good{color:#30d158}.wh-word.bad{color:#ff453a}
+.wh-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:min(300px,100%);margin:0 auto;touch-action:none;user-select:none}
+.wh-t{aspect-ratio:1;border-radius:14px;background:#f3e6c4;color:#2b2016;font-size:30px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 0 #c9b48a}
+.wh-t.on{background:#ffd60a}.wh-t.on.good{background:#30d158;color:#fff}.wh-t.on.bad{background:#ff6b6b;color:#fff}.wh-t.on.old{background:#ffb340}
+.wh-found{font-size:12px;opacity:.8;margin-top:10px;min-height:16px;word-spacing:4px}
+.an-row{display:flex;gap:6px;justify-content:center;margin:6px 0}.an-t{width:min(46px,13vw);height:min(46px,13vw);border-radius:12px;background:#f3e6c4;color:#2b2016;font-size:24px;font-weight:800;box-shadow:0 3px 0 #c9b48a}.an-t.used{opacity:.25}
+.an-acts{display:flex;gap:8px;justify-content:center;margin-top:8px}.an-acts button{padding:8px 14px;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;font-weight:700}.an-acts .go{background:#30d158;color:#000}
 .gpick{display:grid!important;grid-template-columns:1fr 1fr;width:min(360px,100%)}.gpick button{display:flex;align-items:center;gap:8px;text-align:left}.gpick span{font-size:18px}
 .gb{--sz:min(calc(min(520px,86vw) / var(--cols)),calc(42vh / var(--cols)),64px);margin:0 auto}
 .ggrid{display:grid;grid-template-columns:repeat(var(--cols),var(--sz));gap:2px;justify-content:center}
@@ -2684,20 +2697,447 @@ const GAMES = {
 
 return { GAMES, loadChess };
 })();
+// GamePigeon-style games (from arcade.js, tested in build/arcade.test.mjs)
+const ARCADE = (() => {
+// Huddle arcade games (GamePigeon-style gameplay, original art). Each game: init() -> shared state,
+// mount(el, ctx) -> { update(ctx), destroy() }. Physics and timers run on each screen; only results are saved.
+// Word list: an-array-of-english-words (MIT, Zeke Sikelianos), trimmed to 3-8 letter words in words.txt.
+
+let wordsP = null, sixes = null;
+const loadWords = () => wordsP ||= fetch('words.txt').then(r => { if (!r.ok) throw new Error('word list ' + r.status); return r.text(); })
+  .then(t => { const list = t.split('\n'); sixes = list.filter(w => w.length === 6); return new Set(list); });
+const HUNT_PTS = { 3: 100, 4: 400, 5: 800, 6: 1400, 7: 1800, 8: 2200 };
+const ANA_PTS = { 3: 100, 4: 400, 5: 1200, 6: 2000 };
+const BAG = 'EEEEEEEEEEEAAAAAAAAIIIIIIIOOOOOOONNNNNRRRRRTTTTTTLLLLSSSSSUUUDDDDGGGBBCCCMMPPPFFHHHVWWYYKJXZ';
+function huntGrid(rand = Math.random) { return Array.from({ length: 16 }, () => BAG[Math.floor(rand() * BAG.length)]).join(''); }
+const adjacent = (a, b) => a !== b && Math.abs((a >> 2) - (b >> 2)) <= 1 && Math.abs((a & 3) - (b & 3)) <= 1;
+const shuffle = s => { const a = [...s]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.join(''); };
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// canvas that stays sharp on phones
+function makeCanvas(el, w, h) {
+  const c = document.createElement('canvas'), dpr = Math.min(2, devicePixelRatio || 1);
+  c.width = w * dpr; c.height = h * dpr; c.className = 'gcanvas'; c.style.aspectRatio = `${w}/${h}`;
+  const x = c.getContext('2d'); x.scale(dpr, dpr); el.appendChild(c);
+  const at = e => { const r = c.getBoundingClientRect(); return { x: (e.clientX - r.left) * w / r.width, y: (e.clientY - r.top) * h / r.height }; };
+  return { c, x, at };
+}
+
+/* ---------- "everyone plays their own round" games: results go in g.res[seat] ---------- */
+// each player's result sits in its own field (r0 / r1), so two people finishing at once can't overwrite each other
+const resWinner = g => g.r0 && g.r1 ? (g.r0.score === g.r1.score ? 'draw' : g.r0.score > g.r1.score ? 0 : 1) : null;
+function resStatus(g, who) {
+  const line = i => `${who(i)}: ${g['r' + i] ? g['r' + i].score : g.players[i] ? 'playing…' : 'waiting'}`;
+  return resWinner(g) !== null ? null : `${line(0)} · ${line(1)}`;
+}
+function roundShell(el, ctx, game) {
+  let run = null, c = ctx;
+  const inst = { update(nc) { c = nc; if (!run) idle(); }, destroy() { run?.stop(); run = null; } };
+  function results() {
+    const r = [c.g.r0, c.g.r1];
+    return `<div class="gres">${[0, 1].map(i => `<div><b>${esc(c.who(i))}</b><span>${r[i] ? r[i].score : '…'}</span>${r[i]?.words ? `<small>${r[i].words.slice().sort((a, b) => b.length - a.length).slice(0, 8).map(esc).join(', ')}</small>` : ''}</div>`).join('')}</div>`;
+  }
+  function idle() {
+    const s = c.seat, mine = s != null ? c.g['r' + s] : null;
+    if (s == null) el.innerHTML = `<p class="ghelp">Two people are already playing. You can watch the scores.</p>${results()}`;
+    else if (mine || resWinner(c.g) !== null) el.innerHTML = results();
+    else {
+      el.innerHTML = `<p class="ghelp">${game.help}</p><button class="gbig">Start</button>${results()}`;
+      const b = el.querySelector('.gbig');
+      b.onclick = async () => {
+        b.disabled = true; b.textContent = 'Loading…'; c.claim?.();
+        try { el.innerHTML = ''; run = await game.play(el, c, res => { run = null; c.commitResult(res); }); }
+        catch (e) { b.disabled = false; b.textContent = 'Start'; el.innerHTML = `<p class="ghelp">Couldn't load the game. Check your internet and try again.</p>`; }
+      };
+    }
+  }
+  idle();
+  return inst;
+}
+function timerBar(el, secs, onEnd) {
+  const bar = document.createElement('div'); bar.className = 'gtime'; bar.innerHTML = '<i></i><span></span>'; el.prepend(bar);
+  const end = Date.now() + secs * 1000;
+  const t = setInterval(() => {
+    const left = Math.max(0, end - Date.now());
+    bar.firstChild.style.width = (left / secs / 10) + '%'; bar.lastChild.textContent = Math.ceil(left / 1000) + 's';
+    if (!left) { clearInterval(t); onEnd(); }
+  }, 100);
+  return () => clearInterval(t);
+}
+
+/* ---------- Word Hunt: swipe through touching letters ---------- */
+const wordHunt = {
+  name: 'Word Hunt', arcade: true, status: resStatus, winnerOf: resWinner,
+  init: () => ({ grid: huntGrid() }),
+  mount: (el, ctx) => roundShell(el, ctx, {
+    help: 'Swipe across letters that touch (sideways and diagonally count) to make words of 3 or more letters. You have 80 seconds.',
+    async play(el, c, done) {
+      const dict = await loadWords(), grid = c.g.grid.toLowerCase();
+      let score = 0, path = [], dragging = false; const found = [];
+      el.innerHTML = `<div class="wh-top"><b class="wh-score">0</b><span class="wh-word"></span></div><div class="wh-grid">${[...grid].map((l, i) => `<div class="wh-t" data-t="${i}">${l.toUpperCase()}</div>`).join('')}</div><div class="wh-found"></div>`;
+      const tiles = [...el.querySelectorAll('.wh-t')], word = el.querySelector('.wh-word');
+      const paint = cls => { tiles.forEach((t, i) => t.className = 'wh-t' + (path.includes(i) ? ' on' + (cls ? ' ' + cls : '') : '')); word.textContent = path.map(i => grid[i]).join('').toUpperCase(); };
+      const tileAt = e => { const t = document.elementFromPoint(e.clientX, e.clientY)?.closest('.wh-t'); return t ? +t.dataset.t : -1; };
+      const gridEl = el.querySelector('.wh-grid');
+      gridEl.onpointerdown = e => { const i = tileAt(e); if (i < 0) return; dragging = true; path = [i]; paint(); gridEl.setPointerCapture(e.pointerId); };
+      gridEl.onpointermove = e => {
+        if (!dragging) return; const i = tileAt(e); if (i < 0) return;
+        const r = tiles[i].getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        if (Math.hypot(e.clientX - cx, e.clientY - cy) > r.width * .42) return;   // only the middle of a tile counts, so diagonals work
+        if (path.length > 1 && i === path[path.length - 2]) { path.pop(); paint(); }
+        else if (!path.includes(i) && adjacent(path[path.length - 1], i)) { path.push(i); paint(); }
+      };
+      gridEl.onpointerup = gridEl.onpointercancel = () => {
+        if (!dragging) return; dragging = false;
+        const w = path.map(i => grid[i]).join(''), ok = w.length >= 3 && dict.has(w) && !found.includes(w);
+        if (ok) { found.push(w); score += HUNT_PTS[w.length] || 2200; el.querySelector('.wh-score').textContent = score; el.querySelector('.wh-found').textContent = found.map(x => x.toUpperCase()).join('  '); }
+        paint(ok ? 'good' : found.includes(w) && w.length >= 3 ? 'old' : 'bad'); setTimeout(() => { path = []; paint(); }, 350);
+      };
+      const stop = timerBar(el, 80, () => { gridEl.onpointerdown = null; done({ score, words: found }); });
+      return { stop };
+    }
+  })
+};
+
+/* ---------- Anagrams: words from 6 letters ---------- */
+const anagrams = {
+  name: 'Anagrams', arcade: true, status: resStatus, winnerOf: resWinner,
+  init: async () => { await loadWords(); return { letters: shuffle(sixes[Math.floor(Math.random() * sixes.length)]) }; },
+  mount: (el, ctx) => roundShell(el, ctx, {
+    help: 'Tap letters (or type) to make words of 3 to 6 letters, then press Enter. You have 60 seconds.',
+    async play(el, c, done) {
+      const dict = await loadWords(); let letters = c.g.letters, pick = [], score = 0; const found = [];
+      el.innerHTML = `<div class="wh-top"><b class="wh-score">0</b><span class="wh-word"></span></div><div class="an-row"></div><div class="an-acts"><button data-a="back">⌫</button><button data-a="mix">Shuffle</button><button data-a="go" class="go">Enter</button></div><div class="wh-found"></div>`;
+      const row = el.querySelector('.an-row'), word = el.querySelector('.wh-word');
+      const paint = cls => { row.innerHTML = [...letters].map((l, i) => `<button class="an-t${pick.includes(i) ? ' used' : ''}" data-t="${i}">${l.toUpperCase()}</button>`).join(''); word.textContent = pick.map(i => letters[i]).join('').toUpperCase(); word.className = 'wh-word ' + (cls || ''); };
+      const submit = () => {
+        const w = pick.map(i => letters[i]).join(''), ok = w.length >= 3 && dict.has(w) && !found.includes(w);
+        if (ok) { found.push(w); score += ANA_PTS[w.length]; el.querySelector('.wh-score').textContent = score; el.querySelector('.wh-found').textContent = found.map(x => x.toUpperCase()).join('  '); }
+        paint(ok ? 'good' : 'bad'); setTimeout(() => { pick = []; paint(); }, 300);
+      };
+      row.onclick = e => { const t = e.target.closest('[data-t]'); if (t && !pick.includes(+t.dataset.t)) { pick.push(+t.dataset.t); paint(); } };
+      el.querySelector('.an-acts').onclick = e => { const a = e.target.closest('[data-a]')?.dataset.a; if (a === 'back') { pick.pop(); paint(); } if (a === 'mix') { pick = []; letters = shuffle(letters); paint(); } if (a === 'go') submit(); };
+      const key = e => {
+        if (e.target?.closest?.('input,textarea')) return;
+        if (e.key === 'Enter') { e.preventDefault(); submit(); } else if (e.key === 'Backspace') { pick.pop(); paint(); }
+        else if (/^[a-z]$/i.test(e.key)) { const i = [...letters].findIndex((l, k) => l === e.key.toLowerCase() && !pick.includes(k)); if (i >= 0) { pick.push(i); paint(); } }
+      };
+      addEventListener('keydown', key); paint();
+      const stopT = timerBar(el, 60, () => { removeEventListener('keydown', key); row.onclick = null; done({ score, words: found }); });
+      return { stop() { stopT(); removeEventListener('keydown', key); } };
+    }
+  })
+};
+
+/* ---------- Basketball: swipe up to shoot, 30 seconds ---------- */
+const basketball = {
+  name: 'Basketball', arcade: true, status: resStatus, winnerOf: resWinner,
+  init: () => ({}),
+  mount: (el, ctx) => roundShell(el, ctx, {
+    help: 'Swipe up from the ball to shoot. After 5 baskets the hoop starts moving. You have 30 seconds.',
+    async play(el, c, done) {
+      const W = 300, H = 420, R = 15, RIM = 116, HALF = 30; const { c: cv, x, at } = makeCanvas(el, W, H);
+      let ball = null, score = 0, hoop = W / 2, t0 = performance.now(), raf, start = null, over = false;
+      const reset = () => { ball = { x: W / 2, y: H - 50, vx: 0, vy: 0, fly: false, scored: false }; };
+      reset();
+      cv.onpointerdown = e => { if (!ball.fly) start = { ...at(e), t: performance.now() }; };
+      cv.onpointerup = e => {
+        if (!start || ball.fly || over) return; const p = at(e), dt = Math.max(60, performance.now() - start.t);
+        const dy = p.y - start.y, dx = p.x - start.x; start = null; if (dy > -25) return;
+        ball.vy = Math.max(-17.5, Math.min(-8, dy / dt * 9)); ball.vx = Math.max(-7, Math.min(7, dx / dt * 9)); ball.fly = true;
+      };
+      const frame = now => {
+        const tt = (now - t0) / 1000; if (score >= 5) hoop = W / 2 + Math.sin(tt * 1.6) * 85;
+        if (ball.fly) {
+          const py = ball.y; ball.vy += .5; ball.x += ball.vx; ball.y += ball.vy;
+          for (const rx of [hoop - HALF, hoop + HALF]) {   // bounce off the rim ends
+            const dx = ball.x - rx, dy = ball.y - RIM, d = Math.hypot(dx, dy);
+            if (d < R + 3 && d > 0) { const nx = dx / d, ny = dy / d, dot = ball.vx * nx + ball.vy * ny; if (dot < 0) { ball.vx -= 1.7 * dot * nx; ball.vy -= 1.7 * dot * ny; } ball.x = rx + nx * (R + 3); ball.y = RIM + ny * (R + 3); }
+          }
+          if (!ball.scored && ball.vy > 0 && py < RIM && ball.y >= RIM && Math.abs(ball.x - hoop) < HALF - 4) { ball.scored = true; score++; }
+          if (ball.y > H + 30 || ball.x < -40 || ball.x > W + 40) reset();
+        }
+        x.clearRect(0, 0, W, H); x.fillStyle = '#1d2733'; x.fillRect(0, 0, W, H);
+        x.fillStyle = '#eef2f6'; x.fillRect(hoop - 52, RIM - 78, 104, 66); x.strokeStyle = '#ff6b35'; x.lineWidth = 3; x.strokeRect(hoop - 20, RIM - 44, 40, 30);
+        x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = 1.5;
+        for (let k = 0; k <= 6; k++) { x.beginPath(); x.moveTo(hoop - HALF + k * 10, RIM); x.lineTo(hoop - HALF * .6 + k * 6, RIM + 34); x.stroke(); }
+        x.fillStyle = '#c8a27a'; x.fillRect(0, H - 22, W, 22);
+        drawBall(x, ball.x, ball.y, R);
+        x.strokeStyle = '#ff3b30'; x.lineWidth = 5; x.beginPath(); x.moveTo(hoop - HALF, RIM); x.lineTo(hoop + HALF, RIM); x.stroke();   // rim in front of the ball
+        x.fillStyle = '#fff'; x.font = 'bold 28px -apple-system,system-ui'; x.textAlign = 'center'; x.fillText(score, W / 2, 40);
+        if (!over) raf = requestAnimationFrame(frame);
+      };
+      raf = requestAnimationFrame(frame);
+      const stopT = timerBar(el, 30, () => { over = true; cancelAnimationFrame(raf); done({ score }); });
+      return { stop() { over = true; stopT(); cancelAnimationFrame(raf); } };
+    }
+  })
+};
+function drawBall(x, bx, by, r) {
+  x.fillStyle = '#f08a24'; x.beginPath(); x.arc(bx, by, r, 0, 7); x.fill();
+  x.strokeStyle = '#7a3a0c'; x.lineWidth = 1.5; x.beginPath(); x.arc(bx, by, r, 0, 7); x.moveTo(bx - r, by); x.lineTo(bx + r, by); x.moveTo(bx, by - r); x.lineTo(bx, by + r); x.stroke();
+}
+
+/* ---------- Darts and Archery: tap while the wobbling sight is on target, 9 shots ---------- */
+const DART_NUMS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+function dartScore(dx, dy, R) {   // board radius R stands for 170 mm
+  const d = Math.hypot(dx, dy) / R * 170; if (d > 170) return 0;
+  if (d < 6.35) return 50; if (d < 15.9) return 25;
+  const ang = (Math.atan2(dx, -dy) * 180 / Math.PI + 360 + 9) % 360, n = DART_NUMS[Math.floor(ang / 18)];
+  return d >= 99 && d < 107 ? n * 3 : d >= 162 ? n * 2 : n;
+}
+const arrowScore = (dx, dy, R) => { const d = Math.hypot(dx, dy); return d >= R ? 0 : 10 - Math.floor(d / (R / 10)); };
+function aimGame(kind) {
+  const archery = kind === 'archery';
+  return {
+    name: archery ? 'Archery' : 'Darts', arcade: true, status: resStatus, winnerOf: resWinner,
+    init: () => ({}),
+    mount: (el, ctx) => roundShell(el, ctx, {
+      help: archery ? 'The sight wobbles and the wind pushes your arrow. Tap to shoot when you\'re lined up. 9 arrows, highest total wins.'
+        : 'The sight wobbles around the board. Tap to throw when it\'s where you want. Rings: thin outer = double, thin inner = triple, center = 50. 9 darts.',
+      async play(el, c, done) {
+        const S = 300, CX = 150, CY = 150, R = 130; const { c: cv, x } = makeCanvas(el, S, S + 40);
+        let score = 0, shots = [], left = 9, t0 = performance.now(), raf, wind = 0, msg = '';
+        const newWind = () => { wind = archery ? Math.round((Math.random() * 2 - 1) * 30) : 0; };
+        newWind();
+        const sight = tt => ({ x: CX + Math.sin(tt * 1.25) * 58 + Math.sin(tt * 3.1) * 12, y: CY + Math.sin(tt * 1.7 + 1) * 52 + Math.cos(tt * 2.6) * 10 });
+        cv.onpointerdown = () => {
+          if (!left) return; const s = sight((performance.now() - t0) / 1000);
+          const hx = s.x + wind + (Math.random() * 2 - 1) * 4, hy = s.y + (Math.random() * 2 - 1) * 4;
+          const pts = archery ? arrowScore(hx - CX, hy - CY, R) : dartScore(hx - CX, hy - CY, R);
+          shots.push([hx, hy]); score += pts; left--; msg = pts ? `+${pts}` : 'Miss'; newWind();
+          if (!left) setTimeout(() => { cancelAnimationFrame(raf); done({ score }); }, 700);
+        };
+        const frame = now => {
+          const tt = (now - t0) / 1000; x.clearRect(0, 0, S, S + 40);
+          x.fillStyle = archery ? '#7fb6d9' : '#1c1c1e'; x.fillRect(0, 0, S, S + 40);
+          archery ? drawTarget(x, CX, CY, R) : drawDartboard(x, CX, CY, R);
+          for (const [hx, hy] of shots) { x.fillStyle = archery ? '#222' : '#ffd60a'; x.beginPath(); x.arc(hx, hy, 3.5, 0, 7); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1; x.stroke(); }
+          if (left) { const s = sight(tt); x.strokeStyle = '#30d158'; x.lineWidth = 2; x.beginPath(); x.arc(s.x, s.y, 10, 0, 7); x.moveTo(s.x - 16, s.y); x.lineTo(s.x + 16, s.y); x.moveTo(s.x, s.y - 16); x.lineTo(s.x, s.y + 16); x.stroke(); }
+          x.fillStyle = '#fff'; x.font = 'bold 15px -apple-system,system-ui'; x.textAlign = 'left';
+          x.fillText(`Score ${score}`, 10, S + 26); x.textAlign = 'right'; x.fillText(`${left} left`, S - 10, S + 26);
+          x.textAlign = 'center'; if (archery) x.fillText(wind ? `Wind ${wind > 0 ? '→' : '←'} ${Math.abs(wind)}` : 'No wind', CX, S + 26); else if (msg) x.fillText(msg, CX, S + 26);
+          raf = requestAnimationFrame(frame);
+        };
+        raf = requestAnimationFrame(frame);
+        return { stop() { cancelAnimationFrame(raf); } };
+      }
+    })
+  };
+}
+function drawDartboard(x, cx, cy, R) {
+  const k = R / 170, ring = (r, col) => { x.fillStyle = col; x.beginPath(); x.arc(cx, cy, r * k, 0, 7); x.fill(); };
+  ring(195, '#111');
+  for (let i = 0; i < 20; i++) {
+    const a0 = (i * 18 - 9 - 90) * Math.PI / 180, a1 = a0 + Math.PI / 10;
+    const wedge = (r0, r1, col) => { x.fillStyle = col; x.beginPath(); x.arc(cx, cy, r1 * k, a0, a1); x.arc(cx, cy, r0 * k, a1, a0, true); x.fill(); };
+    const dark = i % 2 === 0;
+    wedge(0, 170, dark ? '#1f1f1f' : '#f3e6c4'); wedge(162, 170, dark ? '#d62e2e' : '#1f9d55'); wedge(99, 107, dark ? '#d62e2e' : '#1f9d55');
+    const am = (i * 18 - 90) * Math.PI / 180; x.fillStyle = '#fff'; x.font = `bold ${11}px system-ui`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(DART_NUMS[i], cx + Math.cos(am) * 183 * k, cy + Math.sin(am) * 183 * k);
+  }
+  ring(15.9, '#1f9d55'); ring(6.35, '#d62e2e'); x.textBaseline = 'alphabetic';
+}
+function drawTarget(x, cx, cy, R) {
+  const cols = ['#fff', '#fff', '#222', '#222', '#2f80ed', '#2f80ed', '#eb3b3b', '#eb3b3b', '#f6c544', '#f6c544'];
+  x.fillStyle = '#8a5a2b'; x.fillRect(cx - 6, cy + R - 4, 12, 40);
+  for (let i = 0; i < 10; i++) { x.fillStyle = cols[i]; x.beginPath(); x.arc(cx, cy, R * (10 - i) / 10, 0, 7); x.fill(); x.strokeStyle = i < 2 ? '#bbb' : 'rgba(255,255,255,.35)'; x.lineWidth = 1; x.stroke(); }
+}
+
+/* ---------- 8-Ball pool: drag back from anywhere to aim, release to shoot ---------- */
+const PW = 560, PH = 290, PR = 9, RAIL = 22;
+const POCKETS = [[RAIL, RAIL], [PW / 2, RAIL - 4], [PW - RAIL, RAIL], [RAIL, PH - RAIL], [PW / 2, PH - RAIL + 4], [PW - RAIL, PH - RAIL]];
+const CUE0 = [PW * .25, PH / 2];
+function rack() {
+  const order = [1, 9, 2, 10, 8, 3, 11, 4, 12, 5, 13, 6, 14, 7, 15], pos = Array(32).fill(-1); pos[0] = CUE0[0]; pos[1] = CUE0[1];
+  let k = 0; for (let row = 0; row < 5; row++) for (let j = 0; j <= row; j++) { const b = order[k++]; pos[b * 2] = PW * .7 + row * PR * 1.76; pos[b * 2 + 1] = PH / 2 + (j - row / 2) * PR * 2.04; }
+  return pos;
+}
+const unpack = f => Array.from({ length: 16 }, (_, i) => ({ x: f[i * 2], y: f[i * 2 + 1], vx: 0, vy: 0, in: f[i * 2] < 0 }));
+const pack = B => B.flatMap(b => b.in ? [-1, -1] : [Math.round(b.x * 10) / 10, Math.round(b.y * 10) / 10]);
+function poolStep(B) {   // one physics tick; returns true while anything moves
+  let moving = false;
+  for (const b of B) {
+    if (b.in) continue;
+    b.x += b.vx; b.y += b.vy; b.vx *= .987; b.vy *= .987;
+    if (Math.hypot(b.vx, b.vy) < .03) b.vx = b.vy = 0; else moving = true;
+    if (POCKETS.some(([px, py]) => Math.hypot(b.x - px, b.y - py) < 15)) { b.in = true; b.vx = b.vy = 0; continue; }
+    if (b.x < RAIL + PR) { b.x = RAIL + PR; b.vx = -b.vx * .8; } if (b.x > PW - RAIL - PR) { b.x = PW - RAIL - PR; b.vx = -b.vx * .8; }
+    if (b.y < RAIL + PR) { b.y = RAIL + PR; b.vy = -b.vy * .8; } if (b.y > PH - RAIL - PR) { b.y = PH - RAIL - PR; b.vy = -b.vy * .8; }
+  }
+  for (let i = 0; i < 16; i++) for (let j = i + 1; j < 16; j++) {
+    const a = B[i], b = B[j]; if (a.in || b.in) continue;
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy); if (d >= PR * 2 || d === 0) continue;
+    const nx = dx / d, ny = dy / d, rel = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny, push = (PR * 2 - d) / 2;
+    a.x -= nx * push; a.y -= ny * push; b.x += nx * push; b.y += ny * push;
+    if (rel > 0) { const k = rel * .97; a.vx -= k * nx; a.vy -= k * ny; b.vx += k * nx; b.vy += k * ny; moving = true; }
+  }
+  return moving;
+}
+function poolShoot(flat, angle, power) { const B = unpack(flat); B[0].vx = Math.cos(angle) * power * 16; B[0].vy = Math.sin(angle) * power * 16; return B; }
+function poolSettle(B) { for (let i = 0; i < 6000 && poolStep(B); i++); return B; }
+const kindOf = i => i === 0 ? 'cue' : i === 8 ? 'eight' : i < 8 ? 'solid' : 'stripe';
+function poolRules(g, seat, before, B) {
+  const now = B.map((b, i) => b.in && before[i * 2] >= 0 ? i : -1).filter(i => i >= 0);
+  const cueIn = now.includes(0), groups = [...(g.groups || ['', ''])];
+  const left = grp => B.filter((b, i) => !b.in && kindOf(i) === grp).length;
+  if (now.includes(8)) {
+    const win = !cueIn && groups[seat] && left(groups[seat]) === 0;
+    return { groups, turn: seat, winner: win ? seat : 1 - seat, note: win ? 'sank the 8 ball' : 'sank the 8 ball too early' };
+  }
+  const objs = now.filter(i => i !== 0);
+  if (!groups[seat] && objs.length && !cueIn) { groups[seat] = kindOf(objs[0]); groups[1 - seat] = groups[seat] === 'solid' ? 'stripe' : 'solid'; }
+  const mine = objs.filter(i => kindOf(i) === groups[seat] || !groups[seat]);
+  if (cueIn) {   // scratch: cue goes back to the start spot, nudged off any ball sitting there
+    const c = B[0]; c.in = false; c.x = CUE0[0]; c.y = CUE0[1];
+    while (B.some((b, i) => i && !b.in && Math.hypot(b.x - c.x, b.y - c.y) < PR * 2)) c.y += PR * 2;
+  }
+  return { groups, turn: !cueIn && mine.length ? seat : 1 - seat, winner: null, note: cueIn ? 'scratched' : mine.length ? 'potted a ball' : '' };
+}
+const BALL_COL = ['#fff', '#f2c230', '#1f5fd1', '#d93030', '#6b3fa0', '#f07c1f', '#1f8f4e', '#8a1f1f', '#111'];
+function drawPool(x, B, aim) {
+  x.fillStyle = '#5b3417'; x.fillRect(0, 0, PW, PH); x.fillStyle = '#1b7a4a'; x.fillRect(RAIL, RAIL, PW - RAIL * 2, PH - RAIL * 2);
+  x.fillStyle = '#111'; for (const [px, py] of POCKETS) { x.beginPath(); x.arc(px, py, 13, 0, 7); x.fill(); }
+  if (aim) {
+    const c = B[0]; x.strokeStyle = 'rgba(255,255,255,.6)'; x.setLineDash([6, 6]); x.beginPath(); x.moveTo(c.x, c.y); x.lineTo(c.x + Math.cos(aim.a) * 600, c.y + Math.sin(aim.a) * 600); x.stroke(); x.setLineDash([]);
+    x.strokeStyle = '#d8b57a'; x.lineWidth = 5; const back = 14 + aim.p * 60; x.beginPath(); x.moveTo(c.x - Math.cos(aim.a) * back, c.y - Math.sin(aim.a) * back); x.lineTo(c.x - Math.cos(aim.a) * (back + 170), c.y - Math.sin(aim.a) * (back + 170)); x.stroke(); x.lineWidth = 1;
+  }
+  B.forEach((b, i) => {
+    if (b.in) return; const col = BALL_COL[i > 8 ? i - 8 : i];
+    x.fillStyle = i > 8 ? '#fff' : col; x.beginPath(); x.arc(b.x, b.y, PR, 0, 7); x.fill();
+    if (i > 8) { x.save(); x.beginPath(); x.arc(b.x, b.y, PR, 0, 7); x.clip(); x.fillStyle = col; x.fillRect(b.x - PR, b.y - PR * .55, PR * 2, PR * 1.1); x.restore(); }
+    if (i) { x.fillStyle = '#fff'; x.beginPath(); x.arc(b.x, b.y, PR * .45, 0, 7); x.fill(); x.fillStyle = '#111'; x.font = 'bold 7px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(i, b.x, b.y + .5); }
+  });
+  x.textBaseline = 'alphabetic';
+}
+const pool = {
+  name: '8-Ball', arcade: true,
+  init: () => ({ balls: rack(), groups: ['', ''], shot: null }),
+  status(g, who) {
+    if (g.winner !== null) return null;
+    const grp = i => g.groups?.[i] ? ` (${g.groups[i] === 'solid' ? 'solids' : 'stripes'})` : '';
+    return `${who(0)}${grp(0)} vs ${who(1)}${grp(1)} · ${!g.players[g.turn] ? 'anyone can take the next shot' : `${who(g.turn)}${who(g.turn) === 'You' ? 'r' : "'s"} shot`}${g.shot?.note ? ` · last shot: ${who(g.shot.by)} ${g.shot.note}` : ''}`;
+  },
+  mount(el, ctx) {
+    let c = ctx, B = unpack(c.g.balls), aim = null, drag = null, anim = null, seenShot = c.g.shot?.n || 0;
+    const { c: cv, x, at } = makeCanvas(el, PW, PH);
+    const draw = () => drawPool(x, B, aim);
+    const play = (pre, a, p, then) => {   // animate a shot from the starting spots
+      B = poolShoot(pre, a, p); aim = null;
+      const tick = () => { let m = false; for (let k = 0; k < 2; k++) m = poolStep(B) || m; draw(); if (m) anim = requestAnimationFrame(tick); else { anim = null; then(); } };
+      anim = requestAnimationFrame(tick);
+    };
+    cv.onpointerdown = e => { if (!c.myTurn || anim) return; drag = at(e); cv.setPointerCapture(e.pointerId); };
+    cv.onpointermove = e => {
+      if (!drag) return; const p = at(e), dx = drag.x - p.x, dy = drag.y - p.y, len = Math.hypot(dx, dy);
+      aim = len < 6 ? null : { a: Math.atan2(dy, dx), p: Math.min(1, len / 180) }; draw();
+    };
+    cv.onpointerup = () => {
+      const a = aim; drag = null; if (!a || !c.myTurn || anim) { aim = null; draw(); return; }
+      const pre = pack(B), seat = c.seat, n = (c.g.shot?.n || 0) + 1;
+      seenShot = n;
+      play(pre, a.a, a.p, () => {
+        const r = poolRules(c.g, seat, pre, B); draw();
+        c.commit({ balls: pack(B), groups: r.groups, turn: r.turn, winner: r.winner, shot: { n, a: a.a, p: a.p, pre, by: seat, note: r.note } });
+      });
+    };
+    draw();
+    return {
+      update(nc) {
+        c = nc; const s = c.g.shot;
+        if (s && s.n > seenShot && !anim) { seenShot = s.n; const fin = c.g.balls; play(s.pre, s.a, s.p, () => { B = unpack(fin); draw(); }); }   // replay their shot
+        else if (!anim) { B = unpack(c.g.balls); draw(); }
+      },
+      destroy() { cancelAnimationFrame(anim); }
+    };
+  }
+};
+
+/* ---------- Cup Pong: swipe up to throw, 2 throws a turn ---------- */
+const CUPS = [[-.22, .94], [0, .94], [.22, .94], [-.11, .86], [.11, .86], [0, .78]];
+const CUP_U = .09, CUP_D = .045;
+function cupLand(dx, dy) { const L = -dy; if (L < 20) return null; const d = Math.min(1.25, L / 280); return { u: Math.max(-1, Math.min(1, dx / L * d * 1.4)), d }; }
+const cupHit = (cups, land) => land ? CUPS.findIndex(([u, d], i) => cups[i] === '1' && Math.abs(land.u - u) < CUP_U && Math.abs(land.d - d) < CUP_D) : -1;
+const cupPong = {
+  name: 'Cup Pong', arcade: true,
+  init: () => ({ cups: ['111111', '111111'], throws: 2, last: null }),
+  status(g, who) {
+    if (g.winner !== null) return null;
+    const n = i => (g.cups[i].match(/1/g) || []).length;
+    return `${who(0)}: ${n(0)} cups left · ${who(1)}: ${n(1)} cups left · ${!g.players[g.turn] ? 'anyone can throw next' : `${who(g.turn)}${who(g.turn) === 'You' ? 'r' : "'s"} turn`} (${g.throws} throw${g.throws > 1 ? 's' : ''})${g.last ? ` · ${who(g.last.by)} ${g.last.hit >= 0 ? 'made one! 🎯' : 'missed'}` : ''}`;
+  },
+  mount(el, ctx) {
+    const W = 300, H = 420, TOP = 70, BOT = 380; let c = ctx, start = null, fly = null, raf;
+    const { c: cv, x, at } = makeCanvas(el, W, H);
+    const scr = (u, d) => { const s = 1 - .58 * d; return { x: W / 2 + u * 120 * s, y: BOT - d * (BOT - TOP), s }; };
+    const target = () => c.g.cups[c.seat == null ? 1 : 1 - c.seat];
+    const draw = () => {
+      x.fillStyle = '#16202b'; x.fillRect(0, 0, W, H);
+      const a = scr(-1, 1.08), b = scr(1, 1.08), p = scr(1, -.05), q = scr(-1, -.05);
+      x.fillStyle = '#2d6a4f'; x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(b.x, b.y); x.lineTo(p.x, p.y); x.lineTo(q.x, q.y); x.fill();
+      x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke();
+      CUPS.slice().reverse().forEach(([u, d], ri) => {
+        const i = CUPS.length - 1 - ri; if (target()[i] !== '1') return; const s = scr(u, d), r = 24 * s.s;
+        x.fillStyle = '#e63946'; x.beginPath(); x.moveTo(s.x - r, s.y - r * .2); x.lineTo(s.x - r * .7, s.y + r * 1.1); x.lineTo(s.x + r * .7, s.y + r * 1.1); x.lineTo(s.x + r, s.y - r * .2); x.fill();
+        x.fillStyle = '#fff'; x.beginPath(); x.ellipse(s.x, s.y - r * .2, r, r * .32, 0, 0, 7); x.fill(); x.fillStyle = '#a4161a'; x.beginPath(); x.ellipse(s.x, s.y - r * .17, r * .82, r * .24, 0, 0, 7); x.fill();
+      });
+      const bp = fly ? fly.pos : { x: W / 2, y: H - 22, r: 11 };
+      x.fillStyle = '#fff'; x.beginPath(); x.arc(bp.x, bp.y, bp.r, 0, 7); x.fill(); x.strokeStyle = '#ccc'; x.lineWidth = 1; x.stroke();
+      if (c.myTurn && !fly) { x.fillStyle = 'rgba(255,255,255,.7)'; x.font = '13px system-ui'; x.textAlign = 'center'; x.fillText('Swipe up from the ball to throw', W / 2, H - 44); }
+    };
+    cv.onpointerdown = e => { if (c.myTurn && !fly) { start = at(e); cv.setPointerCapture(e.pointerId); } };
+    cv.onpointerup = e => {
+      if (!start || fly || !c.myTurn) return; const p = at(e), land = cupLand(p.x - start.x, p.y - start.y); start = null; if (!land) return;
+      const end = scr(land.u, land.d), t0 = performance.now(), seat = c.seat;
+      fly = { pos: { x: W / 2, y: H - 22, r: 11 } };
+      const tick = now => {
+        const k = Math.min(1, (now - t0) / 650), s = 1 - .58 * land.d * k;
+        fly.pos = { x: W / 2 + (end.x - W / 2) * k, y: (H - 22) + (end.y - (H - 22)) * k - Math.sin(k * Math.PI) * 140, r: 11 * s };
+        draw(); if (k < 1) { raf = requestAnimationFrame(tick); return; }
+        const g = c.g, t = 1 - seat, hit = cupHit(g.cups[t], land), cups = [...g.cups];
+        if (hit >= 0) cups[t] = cups[t].slice(0, hit) + '0' + cups[t].slice(hit + 1);
+        const won = !cups[t].includes('1'), throws = g.throws - 1;
+        fly = null; c.commit({ cups, last: { by: seat, hit }, throws: won || throws > 0 ? throws : 2, turn: won || throws > 0 ? seat : t, winner: won ? seat : null });
+      };
+      raf = requestAnimationFrame(tick);
+    };
+    draw();
+    return { update(nc) { c = nc; if (!fly) draw(); }, destroy() { cancelAnimationFrame(raf); } };
+  }
+};
+
+const ARCADE = { hunt: wordHunt, anagrams, pool, cuppong: cupPong, hoops: basketball, darts: aimGame('darts'), archery: aimGame('archery') };
+
+return ARCADE;
+})();
+Object.assign(GAMES, ARCADE);
 // how each side is shown in the "who vs who" line
-const SIDES = { ttt: ['X', 'O'], c4: ['🟡', '🔴'], gomoku: ['⚫', '⚪'], checkers: ['🔴', '⚫'], reversi: ['⚫', '⚪'], chess: ['♔ White', '♚ Black'], mancala: ['🔵', '🔴'], dots: ['🟦', '🟥'], sea: ['🚢', '⛴️'] };
-const GAME_ICONS = { ttt: '❌', c4: '🟡', gomoku: '⚫', checkers: '🔴', reversi: '⚪', chess: '♟️', mancala: '🫘', dots: '🔲', sea: '🚢' };
-let game = null, gameSeen = null, gameUi = {};
-const setGameOpen = on => { $('gamePanel').classList.toggle('hidden', !on); $('call').classList.toggle('gaming', on); if (on) paintGame(); };
+const SIDES = { hunt: ['🔤', '🔤'], anagrams: ['🔀', '🔀'], pool: ['🎱', '🎱'], cuppong: ['🔴', '🔵'], hoops: ['🏀', '🏀'], darts: ['🎯', '🎯'], archery: ['🏹', '🏹'], ttt: ['X', 'O'], c4: ['🟡', '🔴'], gomoku: ['⚫', '⚪'], checkers: ['🔴', '⚫'], reversi: ['⚫', '⚪'], chess: ['♔ White', '♚ Black'], mancala: ['🔵', '🔴'], dots: ['🟦', '🟥'], sea: ['🚢', '⛴️'] };
+const GAME_ICONS = { hunt: '🔤', anagrams: '🔀', pool: '🎱', cuppong: '🥤', hoops: '🏀', darts: '🎯', archery: '🏹', ttt: '❌', c4: '🟡', gomoku: '⚫', checkers: '🔴', reversi: '⚪', chess: '♟️', mancala: '🫘', dots: '🔲', sea: '🚢' };
+let game = null, gameSeen = null, gameUi = {}, arcadeOn = null;   // arcadeOn: the live canvas/round for arcade games
+const setGameOpen = on => { if (!on && !call) { arcadeOn?.inst?.destroy(); arcadeOn = null; } $('gamePanel').classList.toggle('hidden', !on); $('call').classList.toggle('gaming', on); if (on) paintGame(); };
 function onGameChange(g) {
   game = g || null;
   const key = g ? g.type + g.startedAt : null;
-  if (key !== gameSeen) gameUi = {};
+  if (key !== gameSeen) { gameUi = {}; arcadeOn?.inst?.destroy(); arcadeOn = null; }
   if (g && key !== gameSeen && g.by !== me.uid) { setGameOpen(true); toast(`${firstName(g.by)} started ${GAMES[g.type]?.name || 'a game'}`, 'Tap the board to play.'); }
   gameSeen = key; paintGame();
 }
 async function saveGame(g) { try { await updateDoc(doc(db, 'calls', call.id), { game: g ?? deleteField() }); } catch (e) { toast("Couldn't update the game", e.message); } }
-function startGame(type) { saveGame({ type, ...GAMES[type].init(), players: [me.uid, null], turn: 0, winner: null, by: me.uid, startedAt: Date.now() }); }
+async function startGame(type) {
+  let st; try { st = await GAMES[type].init(); } catch (e) { return toast("Couldn't start that game", 'Check your internet and try again.'); }
+  saveGame({ type, ...st, players: [me.uid, null], turn: 0, winner: null, by: me.uid, startedAt: Date.now() });
+}
+// what an arcade game can see and do; the first other person to play takes seat 2
+function arcadeCtx(g) {
+  const seat = g.players[0] === me.uid ? 0 : g.players[1] === me.uid ? 1 : !g.players[1] ? 1 : null;
+  const who = i => g.players[i] ? (g.players[i] === me.uid ? 'You' : firstName(g.players[i])) : 'Waiting…';
+  const claim = () => seat === 1 && !(game || g).players[1] ? { 'game.players': [g.players[0], me.uid] } : {};
+  return { g, seat, who, myTurn: seat !== null && g.turn === seat && g.winner === null,
+    claim: () => { const c = claim(); if (Object.keys(c).length) updateDoc(doc(db, 'calls', call.id), c).catch(() => {}); },
+    commit: patch => { const cur = game || g, players = [...cur.players]; if (seat === 1 && !players[1]) players[1] = me.uid; saveGame({ ...cur, ...patch, players }); },
+    commitResult: r => updateDoc(doc(db, 'calls', call.id), { [`game.r${seat}`]: r, ...claim() }).catch(e => toast("Couldn't save your score", e.message)) };
+}
 const mySeat = g => g.players[0] === me.uid ? 0 : g.players[1] === me.uid ? 1 : g.players[1] ? 0 : 1;   // watchers see seat 0
 function playMove(i) {
   const g = game; if (!g || g.winner !== null || !GAMES[g.type]) return;
@@ -2712,11 +3152,12 @@ function playMove(i) {
 function paintGame() {
   const body = $('gpBody'); if (!body) return;
   if (!game) {
-    body.innerHTML = `<h3>Play a game</h3><div class="gpick">${Object.entries(GAMES).map(([k, v]) => `<button data-g="${k}"><span>${GAME_ICONS[k]}</span>${v.name}</button>`).join('')}</div>`;
+    body.innerHTML = `<h3>Play a game</h3><div class="gpick">${Object.entries(GAMES).sort((a, b) => !!b[1].arcade - !!a[1].arcade).map(([k, v]) => `<button data-g="${k}"><span>${GAME_ICONS[k]}</span>${v.name}</button>`).join('')}</div>`;
     body.querySelectorAll('[data-g]').forEach(b => b.onclick = () => startGame(b.dataset.g));
     return;
   }
   const g = game, G = GAMES[g.type]; if (!G) return;
+  if (G.mount) return paintArcade(body, g, G);
   if (g.type === 'chess') loadChess().then(() => { if (game === g && body.querySelector('.loading')) paintGame(); }).catch(() => toast("Couldn't load chess", 'Check your internet and try again.'));
   const who = i => g.players[i] ? (g.players[i] === me.uid ? 'You' : firstName(g.players[i])) : 'Waiting…';
   const stat = g.winner === 'draw' ? "It's a draw!" : g.winner !== null ? `${who(g.winner)} won! 🎉`
@@ -2726,6 +3167,16 @@ function paintGame() {
     <div class="gb ${g.type} ${v.cls}" style="--cols:${v.cols || 8}">${v.html}</div>${v.info ? `<div class="gstat">${esc(v.info)}</div>` : ''}<div class="gstat">${esc(stat)}</div>
     <div class="gacts"><button id="gpAgain">New game</button><button id="gpPick">Other game</button><button id="gpEnd">End</button></div>`;
   body.querySelectorAll('[data-i]').forEach(b => b.onclick = () => playMove(+b.dataset.i));
+  $('gpAgain').onclick = () => startGame(g.type); $('gpPick').onclick = $('gpEnd').onclick = () => saveGame(null);
+}
+function paintArcade(body, g, G) {
+  const ctx = arcadeCtx(g), winner = G.winnerOf ? G.winnerOf(g) : g.winner, key = g.type + g.startedAt;
+  const stat = winner === 'draw' ? "It's a draw!" : winner !== null ? `${ctx.who(winner)} won! 🎉` : G.status ? G.status(g, ctx.who) : '';
+  if (!arcadeOn || arcadeOn.key !== key) { arcadeOn?.inst?.destroy(); const el = document.createElement('div'); el.className = 'gcustom'; arcadeOn = { key, el, inst: null }; }
+  body.innerHTML = `<h3>${G.name}</h3><div id="gcHost"></div><div class="gstat">${esc(stat)}</div>
+    <div class="gacts"><button id="gpAgain">New game</button><button id="gpPick">Other game</button><button id="gpEnd">End</button></div>`;
+  $('gcHost').replaceWith(arcadeOn.el);
+  if (!arcadeOn.inst) arcadeOn.inst = G.mount(arcadeOn.el, ctx); else arcadeOn.inst.update(ctx);
   $('gpAgain').onclick = () => startGame(g.type); $('gpPick').onclick = $('gpEnd').onclick = () => saveGame(null);
 }
 $('gamesBtn').onclick = () => setGameOpen($('gamePanel').classList.contains('hidden'));
