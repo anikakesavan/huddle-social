@@ -531,6 +531,9 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
 .ghelp{font-size:14px;opacity:.9;margin:6px 0 12px;line-height:1.4}.gbig{padding:12px 34px;border-radius:14px;background:#30d158;color:#000;font-weight:800;font-size:17px}
 .gres{display:flex;gap:10px;justify-content:center;margin-top:12px}.gres>div{flex:1;background:rgba(255,255,255,.08);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:2px}.gres span{font-size:24px;font-weight:800}.gres small{font-size:11px;opacity:.75;text-transform:uppercase}
 .gtime{position:relative;height:22px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin-bottom:8px}.gtime i{position:absolute;inset:0 auto 0 0;background:#30d158;transition:width .1s linear}.gtime span{position:relative;font-size:12px;font-weight:700;line-height:22px}
+.wd-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;width:min(250px,70%);margin:0 auto}.wd-t{aspect-ratio:1;display:grid;place-items:center;border:2px solid rgba(128,128,128,.35);border-radius:6px;font-weight:800;font-size:22px}.wd-t.typed{border-color:rgba(128,128,128,.8)}.wd-t.g,.wd-kb .g{background:#34a853;border-color:#34a853;color:#fff}.wd-t.y,.wd-kb .y{background:#e5b50d;border-color:#e5b50d;color:#fff}.wd-t.x,.wd-kb .x{background:#787c7e;border-color:#787c7e;color:#fff}
+.wd-msg{min-height:22px;text-align:center;font-weight:600;margin:6px 0}.wd-kb{display:flex;flex-direction:column;gap:5px;align-items:center}.wd-kb>div{display:flex;gap:4px}.wd-kb button{min-width:28px;height:40px;padding:0 4px;border:0;border-radius:6px;background:rgba(128,128,128,.25);color:inherit;font-weight:700;font-size:14px;cursor:pointer}.wd-kb button.wide{min-width:52px;font-size:12px}
+.ra-n{opacity:.7;font-weight:600}.ra-q{font-size:22px;font-weight:800;text-align:center;margin:14px 0}.ra-f{display:flex;gap:8px}.ra-f input{flex:1;font:inherit;font-size:17px;padding:10px 14px;border-radius:12px;border:1px solid rgba(128,128,128,.4);background:transparent;color:inherit}.ra-f button{border:0;border-radius:12px;padding:0 18px;background:#0a84ff;color:#fff;font-weight:700}.ra-res{min-height:24px;text-align:center;margin-top:12px}.ra-res .good{color:#30d158}.ra-res .bad{color:#ff453a}
 .wh-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;min-height:30px}.wh-score{font-size:24px}.wh-word{font-size:20px;font-weight:800;letter-spacing:2px}
 .wh-word.good{color:#30d158}.wh-word.bad{color:#ff453a}
 .wh-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:min(300px,100%);margin:0 auto;touch-action:none;user-select:none}
@@ -2829,121 +2832,6 @@ const anagrams = {
   })
 };
 
-/* ---------- Basketball: swipe up to shoot, 30 seconds ---------- */
-const basketball = {
-  name: 'Basketball', arcade: true, status: resStatus, winnerOf: resWinner,
-  init: () => ({}),
-  mount: (el, ctx) => roundShell(el, ctx, {
-    help: 'Swipe up from the ball to shoot. After 5 baskets the hoop starts moving. You have 30 seconds.',
-    async play(el, c, done) {
-      const W = 300, H = 420, R = 15, RIM = 116, HALF = 30; const { c: cv, x, at } = makeCanvas(el, W, H);
-      let ball = null, score = 0, hoop = W / 2, t0 = performance.now(), raf, start = null, over = false;
-      const reset = () => { ball = { x: W / 2, y: H - 50, vx: 0, vy: 0, fly: false, scored: false }; };
-      reset();
-      cv.onpointerdown = e => { if (!ball.fly) start = { ...at(e), t: performance.now() }; };
-      cv.onpointerup = e => {
-        if (!start || ball.fly || over) return; const p = at(e), dt = Math.max(60, performance.now() - start.t);
-        const dy = p.y - start.y, dx = p.x - start.x; start = null; if (dy > -25) return;
-        ball.vy = Math.max(-17.5, Math.min(-8, dy / dt * 9)); ball.vx = Math.max(-7, Math.min(7, dx / dt * 9)); ball.fly = true;
-      };
-      const frame = now => {
-        const tt = (now - t0) / 1000; if (score >= 5) hoop = W / 2 + Math.sin(tt * 1.6) * 85;
-        if (ball.fly) {
-          const py = ball.y; ball.vy += .5; ball.x += ball.vx; ball.y += ball.vy;
-          for (const rx of [hoop - HALF, hoop + HALF]) {   // bounce off the rim ends
-            const dx = ball.x - rx, dy = ball.y - RIM, d = Math.hypot(dx, dy);
-            if (d < R + 3 && d > 0) { const nx = dx / d, ny = dy / d, dot = ball.vx * nx + ball.vy * ny; if (dot < 0) { ball.vx -= 1.7 * dot * nx; ball.vy -= 1.7 * dot * ny; } ball.x = rx + nx * (R + 3); ball.y = RIM + ny * (R + 3); }
-          }
-          if (!ball.scored && ball.vy > 0 && py < RIM && ball.y >= RIM && Math.abs(ball.x - hoop) < HALF - 4) { ball.scored = true; score++; }
-          if (ball.y > H + 30 || ball.x < -40 || ball.x > W + 40) reset();
-        }
-        x.clearRect(0, 0, W, H); x.fillStyle = '#1d2733'; x.fillRect(0, 0, W, H);
-        x.fillStyle = '#eef2f6'; x.fillRect(hoop - 52, RIM - 78, 104, 66); x.strokeStyle = '#ff6b35'; x.lineWidth = 3; x.strokeRect(hoop - 20, RIM - 44, 40, 30);
-        x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = 1.5;
-        for (let k = 0; k <= 6; k++) { x.beginPath(); x.moveTo(hoop - HALF + k * 10, RIM); x.lineTo(hoop - HALF * .6 + k * 6, RIM + 34); x.stroke(); }
-        x.fillStyle = '#c8a27a'; x.fillRect(0, H - 22, W, 22);
-        drawBall(x, ball.x, ball.y, R);
-        x.strokeStyle = '#ff3b30'; x.lineWidth = 5; x.beginPath(); x.moveTo(hoop - HALF, RIM); x.lineTo(hoop + HALF, RIM); x.stroke();   // rim in front of the ball
-        x.fillStyle = '#fff'; x.font = 'bold 28px -apple-system,system-ui'; x.textAlign = 'center'; x.fillText(score, W / 2, 40);
-        if (!over) raf = requestAnimationFrame(frame);
-      };
-      raf = requestAnimationFrame(frame);
-      const stopT = timerBar(el, 30, () => { over = true; cancelAnimationFrame(raf); done({ score }); });
-      return { stop() { over = true; stopT(); cancelAnimationFrame(raf); } };
-    }
-  })
-};
-function drawBall(x, bx, by, r) {
-  x.fillStyle = '#f08a24'; x.beginPath(); x.arc(bx, by, r, 0, 7); x.fill();
-  x.strokeStyle = '#7a3a0c'; x.lineWidth = 1.5; x.beginPath(); x.arc(bx, by, r, 0, 7); x.moveTo(bx - r, by); x.lineTo(bx + r, by); x.moveTo(bx, by - r); x.lineTo(bx, by + r); x.stroke();
-}
-
-/* ---------- Darts and Archery: tap while the wobbling sight is on target, 9 shots ---------- */
-const DART_NUMS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
-function dartScore(dx, dy, R) {   // board radius R stands for 170 mm
-  const d = Math.hypot(dx, dy) / R * 170; if (d > 170) return 0;
-  if (d < 6.35) return 50; if (d < 15.9) return 25;
-  const ang = (Math.atan2(dx, -dy) * 180 / Math.PI + 360 + 9) % 360, n = DART_NUMS[Math.floor(ang / 18)];
-  return d >= 99 && d < 107 ? n * 3 : d >= 162 ? n * 2 : n;
-}
-const arrowScore = (dx, dy, R) => { const d = Math.hypot(dx, dy); return d >= R ? 0 : 10 - Math.floor(d / (R / 10)); };
-function aimGame(kind) {
-  const archery = kind === 'archery';
-  return {
-    name: archery ? 'Archery' : 'Darts', arcade: true, status: resStatus, winnerOf: resWinner,
-    init: () => ({}),
-    mount: (el, ctx) => roundShell(el, ctx, {
-      help: archery ? 'The sight wobbles and the wind pushes your arrow. Tap to shoot when you\'re lined up. 9 arrows, highest total wins.'
-        : 'The sight wobbles around the board. Tap to throw when it\'s where you want. Rings: thin outer = double, thin inner = triple, center = 50. 9 darts.',
-      async play(el, c, done) {
-        const S = 300, CX = 150, CY = 150, R = 130; const { c: cv, x } = makeCanvas(el, S, S + 40);
-        let score = 0, shots = [], left = 9, t0 = performance.now(), raf, wind = 0, msg = '';
-        const newWind = () => { wind = archery ? Math.round((Math.random() * 2 - 1) * 30) : 0; };
-        newWind();
-        const sight = tt => ({ x: CX + Math.sin(tt * 1.25) * 58 + Math.sin(tt * 3.1) * 12, y: CY + Math.sin(tt * 1.7 + 1) * 52 + Math.cos(tt * 2.6) * 10 });
-        cv.onpointerdown = () => {
-          if (!left) return; const s = sight((performance.now() - t0) / 1000);
-          const hx = s.x + wind + (Math.random() * 2 - 1) * 4, hy = s.y + (Math.random() * 2 - 1) * 4;
-          const pts = archery ? arrowScore(hx - CX, hy - CY, R) : dartScore(hx - CX, hy - CY, R);
-          shots.push([hx, hy]); score += pts; left--; msg = pts ? `+${pts}` : 'Miss'; newWind();
-          if (!left) setTimeout(() => { cancelAnimationFrame(raf); done({ score }); }, 700);
-        };
-        const frame = now => {
-          const tt = (now - t0) / 1000; x.clearRect(0, 0, S, S + 40);
-          x.fillStyle = archery ? '#7fb6d9' : '#1c1c1e'; x.fillRect(0, 0, S, S + 40);
-          archery ? drawTarget(x, CX, CY, R) : drawDartboard(x, CX, CY, R);
-          for (const [hx, hy] of shots) { x.fillStyle = archery ? '#222' : '#ffd60a'; x.beginPath(); x.arc(hx, hy, 3.5, 0, 7); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1; x.stroke(); }
-          if (left) { const s = sight(tt); x.strokeStyle = '#30d158'; x.lineWidth = 2; x.beginPath(); x.arc(s.x, s.y, 10, 0, 7); x.moveTo(s.x - 16, s.y); x.lineTo(s.x + 16, s.y); x.moveTo(s.x, s.y - 16); x.lineTo(s.x, s.y + 16); x.stroke(); }
-          x.fillStyle = '#fff'; x.font = 'bold 15px -apple-system,system-ui'; x.textAlign = 'left';
-          x.fillText(`Score ${score}`, 10, S + 26); x.textAlign = 'right'; x.fillText(`${left} left`, S - 10, S + 26);
-          x.textAlign = 'center'; if (archery) x.fillText(wind ? `Wind ${wind > 0 ? '→' : '←'} ${Math.abs(wind)}` : 'No wind', CX, S + 26); else if (msg) x.fillText(msg, CX, S + 26);
-          raf = requestAnimationFrame(frame);
-        };
-        raf = requestAnimationFrame(frame);
-        return { stop() { cancelAnimationFrame(raf); } };
-      }
-    })
-  };
-}
-function drawDartboard(x, cx, cy, R) {
-  const k = R / 170, ring = (r, col) => { x.fillStyle = col; x.beginPath(); x.arc(cx, cy, r * k, 0, 7); x.fill(); };
-  ring(195, '#111');
-  for (let i = 0; i < 20; i++) {
-    const a0 = (i * 18 - 9 - 90) * Math.PI / 180, a1 = a0 + Math.PI / 10;
-    const wedge = (r0, r1, col) => { x.fillStyle = col; x.beginPath(); x.arc(cx, cy, r1 * k, a0, a1); x.arc(cx, cy, r0 * k, a1, a0, true); x.fill(); };
-    const dark = i % 2 === 0;
-    wedge(0, 170, dark ? '#1f1f1f' : '#f3e6c4'); wedge(162, 170, dark ? '#d62e2e' : '#1f9d55'); wedge(99, 107, dark ? '#d62e2e' : '#1f9d55');
-    const am = (i * 18 - 90) * Math.PI / 180; x.fillStyle = '#fff'; x.font = `bold ${11}px system-ui`; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillText(DART_NUMS[i], cx + Math.cos(am) * 183 * k, cy + Math.sin(am) * 183 * k);
-  }
-  ring(15.9, '#1f9d55'); ring(6.35, '#d62e2e'); x.textBaseline = 'alphabetic';
-}
-function drawTarget(x, cx, cy, R) {
-  const cols = ['#fff', '#fff', '#222', '#222', '#2f80ed', '#2f80ed', '#eb3b3b', '#eb3b3b', '#f6c544', '#f6c544'];
-  x.fillStyle = '#8a5a2b'; x.fillRect(cx - 6, cy + R - 4, 12, 40);
-  for (let i = 0; i < 10; i++) { x.fillStyle = cols[i]; x.beginPath(); x.arc(cx, cy, R * (10 - i) / 10, 0, 7); x.fill(); x.strokeStyle = i < 2 ? '#bbb' : 'rgba(255,255,255,.35)'; x.lineWidth = 1; x.stroke(); }
-}
-
 /* ---------- 8-Ball pool: drag back from anywhere to aim, release to shoot ---------- */
 const PW = 560, PH = 290, PR = 9, RAIL = 22;
 const POCKETS = [[RAIL, RAIL], [PW / 2, RAIL - 4], [PW - RAIL, RAIL], [RAIL, PH - RAIL], [PW / 2, PH - RAIL + 4], [PW - RAIL, PH - RAIL]];
@@ -3053,67 +2941,147 @@ const pool = {
   }
 };
 
-/* ---------- Cup Pong: swipe up to throw, 2 throws a turn ---------- */
-const CUPS = [[-.22, .94], [0, .94], [.22, .94], [-.11, .86], [.11, .86], [0, .78]];
-const CUP_U = .09, CUP_D = .045;
-function cupLand(dx, dy) { const L = -dy; if (L < 20) return null; const d = Math.min(1.25, L / 280); return { u: Math.max(-1, Math.min(1, dx / L * d * 1.4)), d }; }
-const cupHit = (cups, land) => land ? CUPS.findIndex(([u, d], i) => cups[i] === '1' && Math.abs(land.u - u) < CUP_U && Math.abs(land.d - d) < CUP_D) : -1;
-const cupPong = {
-  name: 'Cup Pong', arcade: true,
-  init: () => ({ cups: ['111111', '111111'], throws: 2, last: null }),
-  status(g, who) {
-    if (g.winner !== null) return null;
-    const n = i => (g.cups[i].match(/1/g) || []).length;
-    return `${who(0)}: ${n(0)} cups left · ${who(1)}: ${n(1)} cups left · ${!g.players[g.turn] ? 'anyone can throw next' : `${who(g.turn)}${who(g.turn) === 'You' ? 'r' : "'s"} turn`} (${g.throws} throw${g.throws > 1 ? 's' : ''})${g.last ? ` · ${who(g.last.by)} ${g.last.hit >= 0 ? 'made one! 🎯' : 'missed'}` : ''}`;
-  },
-  mount(el, ctx) {
-    const W = 300, H = 420, TOP = 70, BOT = 380; let c = ctx, start = null, fly = null, raf;
-    const { c: cv, x, at } = makeCanvas(el, W, H);
-    const scr = (u, d) => { const s = 1 - .58 * d; return { x: W / 2 + u * 120 * s, y: BOT - d * (BOT - TOP), s }; };
-    const target = () => c.g.cups[c.seat == null ? 1 : 1 - c.seat];
-    const draw = () => {
-      x.fillStyle = '#16202b'; x.fillRect(0, 0, W, H);
-      const a = scr(-1, 1.08), b = scr(1, 1.08), p = scr(1, -.05), q = scr(-1, -.05);
-      x.fillStyle = '#2d6a4f'; x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(b.x, b.y); x.lineTo(p.x, p.y); x.lineTo(q.x, q.y); x.fill();
-      x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke();
-      CUPS.slice().reverse().forEach(([u, d], ri) => {
-        const i = CUPS.length - 1 - ri; if (target()[i] !== '1') return; const s = scr(u, d), r = 24 * s.s;
-        x.fillStyle = '#e63946'; x.beginPath(); x.moveTo(s.x - r, s.y - r * .2); x.lineTo(s.x - r * .7, s.y + r * 1.1); x.lineTo(s.x + r * .7, s.y + r * 1.1); x.lineTo(s.x + r, s.y - r * .2); x.fill();
-        x.fillStyle = '#fff'; x.beginPath(); x.ellipse(s.x, s.y - r * .2, r, r * .32, 0, 0, 7); x.fill(); x.fillStyle = '#a4161a'; x.beginPath(); x.ellipse(s.x, s.y - r * .17, r * .82, r * .24, 0, 0, 7); x.fill();
-      });
-      const bp = fly ? fly.pos : { x: W / 2, y: H - 22, r: 11 };
-      x.fillStyle = '#fff'; x.beginPath(); x.arc(bp.x, bp.y, bp.r, 0, 7); x.fill(); x.strokeStyle = '#ccc'; x.lineWidth = 1; x.stroke();
-      if (c.myTurn && !fly) { x.fillStyle = 'rgba(255,255,255,.7)'; x.font = '13px system-ui'; x.textAlign = 'center'; x.fillText('Swipe up from the ball to throw', W / 2, H - 44); }
-    };
-    cv.onpointerdown = e => { if (c.myTurn && !fly) { start = at(e); cv.setPointerCapture(e.pointerId); } };
-    cv.onpointerup = e => {
-      if (!start || fly || !c.myTurn) return; const p = at(e), land = cupLand(p.x - start.x, p.y - start.y); start = null; if (!land) return;
-      const end = scr(land.u, land.d), t0 = performance.now(), seat = c.seat;
-      fly = { pos: { x: W / 2, y: H - 22, r: 11 } };
-      const tick = now => {
-        const k = Math.min(1, (now - t0) / 650), s = 1 - .58 * land.d * k;
-        fly.pos = { x: W / 2 + (end.x - W / 2) * k, y: (H - 22) + (end.y - (H - 22)) * k - Math.sin(k * Math.PI) * 140, r: 11 * s };
-        draw(); if (k < 1) { raf = requestAnimationFrame(tick); return; }
-        const g = c.g, t = 1 - seat, hit = cupHit(g.cups[t], land), cups = [...g.cups];
-        if (hit >= 0) cups[t] = cups[t].slice(0, hit) + '0' + cups[t].slice(hit + 1);
-        const won = !cups[t].includes('1'), throws = g.throws - 1;
-        fly = null; c.commit({ cups, last: { by: seat, hit }, throws: won || throws > 0 ? throws : 2, turn: won || throws > 0 ? seat : t, winner: won ? seat : null });
+/* ---------- Word Guess (Wordle-style): 6 tries to find the same 5-letter word ---------- */
+// answers: common 5-letter words (wordfreq ranking, plurals and -ed dropped); any 5-letter word in words.txt is a valid guess
+const ANSWERS = 'abouttheirtherewhichwouldotherafterfirstthinkcouldthesewhererightbeinggoingstillneverthoseworldgreatwhileeverystatethreesinceunderthinghouseplaceagainfoundmightmoneynightuntildoinggroupwomenstarttodaypointmusicpowerwatersmallwhitelaterorderpartythankusingblackwholemaybestoryleastearlylocalvideoyoungcourtgivenleveloftendeathsouthknownlargewrongalongclassclosecausehappyhumanwomanleavenorthwatchlightshorttakenthirdamongcheckheartchildmajormediaphonegonnaquitefinalfrontreadybringheardmarchstudyclearmonthboardfieldfightforceissuepricespacetotalabovesharesensebreakeventsorryguesslearnalonemoviepressworthsoundvalueroundstandstuffdrivegreenmatchmodeltrustrangetradechieflowerstylebloodchinastagetitleenjoycoverlegalsevenstaffsuperunionbeganbuiltcrazydailypapervoicewhoseearthbelowoffersleeptabletruthbuildindiapiecevisitwannawroterivershallspeakwritealbumeightfunnypeacespentstoretrackaheadallowbrownradiocrossextraquickagreecleanphotoscenespendcoachheavytrainclaimgottahoteljudgebrainfloorimagemeantreachcivildancestocktrumpworstbeacholdercolordreamgrandsweettouchdoubtdrinkshownbasiccarrycrimefullyjapanplantsmithworseawardblockpeteravoidcatchcoasttrialtrulyqueenbrokeglasspriorroyalservebegintwiceworrybrandcountfreshmouthownerscalescoresmartthrowclickfaithmetalagentapplyenterprimewasteweirdadultgradestoneapartawarefifthproudbirthlaborluckyprovetoughaliveappledresshorsemagicstickfrankguideraisetreatyouthhenryexistguardshootsolidsporttasteharryhelloplaneshapeuppercheapjointsteelcrowdenemylimitoceanproofchairhonoremailstucksugardramaentrygrantgrownlyingroutesmokesquadteachabuseangrylaughlunchstormactorchainequalquietspliturbanfaultphasesmiletruckblamedyingfalsenovelshirtcreamgiantmayorminorthemeusualdraftdrunkspokeupsetcycleasideemptykindaprizeruralspainadmitfavorframeguestteethbunchfruitindexshiftstoodtightcrowngracechosecrashdepthdirtyerrornoisepanelplateshamebiblecableprintsightbroaddrawnmotorsolarblindbriefchestdebutpaintpilotsteamexactquotesweartrendbreadgreekinnerreplyromantowerwheelprideroughsmelltopicsharptrickaudiochartmountoccurargueawfulboundcloudloosemoralshockthickthrewangelflashgrossrefertrailunclebadlychaseidealjimmykellyclocklabelpitchpizzaplainangercomicghostnewlyskillsolvetrashboostdutchknifesaintstealbuddydelayeliteforthlayermarrynurserugbysheetbenchidiotmedalrogershellsillyangleforumgrasshencerapidsixthvalidvitalcreekfraudhoneyratioscaryspellswordbegundaddydrovegloryjuicelogicstripdozenfancyinputknockoughtfloodmariarallyswingalertarenabillybravefleetrobinshakeshoreblastpoundpunchfewergravemouseoscarpianoslavecraftdevilsauceslidetigeralienbeastcandyfiftyrelaxalarmglobespareoperaquestanimebarryjerryloverpanicscopealphabrickdannymercyouterscrewvenuehabitlauranavalnoblerobotterrytoxicwiderwoundassetbakerbrushessaymakersnakeultrausagebobbycanalclimbfeverfluidnastyperrytwistunityblownfencestoleswissdealtfleshfortylaserloyalpatchradarvillaadoptbladecargohumornervesandysheeptracechillcraiggrainlivermetroriflerivalsadlysleptspraysuiteverseblesschuckcouchcrushgenreleaseshinetweettylerinterreactrockyshadetommyvocalyieldbaconburstcostasaladstakeswiftwelshawakeblankcurveharshhurrymasonnancyorganpearlsweatalikearrowcabineagleeatenguilthaventheftvalvecharmcrueldeltaridgetribecanonstampvoterwitcharraybellyboothcliffderbyfatallemonralphsharkcolindairydiarydrillmeterolivesafersetupskullsmashbasinbridechickfairyfreakgrieflodgemeritmicrorebeltoothviralwidowbeardcursedrainflameintelninthpennypettyreignscaresunnycheatcheerchiledemonelderfiberpulserealmshoutalterbrassgraphshookstackagingauditjesseloganspiteburntbuyerceaseclotheagerelectlobbyorbitranchtrunkbadgecarolferrygaugeridershelfwidthlegitlosersheerstarkthumbwheatwristacutecivicclerkcrudedroneflourindiepausepuppyslicevinyllinuxproberemixsneaksparksteepstrawweighadaptcohencyberdensekittywhaleamberanklearmorberryclashgrasphandymangapokersallyscoutsteaksweeptumorcheekcurrydrakepolarskirtspiketoastwaistwreckblendbrakecoughdepotdrankfeastfrostpursetenseveganchessfloatgrindgrovehobbylancelynchnewerriskysoberspiceswepttowelarisebloomclowndodgeguildpronesiegesixtysonicspineadminbettycranedonorhondapastarandytenthbatchmitchpasteplazastarebluntchampditchrileyscrapshaftslopesnacksternstiffswornunitevaultwagonhomerjennymidstmommyonionrogueabbeybaronbunnychoirhollykarmashinyspoonteddythiefalleybullyburkemarshmessymollyninjaroastsalonvaguecoraldoughhardyironymaplerelayrisenstuntyahooivorykerrynicheporchuttercreepdevondonnaelbowexilegoosegrillrulerspermspillswamptastyurinecalifdecaydianeflownimplymafiamerryresetshavevodkadrifthatchniecescentslatesurgetokenwoodyyachtanglointromanorpromopupilshawnspoilaltarcombofattyflushhairyounceseizespicystingbelleravenrehabstallstrapblissdaisydiscofaintforgenotchomegaqueuetroutbravocrawldigitflintjellylunarpeachsilvateslacedardunnoheathmetrepinchqueerroversyrupcongodwarflinermergemoronnaivepedrorigidvividboxerbrookhedgejokerladenrainysaltyserumskatestraytempotorchturboaroseblinkchangchiliexcelglovegreetnegroowingproxyrenewretrorumorstokethightrollaisleaminobracechokemottoonsetpixelproserazorsteeramplebingobrockcubicebookmacroromeoshadyslackslickstovetractvistavogueadorecoreycrispcrustfloragammagrapejuicymoodyprankspearstaintidalwrathblazebrentchalkflockhypermoistmonterabbiscoopscrubshaletitantraittroopclonedrownjewelobesepiperscarfsushitimertyingbornedustyfibrefocalnoisysnailtutorvergeyeasterasemanlyoxidepencerepayrougeshovebasilboozechordcrestdecorfetchfuzzykirbyniceropticpandaslashsteinbatoncamelchunkcocoacometdreaddummyflankflareforexleoneleverpedalquerysewersmacksonnyswellalignatticawaitcachecomfycondoflickfunkygroomhoganhydrolyricpleaddebitgamermalikpaddytallywedgealloycranklinenmoosemotelresinrustystintwearywillyagonybennybingecastechantcoloncurlymoundmuddypricksammyweberabideavailbootymadamnannypoppyprattteasebluffflyerminerneedypattyswipetangoblitzcigarcircacloakdoverdwellfierygimmegoofyjollymummypeggypurgerhinovenomwindyblushericafurrymangooddlypaganpsalmrhymesavvyspreevaporwittywovenamendblokeblondbowelcaterdeityfinchgypsymontysedanslangalgaearielbowiedollydryerethicflairhaunthazelkylieslainstashviolayummyadobebrawlchevyclintquotasalsasworevomitweavedenimerectfaunaflirtflutemattemorsestooltreadtruceunfitaloudboastbrinkcobrainboxsigmausherannexbargebirchblandbribecanoeciderequipfoleyhavochumidlitremilkymixerpivotsuingarborciscoclingfellaicingjihadlapseloginmimicmuralnasalquasicameodeterdinerenvoyfungigravypsychrinsescalpsquatthornwharfwisercratecravefannyglossgraftguiseleashmaterrodeoshireswungtabooannoygrailkappaliteropiumpenalplankprivysirensmearsnowystalkstinkswineclampinletmouldnigerquakeracerrecapshakystoutstumpwallyberthmaniaparrypatioprismrenalroachsloansniffsquidswarmterraabbotaspenbleakdizzyenactharamhoundmournpouchshackstaletummywagerwhackbroombrutebuffyeaterfritzfrozehitchmedicnylonozonerotorwiganagilebarcacarvecrookdiverfedexfilthgeniehubbyledgelevinmommanatalstarrtorahtorsoabyssarsonbasaletherfetalfinergorgelatexmodemmotifpaolopapalperilpollyshearsnooptenorzebrabrothcockyevadeheistmaximmisty'.match(/.{5}/g);
+// g = right spot, y = in the word, x = not in it. Repeated letters only light up as often as the answer has them.
+function wordleMarks(guess, answer) {
+  const m = Array(5).fill('x'), left = {};
+  for (let i = 0; i < 5; i++) if (guess[i] === answer[i]) m[i] = 'g'; else left[answer[i]] = (left[answer[i]] || 0) + 1;
+  for (let i = 0; i < 5; i++) if (m[i] !== 'g' && left[guess[i]] > 0) { m[i] = 'y'; left[guess[i]]--; }
+  return m.join('');
+}
+// fewer guesses wins; a faster finish breaks a tie (up to 99 bonus points)
+const wordleScore = (tries, secs) => tries ? (7 - tries) * 100 + Math.max(0, 99 - Math.floor(secs / 3)) : 0;
+const wordle = {
+  name: 'Word Guess', arcade: true, status: resStatus, winnerOf: resWinner,
+  init: () => ({ word: ANSWERS[Math.floor(Math.random() * ANSWERS.length)] }),
+  mount: (el, ctx) => roundShell(el, ctx, {
+    help: 'Find the hidden 5-letter word in 6 tries. Green = right spot, yellow = in the word somewhere, gray = not in it. You both get the same word: fewer guesses wins, and faster breaks a tie.',
+    async play(el, c, done) {
+      const dict = await loadWords(), ans = c.g.word, t0 = Date.now(), rows = [], keys = {};
+      let cur = '', over = false;
+      el.innerHTML = `<div class="wd-grid">${'<div class="wd-t"></div>'.repeat(30)}</div><div class="wd-msg"></div><div class="wd-kb">${['qwertyuiop', 'asdfghjkl', '<zxcvbnm>'].map(r => `<div>${[...r].map(k => `<button data-k="${k}"${k === '<' || k === '>' ? ' class="wide"' : ''}>${k === '<' ? 'Enter' : k === '>' ? '⌫' : k.toUpperCase()}</button>`).join('')}</div>`).join('')}</div>`;
+      const tiles = [...el.querySelectorAll('.wd-t')], msg = el.querySelector('.wd-msg');
+      const paint = () => {
+        rows.forEach(([w, m], r) => [...w].forEach((l, i) => { tiles[r * 5 + i].textContent = l.toUpperCase(); tiles[r * 5 + i].className = 'wd-t ' + m[i]; }));
+        for (let i = 0; i < 5; i++) { const t = tiles[rows.length * 5 + i]; if (t) { t.textContent = (cur[i] || '').toUpperCase(); t.className = 'wd-t' + (cur[i] ? ' typed' : ''); } }
+        el.querySelectorAll('[data-k]').forEach(b => b.className = (b.className.includes('wide') ? 'wide ' : '') + (keys[b.dataset.k] || ''));
       };
-      raf = requestAnimationFrame(tick);
-    };
-    draw();
-    return { update(nc) { c = nc; if (!fly) draw(); }, destroy() { cancelAnimationFrame(raf); } };
-  }
+      const finish = won => { over = true; removeEventListener('keydown', key); const secs = (Date.now() - t0) / 1000;
+        msg.textContent = won ? `Got it in ${rows.length}!` : `The word was ${ans.toUpperCase()}`;
+        setTimeout(() => done({ score: wordleScore(won ? rows.length : 0, secs), words: [won ? `${rows.length}/6 in ${Math.round(secs)}s` : 'X/6'] }), 1400); };
+      const press = k => {
+        if (over) return; msg.textContent = '';
+        if (k === '>') cur = cur.slice(0, -1);
+        else if (k === '<') {
+          if (cur.length < 5) return void (msg.textContent = 'Not enough letters');
+          if (!dict.has(cur) && !ANSWERS.includes(cur)) return void (msg.textContent = 'Not in the word list');
+          const m = wordleMarks(cur, ans); rows.push([cur, m]);
+          [...cur].forEach((l, i) => { const rank = { g: 3, y: 2, x: 1 }, now = keys[l]; if (!now || rank[m[i]] > rank[now]) keys[l] = m[i]; });
+          const won = cur === ans; cur = ''; paint(); if (won || rows.length === 6) finish(won); return;
+        } else if (/^[a-z]$/.test(k) && cur.length < 5) cur += k;
+        paint();
+      };
+      el.querySelector('.wd-kb').onclick = e => { const b = e.target.closest('[data-k]'); if (b) press(b.dataset.k); };
+      const key = e => { if (e.target?.closest?.('input,textarea')) return; const k = e.key === 'Enter' ? '<' : e.key === 'Backspace' ? '>' : e.key.toLowerCase(); if (/^[a-z<>]$/.test(k)) { e.preventDefault(); press(k); } };
+      addEventListener('keydown', key); paint();
+      return { stop() { removeEventListener('keydown', key); } };
+    }
+  })
 };
 
-const ARCADE = { hunt: wordHunt, anagrams, pool, cuppong: cupPong, hoops: basketball, darts: aimGame('darts'), archery: aimGame('archery') };
+/* ---------- Rare Answers (Krillion-style): 7 prompts, 25 seconds each, rarer right answers score more ---------- */
+// Each list runs from the most obvious answer to the rarest (our own ranking). "|" separates other ways to say the same answer.
+const RARE_QS = [
+  ['A US state', 'california|cali,texas,florida,new york,hawaii,alaska,washington,ohio,georgia,colorado,arizona,nevada,oregon,michigan,illinois,pennsylvania,new jersey,virginia,north carolina,tennessee,utah,massachusetts,louisiana,kentucky,alabama,maine,montana,idaho,kansas,missouri,minnesota,wisconsin,indiana,oklahoma,south carolina,mississippi,arkansas,iowa,nebraska,connecticut,maryland,vermont,new mexico,wyoming,west virginia,new hampshire,rhode island,delaware,north dakota,south dakota'],
+  ['A country in Europe', 'france,germany,italy,spain,england|uk|united kingdom|britain|great britain,ireland,portugal,greece,netherlands|holland,switzerland,sweden,norway,poland,russia,belgium,austria,denmark,finland,iceland,ukraine,scotland,croatia,czechia|czech republic,hungary,romania,wales,serbia,bulgaria,turkey|turkiye,albania,slovakia,slovenia,estonia,latvia,lithuania,belarus,luxembourg,monaco,malta,montenegro,bosnia|bosnia and herzegovina,moldova,north macedonia|macedonia,cyprus,kosovo,andorra,liechtenstein,san marino,vatican city|vatican|holy see'],
+  ['A fruit', 'apple,banana,orange,strawberry,grape,mango,watermelon,pineapple,blueberry,peach,pear,cherry,kiwi,lemon,raspberry,lime,plum,cantaloupe,blackberry,coconut,pomegranate,grapefruit,papaya,apricot,avocado,tomato,fig,nectarine,honeydew,cranberry,dragon fruit|dragonfruit|pitaya,tangerine,clementine,passion fruit,guava,lychee|litchi,date,persimmon,star fruit|carambola,jackfruit,durian,kumquat,gooseberry,elderberry,mulberry,quince,rambutan,mangosteen,boysenberry,huckleberry,loquat,plantain,soursop,yuzu,cherimoya,feijoa,salak|snake fruit,ackee'],
+  ['A vegetable', 'carrot,broccoli,potato,lettuce,spinach,cucumber,onion,corn,celery,pea,tomato,bell pepper|pepper,cabbage,cauliflower,green bean,zucchini,kale,asparagus,sweet potato,mushroom,garlic,eggplant|aubergine,brussels sprout,beet|beetroot,radish,squash,pumpkin,artichoke,leek,turnip,okra,bok choy,arugula,parsnip,chard|swiss chard,collard greens|collards,rutabaga,fennel,kohlrabi,jicama,watercress,endive,shallot,daikon,bamboo shoot,taro,cassava|yuca,celeriac,salsify,fiddlehead'],
+  ['An ocean animal', 'shark,dolphin,whale,octopus,jellyfish,starfish|sea star,crab,turtle|sea turtle,seal,squid,clownfish,lobster,stingray|ray,seahorse,orca|killer whale,shrimp,sea lion,eel,manta ray,walrus,otter|sea otter,tuna,swordfish,narwhal,pufferfish|blowfish,sea urchin,anemone|sea anemone,clam,oyster,coral,krill,plankton,barracuda,manatee,beluga,cuttlefish,hammerhead,anglerfish,mussel,scallop,sea cucumber,nautilus,dugong,moray eel,marlin,sunfish|mola,sardine,halibut,lionfish,blobfish,nudibranch|sea slug,horseshoe crab,sea pig,gulper eel,vampire squid,oarfish,sea spider'],
+  ['A dog breed', 'golden retriever,labrador|lab|labrador retriever,german shepherd,poodle,bulldog,husky|siberian husky,beagle,chihuahua,pug,corgi,dachshund,rottweiler,pitbull|pit bull,boxer,shih tzu,yorkie|yorkshire terrier,border collie,great dane,doberman,french bulldog,maltese,australian shepherd,pomeranian,cocker spaniel,bernese mountain dog,saint bernard|st bernard,dalmatian,greyhound,shiba inu,akita,samoyed,mastiff,basset hound,bichon frise,cavalier king charles spaniel,newfoundland,bloodhound,schnauzer,jack russell|jack russell terrier,whippet,weimaraner,vizsla,papillon,malamute|alaskan malamute,collie,havanese,bull terrier,chow chow,afghan hound,basenji,shar pei,borzoi,puli,komondor,xoloitzcuintli|xolo,lagotto romagnolo,otterhound,azawakh,mudi'],
+  ['A chemical element', 'oxygen,hydrogen,carbon,gold,nitrogen,iron,silver,helium,sodium,copper,calcium,chlorine,lithium,uranium,potassium,aluminum|aluminium,neon,magnesium,zinc,lead,mercury,platinum,sulfur|sulphur,phosphorus,silicon,iodine,fluorine,titanium,nickel,tin,plutonium,argon,cobalt,radon,boron,chromium,tungsten,manganese,krypton,xenon,radium,arsenic,beryllium,cesium|caesium,barium,bromine,selenium,strontium,palladium,bismuth,francium,cadmium,gallium,germanium,iridium,osmium,polonium,lanthanum,neodymium,thorium,vanadium,zirconium,scandium,rubidium,molybdenum,tantalum,antimony,tellurium,indium,niobium,rhodium,ruthenium,technetium,astatine,actinium,protactinium,neptunium,americium,curium,berkelium,californium,einsteinium,fermium,mendelevium,nobelium,lawrencium,rutherfordium,dubnium,seaborgium,bohrium,hassium,meitnerium,darmstadtium,roentgenium,copernicium,nihonium,flerovium,moscovium,livermorium,tennessine,oganesson,cerium,praseodymium,promethium,samarium,europium,gadolinium,terbium,dysprosium,holmium,erbium,thulium,ytterbium,lutetium,hafnium,rhenium,thallium,yttrium'],
+  ['A planet, dwarf planet or moon in our solar system', 'earth,mars,jupiter,saturn,moon|the moon|luna,venus,mercury,neptune,uranus,pluto,titan,europa,io,ganymede,callisto,phobos,deimos,enceladus,triton,charon,ceres,eris,makemake,haumea,miranda,oberon,titania,mimas,rhea,iapetus,ariel,umbriel,dione,tethys,hyperion,phoebe,amalthea,nereid,proteus,nix,hydra,kerberos,styx,metis,thebe,pandora,prometheus,sedna,quaoar'],
+  ['A musical instrument', 'piano,guitar,drums|drum,violin,flute,trumpet,saxophone|sax,cello,clarinet,ukulele,harp,bass|bass guitar,trombone,keyboard,harmonica,tuba,xylophone,accordion,banjo,viola,oboe,french horn|horn,tambourine,triangle,recorder,bagpipes,mandolin,bassoon,double bass|upright bass,organ,piccolo,cymbal,synthesizer|synth,marimba,sitar,glockenspiel,bongo,maracas,didgeridoo,harpsichord,kazoo,theremin,steel drum|steelpan,tabla,lute,castanets,ocarina,kalimba,zither,euphonium,celesta,dulcimer,erhu,shamisen,koto,hurdy gurdy,balalaika,bodhran,handpan|hang drum,oud,cajon'],
+  ['A color', 'red,blue,green,yellow,purple,orange,pink,black,white,brown,gray|grey,teal,turquoise,magenta,cyan,maroon,navy,beige,lavender,violet,indigo,gold,silver,coral,crimson,scarlet,burgundy,olive,tan,peach,mint,lilac,ivory,khaki,aqua,salmon,mauve,ochre,chartreuse,periwinkle,fuchsia,taupe,sienna,vermilion,cerulean,puce,viridian,celadon,gamboge,falu'],
+  ['A pizza topping', 'pepperoni,cheese,sausage,mushroom,pineapple,olive,onion,ham,bacon,green pepper|bell pepper|pepper,chicken,jalapeno,spinach,tomato,basil,anchovy|anchovies,garlic,mozzarella,feta,artichoke,salami,ground beef|beef,bbq chicken,red pepper flakes|chili flakes,arugula,prosciutto,ricotta,banana pepper,sun dried tomato,corn,egg,eggplant,goat cheese,gorgonzola,pesto,potato,shrimp,tuna,caper,fig,honey,truffle,kimchi,broccoli,clam,pickle'],
+  ['A Summer or Winter Olympic sport', 'swimming,gymnastics,track|track and field|athletics|running,basketball,soccer|football,volleyball,tennis,diving,boxing,skiing,figure skating,ice hockey|hockey,wrestling,cycling,rowing,fencing,archery,judo,snowboarding,surfing,skateboarding,weightlifting,golf,table tennis|ping pong,badminton,equestrian|horse riding,sailing,taekwondo,handball,water polo,curling,bobsled|bobsleigh,luge,skeleton,canoeing|canoe,kayaking|kayak,triathlon,rugby,biathlon,speed skating,ski jumping,artistic swimming|synchronized swimming,sport climbing|climbing,shooting,breaking|breakdancing,field hockey,trampoline,modern pentathlon,nordic combined,mountain biking,bmx'],
+  ['Something you find in a kitchen', 'fridge|refrigerator,stove,oven,microwave,sink,spoon,fork,knife,plate,cup,pan,pot,toaster,blender,dishwasher,cutting board,spatula,kettle,bowl,mug,whisk,colander,ladle,grater,peeler,tongs,rolling pin,can opener,oven mitt,apron,timer,measuring cup,sponge,trash can,paper towel,coffee maker,air fryer,rice cooker,mixer,slow cooker|crock pot,food processor,mortar and pestle,zester,mandoline,sieve,baster,garlic press,salad spinner,trivet,ramekin,cheesecloth,dutch oven,wok,skillet'],
+  ['A US president', 'washington|george washington,lincoln|abraham lincoln,obama|barack obama,trump|donald trump,biden|joe biden,kennedy|jfk|john f kennedy,roosevelt|fdr|franklin roosevelt|teddy roosevelt|theodore roosevelt,jefferson|thomas jefferson,reagan|ronald reagan,clinton|bill clinton,bush|george bush|george w bush,nixon|richard nixon,adams|john adams|john quincy adams,carter|jimmy carter,eisenhower,truman,madison|james madison,jackson|andrew jackson,grant|ulysses grant,monroe|james monroe,lbj|lyndon johnson|johnson|andrew johnson,ford|gerald ford,wilson|woodrow wilson,hoover|herbert hoover,taft,mckinley,polk,coolidge,harding,cleveland|grover cleveland,van buren,harrison|william henry harrison|benjamin harrison,tyler|john tyler,taylor|zachary taylor,fillmore|millard fillmore,pierce|franklin pierce,buchanan,hayes|rutherford hayes,garfield,arthur|chester arthur'],
+  ['A Greek god or goddess', 'zeus,poseidon,hades,athena,aphrodite,apollo,hermes,ares,hera,artemis,dionysus,demeter,hephaestus,persephone,nike,eros,gaia,kronos|cronus,hestia,pan,nemesis,hecate,iris,helios,selene,eos,hypnos,thanatos,tyche,morpheus,nyx,ouranos|uranus,rhea,asclepius,hebe,eris,chaos,pontus,erebus,tartarus,aether,hemera,harmonia,eileithyia,aeolus,triton,nereus,metis,themis,mnemosyne'],
+  ['A bird', 'eagle,robin,crow,parrot,owl,pigeon,penguin,hummingbird,flamingo,blue jay,cardinal,hawk,sparrow,duck,swan,seagull|gull,peacock,ostrich,chicken,turkey,toucan,woodpecker,falcon,goose,vulture,pelican,raven,heron,stork,crane,emu,kiwi,magpie,finch,canary,cockatoo,macaw,albatross,puffin,kingfisher,roadrunner,condor,starling,wren,quail,pheasant,osprey,egret,ibis,cassowary,hoopoe,shoebill,kakapo,lyrebird,quetzal,potoo,frigatebird,secretary bird,bowerbird'],
+  ['A breakfast food', 'pancake,egg,cereal,bacon,waffle,toast,oatmeal,french toast,bagel,yogurt,muffin,sausage,hash brown,croissant,smoothie,omelette|omelet,fruit,granola,avocado toast,breakfast burrito|burrito,donut|doughnut,biscuits and gravy|biscuit,grits,crepe,scrambled eggs,eggs benedict,quiche,cinnamon roll,porridge,congee,shakshuka,frittata,chilaquiles,huevos rancheros,dosa,idli,poha,upma,paratha,kedgeree,black pudding,baked beans,rosti,tamagoyaki,natto,kaya toast,menemen'],
+  ['A programming language', 'python,java,javascript|js,c++|cpp,c,html,c#|csharp,sql,ruby,swift,php,go|golang,rust,kotlin,typescript|ts,r,matlab,scratch,perl,assembly,lua,dart,scala,haskell,bash|shell,objective c,fortran,cobol,julia,lisp,pascal,visual basic|vb,elixir,erlang,clojure,f#|fsharp,ocaml,prolog,groovy,zig,nim,crystal,elm,racket,scheme,smalltalk,ada,apl'],
+  ['A car brand', 'toyota,honda,ford,tesla,bmw,chevrolet|chevy,mercedes|mercedes benz,audi,nissan,lamborghini,ferrari,porsche,volkswagen|vw,hyundai,kia,jeep,subaru,mazda,dodge,lexus,volvo,jaguar,bentley,rolls royce,bugatti,cadillac,buick,gmc,chrysler,ram,land rover|range rover,mitsubishi,mclaren,maserati,aston martin,acura,infiniti,lincoln,mini,fiat,alfa romeo,genesis,rivian,lucid,polestar,peugeot,renault,citroen,skoda,seat,lotus,koenigsegg,pagani,suzuki,tata,byd,saab,lada'],
+  ['A board game', 'monopoly,chess,scrabble,clue|cluedo,checkers,sorry,candy land,risk,battleship,connect four|connect 4,the game of life|life|game of life,trouble,catan|settlers of catan,operation,guess who,jenga,backgammon,pictionary,stratego,mouse trap,chutes and ladders|snakes and ladders,othello|reversi,go,mancala,yahtzee,ticket to ride,pandemic,codenames,carcassonne,boggle,trivial pursuit,mastermind,parcheesi|ludo,chinese checkers,dominoes,cranium,azul,splendor,scattergories,taboo,hungry hungry hippos,twister,blokus,dixit,wingspan,gloomhaven,terraforming mars,agricola,mahjong,shogi,xiangqi,hnefatafl'],
+  ['A cheese', 'cheddar,mozzarella,swiss,parmesan,american,brie,provolone,gouda,feta,pepper jack,blue cheese,ricotta,colby jack|colby,cream cheese,monterey jack,camembert,goat cheese|chevre,havarti,muenster,cottage cheese,gruyere,manchego,asiago,halloumi,burrata,mascarpone,paneer,stilton,gorgonzola,roquefort,emmental,pecorino,queso fresco,edam,limburger,fontina,jarlsberg,raclette,taleggio,comte,oaxaca,cotija,wensleydale,red leicester,reblochon,epoisses,casu marzu,mimolette,leyden'],
+  ['A pasta shape', 'spaghetti,penne,macaroni,fettuccine,linguine,lasagna,rigatoni,ravioli,farfalle|bow tie,rotini,tortellini,ziti,angel hair|capellini,orzo,gnocchi,shells|conchiglie,fusilli,manicotti,cannelloni,pappardelle,tagliatelle,bucatini,orecchiette,ditalini,vermicelli,cavatappi,gemelli,campanelle,radiatori,rotelle|wagon wheels,paccheri,cavatelli,trofie,strozzapreti,casarecce,mafaldine,anelli,stelline,lumache,fregola,tortiglioni,calamarata,corzetti,lorighittas'],
+  ['An animal that lives in Australia', 'kangaroo,koala,emu,wombat,platypus,tasmanian devil,dingo,crocodile,wallaby,kookaburra,echidna,cockatoo,shark,snake,spider,quokka,possum,cassowary,galah,lizard,frilled lizard,box jellyfish,sugar glider,bilby,numbat,thorny devil,quoll,bandicoot,lyrebird,taipan,funnel web spider,redback spider,magpie,dugong,wedge tailed eagle,potoroo,bettong,cuscus,pademelon,dunnart,tree kangaroo'],
+  ['A bone in the human body', 'skull,femur,rib,spine,tibia,fibula,humerus,radius,ulna,pelvis,collarbone|clavicle,jaw|jawbone|mandible,kneecap|patella,sternum,vertebra,scapula|shoulder blade,tailbone|coccyx,hip bone,phalanges|phalanx,sacrum,cranium,metacarpal,metatarsal,carpal,tarsal,stapes|stirrup,malleus|hammer,incus|anvil,hyoid,maxilla,ilium,ischium,pubis,calcaneus|heel bone,talus,scaphoid,lunate,hamate,trapezium,cuboid,navicular,sphenoid,ethmoid,vomer,zygomatic,lacrimal,occipital,temporal,parietal,frontal'],
+  ['A Shakespeare play', 'romeo and juliet,hamlet,macbeth,othello,a midsummer nights dream|midsummer nights dream,king lear,the tempest|tempest,julius caesar,much ado about nothing,twelfth night,the merchant of venice|merchant of venice,the taming of the shrew|taming of the shrew,as you like it,richard iii|richard the third,henry v|henry the fifth,antony and cleopatra,the comedy of errors|comedy of errors,a winters tale|winters tale,measure for measure,coriolanus,titus andronicus,richard ii,henry iv,henry vi,henry viii,king john,the two gentlemen of verona|two gentlemen of verona,loves labours lost,the merry wives of windsor|merry wives of windsor,alls well that ends well,troilus and cressida,timon of athens,pericles,cymbeline,the two noble kinsmen|two noble kinsmen'],
+];
+// position in the list -> depth tier; the deeper (rarer) the answer, the more it scores
+const TIERS = [[.1, 'Surface', 10], [.3, 'Shallows', 25], [.5, 'Reef', 40], [.7, 'Twilight zone', 60], [.88, 'Abyss', 80], [1, 'Deepest trench', 100]];
+function rareTier(index, total) {
+  const p = index / total;
+  const [, name, pts] = TIERS.find(([upTo]) => p < upTo) || TIERS[TIERS.length - 1];
+  return { name, pts };
+}
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\+\+/g, 'pp').replace(/#/g, 'sharp')
+  .replace(/^(the|a|an) /, '').replace(/[^a-z0-9]/g, '');
+const close1 = (a, b) => {   // at most one typo (swap, extra, missing or wrong letter)
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0; while (i < a.length && a[i] === b[i]) i++;
+  return a.slice(i + 1) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i) || a.slice(i) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+};
+// -> index of the answer in the list, or -1
+function rareMatch(input, list) {
+  const w = norm(input); if (!w) return -1;
+  const opts = list.split(',').map(a => a.split('|').map(norm));
+  const forms = [w, w.replace(/es$/, ''), w.replace(/s$/, '')];
+  let i = opts.findIndex(o => o.some(a => forms.includes(a) || forms.includes(a.replace(/s$/, ''))));
+  if (i < 0 && w.length >= 5) i = opts.findIndex(o => o.some(a => a.length >= 5 && close1(w, a)));
+  return i;
+}
+const pretty = a => a.split('|')[0].replace(/\b\w/g, l => l.toUpperCase());
+const rare = {
+  name: 'Rare Answers', arcade: true, status: resStatus, winnerOf: resWinner,
+  init: () => { const q = [...RARE_QS.keys()]; for (let i = q.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [q[i], q[j]] = [q[j], q[i]]; } return { qs: q.slice(0, 7) }; },
+  mount: (el, ctx) => roundShell(el, ctx, {
+    help: '7 prompts, 25 seconds each. Type one answer per prompt. Obvious answers score a little; rare right answers score up to 100. You both get the same prompts.',
+    async play(el, c, done) {
+      let n = 0, score = 0, stopT = null, live = true; const got = [];
+      const next = () => {
+        if (!live) return;
+        if (n === 7) return done({ score, words: got });
+        const [prompt, list] = RARE_QS[c.g.qs[n]];
+        el.innerHTML = `<div class="wh-top"><b class="wh-score">${score}</b><span class="ra-n">${n + 1} / 7</span></div><div class="ra-q">${esc(prompt)}</div><form class="ra-f"><input maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Your answer"><button>Go</button></form><div class="ra-res"></div>`;
+        const inp = el.querySelector('input'), res = el.querySelector('.ra-res'); inp.focus();
+        let answered = false;
+        const answer = () => {
+          if (answered || !live) return; answered = true; stopT?.(); inp.disabled = true;
+          const opts = list.split(','), i = inp.value.trim() ? rareMatch(inp.value, list) : -1;
+          if (i >= 0) { const t = rareTier(i, opts.length); score += t.pts; got.push(`${pretty(opts[i])} ${t.pts}`); res.innerHTML = `<b class="good">${esc(pretty(opts[i]))}</b> · ${t.name} · +${t.pts}`; }
+          else { got.push('—'); res.innerHTML = `<b class="bad">${inp.value.trim() ? 'Not on our list' : 'No answer'}</b> · rarest one we had: ${esc(pretty(opts[opts.length - 1]))}`; }
+          el.querySelector('.wh-score').textContent = score; n++; setTimeout(next, 1800);
+        };
+        el.querySelector('.ra-f').onsubmit = e => { e.preventDefault(); answer(); };
+        stopT = timerBar(el, 25, answer);
+      };
+      next();
+      return { stop() { live = false; stopT?.(); } };
+    }
+  })
+};
+
+const ARCADE = { hunt: wordHunt, anagrams, wordle, rare, pool };
 
 return ARCADE;
 })();
 Object.assign(GAMES, ARCADE);
 // how each side is shown in the "who vs who" line
-const SIDES = { hunt: ['🔤', '🔤'], anagrams: ['🔀', '🔀'], pool: ['🎱', '🎱'], cuppong: ['🔴', '🔵'], hoops: ['🏀', '🏀'], darts: ['🎯', '🎯'], archery: ['🏹', '🏹'], ttt: ['X', 'O'], c4: ['🟡', '🔴'], gomoku: ['⚫', '⚪'], checkers: ['🔴', '⚫'], reversi: ['⚫', '⚪'], chess: ['♔ White', '♚ Black'], mancala: ['🔵', '🔴'], dots: ['🟦', '🟥'], sea: ['🚢', '⛴️'] };
-const GAME_ICONS = { hunt: '🔤', anagrams: '🔀', pool: '🎱', cuppong: '🥤', hoops: '🏀', darts: '🎯', archery: '🏹', ttt: '❌', c4: '🟡', gomoku: '⚫', checkers: '🔴', reversi: '⚪', chess: '♟️', mancala: '🫘', dots: '🔲', sea: '🚢' };
+const SIDES = { hunt: ['🔤', '🔤'], anagrams: ['🔀', '🔀'], wordle: ['🟩', '🟩'], rare: ['🦐', '🦐'], pool: ['🎱', '🎱'], ttt: ['X', 'O'], c4: ['🟡', '🔴'], gomoku: ['⚫', '⚪'], checkers: ['🔴', '⚫'], reversi: ['⚫', '⚪'], chess: ['♔ White', '♚ Black'], mancala: ['🔵', '🔴'], dots: ['🟦', '🟥'], sea: ['🚢', '⛴️'] };
+const GAME_ICONS = { hunt: '🔤', anagrams: '🔀', wordle: '🟩', rare: '🦐', pool: '🎱', ttt: '❌', c4: '🟡', gomoku: '⚫', checkers: '🔴', reversi: '⚪', chess: '♟️', mancala: '🫘', dots: '🔲', sea: '🚢' };
 let game = null, gameSeen = null, gameUi = {}, arcadeOn = null;   // arcadeOn: the live canvas/round for arcade games
 const setGameOpen = on => { if (!on && !call) { arcadeOn?.inst?.destroy(); arcadeOn = null; } $('gamePanel').classList.toggle('hidden', !on); $('call').classList.toggle('gaming', on); if (on) paintGame(); };
 function onGameChange(g) {
@@ -3156,7 +3124,7 @@ function paintGame() {
     body.querySelectorAll('[data-g]').forEach(b => b.onclick = () => startGame(b.dataset.g));
     return;
   }
-  const g = game, G = GAMES[g.type]; if (!G) return;
+  const g = game, G = GAMES[g.type]; if (!G) return saveGame(null);
   if (G.mount) return paintArcade(body, g, G);
   if (g.type === 'chess') loadChess().then(() => { if (game === g && body.querySelector('.loading')) paintGame(); }).catch(() => toast("Couldn't load chess", 'Check your internet and try again.'));
   const who = i => g.players[i] ? (g.players[i] === me.uid ? 'You' : firstName(g.players[i])) : 'Waiting…';
