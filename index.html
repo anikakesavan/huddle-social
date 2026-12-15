@@ -526,6 +526,29 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
 #gpClose{position:absolute;top:8px;right:8px;color:#fff}
 #gamePanel h3{font-size:16px;margin:2px 0 10px}#gamePanel .gstat{font-size:13px;opacity:.85;margin:8px 0}
 .gpick{display:flex;flex-direction:column;gap:8px}.gpick button{padding:12px;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;font-weight:600}
+.gpick{display:grid!important;grid-template-columns:1fr 1fr;width:min(360px,100%)}.gpick button{display:flex;align-items:center;gap:8px;text-align:left}.gpick span{font-size:18px}
+.gb{--sz:min(calc(min(520px,86vw) / var(--cols)),calc(42vh / var(--cols)),64px);margin:0 auto}
+.ggrid{display:grid;grid-template-columns:repeat(var(--cols),var(--sz));gap:2px;justify-content:center}
+.ggrid button{width:var(--sz);height:var(--sz);padding:0;border-radius:4px;background:rgba(255,255,255,.1);color:#fff;font-size:calc(var(--sz) * .62);line-height:1;display:flex;align-items:center;justify-content:center}
+.ggrid button.sel{outline:3px solid #ffd60a;outline-offset:-3px}
+.ggrid button.hint{box-shadow:inset 0 0 0 calc(var(--sz) * .36) rgba(48,209,88,.0),inset 0 0 0 3px rgba(48,209,88,.85)}
+.board8{gap:0}.board8 button{border-radius:0}
+.board8 .lt{background:#ecd9b6}.board8 .dk{background:#a8774f}
+.gomoku.ggrid{gap:1px;background:#c9a15a;padding:4px;border-radius:8px}.gomoku.ggrid button{background:#e2bd73;border-radius:2px}.gomoku .p0{color:#111}.gomoku .p1{color:#fff;text-shadow:0 0 1px #000}
+.pc{width:78%;height:78%;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:calc(var(--sz) * .45);box-shadow:inset 0 -3px 0 rgba(0,0,0,.35)}.pc.p0{background:#e0313d;color:#ffd60a}.pc.p1{background:#222;color:#ffd60a}
+.felt button{background:#1f7a46!important;border:1px solid #145a33}.disc{width:80%;height:80%;border-radius:50%}.disc.d0{background:#111}.disc.d1{background:#f5f5f5}
+.chess .cp{font-size:calc(var(--sz) * .78);line-height:1}.chess .cp.w{color:#fff;-webkit-text-stroke:1.2px #222}.chess .cp.b{color:#111}
+.mancala{display:grid;grid-template-columns:auto auto auto;grid-template-rows:auto auto;gap:8px;align-items:center;background:#7a4b26;padding:10px;border-radius:18px}
+.mancala .left{grid-column:1;grid-row:1/3}.mancala .right{grid-column:3;grid-row:1/3}.mancala .top{grid-column:2;grid-row:1}.mancala .bot{grid-column:2;grid-row:2}
+.mancala .mrow{display:flex;gap:6px}.mancala .store{width:44px;height:110px;border-radius:22px;background:#5a3419;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px}
+.mancala .pit{width:min(44px,9vw);height:min(44px,9vw);border-radius:50%;background:#5a3419;color:#fff;font-weight:700;font-size:16px;padding:0}.mancala .pit.hint{box-shadow:0 0 0 2px #30d158}
+.dnb{display:grid;grid-template-columns:repeat(4,10px min(56px,13vw)) 10px;grid-template-rows:repeat(4,10px min(56px,13vw)) 10px;justify-content:center}
+.dnb .dot{background:#fff;border-radius:50%}.dnb button{padding:0;border-radius:3px;background:rgba(255,255,255,.08)}.dnb button:hover{background:rgba(255,255,255,.35)}
+.dnb .on.p0{background:#0a84ff}.dnb .on.p1{background:#ff453a}.dnb .box.p0{background:rgba(10,132,255,.35)}.dnb .box.p1{background:rgba(255,69,58,.35)}
+.seabattle{display:flex;flex-direction:column;align-items:center;gap:4px}.seabattle .cap{font-size:12px;opacity:.8}
+.seabattle .sea{background:#14508a!important}.seabattle .hit{background:#ff453a!important}.seabattle .miss{background:#2d6aa3!important;color:#cfe3ff}
+.mini8{display:grid;grid-template-columns:repeat(8,14px);gap:1px}.mini8 i{height:14px;border-radius:2px}.mini8 .ship{background:#9aa4ae}.mini8 .sea{background:#14508a}.mini8 .hit{background:#ff453a}.mini8 .miss{background:#5b8ec4}
+.gb.loading{opacity:.7;padding:30px}
 .ttt{display:grid;grid-template-columns:repeat(3,min(96px,22vw,13vh));gap:6px;justify-content:center}
 .ttt button{aspect-ratio:1;font-size:48px;height:auto;border-radius:12px;background:rgba(255,255,255,.1);font-size:38px;font-weight:800;color:#fff}
 .c4{display:grid;grid-template-columns:repeat(7,min(48px,11vw,6.5vh));gap:4px;justify-content:center;background:#1e5bd6;padding:6px;border-radius:12px}
@@ -2449,57 +2472,260 @@ function setCallChat(open) {
 }
 $('chatToggle').onclick = () => setCallChat(!chatOpen());
 /* ---------- games in calls: Tic-tac-toe and Connect 4, saved on the call so everyone sees the same board ---------- */
-const GAMES = { ttt: { name: 'Tic-tac-toe', cells: 9 }, c4: { name: 'Connect 4', cells: 42 } };
-// winner of a board string ('.' empty, '0' or '1' = player): returns 0, 1, 'draw' or null
-function gameWinner(type, b) {
-  const at = (r, c) => b[r * (type === 'ttt' ? 3 : 7) + c];
-  const [rows, cols, need] = type === 'ttt' ? [3, 3, 3] : [6, 7, 4];
+// call games: rules for each game live in one block (from games.js, tested in build/games.test.mjs)
+const { GAMES, loadChess } = (() => {
+// Huddle call games. Each game is plain rules: init() makes the shared state, click() turns a tap into a new
+// state (or a local selection), view() draws it. Seat 0 starts. Boards are strings so they fit in one Firestore field.
+const rep = (s, i, ch) => s.slice(0, i) + ch + s.slice(i + 1);
+const count = (s, ch) => s.split(ch).length - 1;
+const cell = (i, cls = '', txt = '', sel = false) => `<button data-i="${i}" class="${cls}${sel ? ' sel' : ''}">${txt}</button>`;
+
+// n in a row on a rows x cols board of '.', '0', '1': returns 0, 1, 'draw' or null
+function lineWinner(b, rows, cols, need) {
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-    const v = at(r, c); if (v === '.') continue;
+    const v = b[r * cols + c]; if (v === '.') continue;
     for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
-      let k = 1; while (k < need && r + dr * k < rows && c + dc * k >= 0 && c + dc * k < cols && at(r + dr * k, c + dc * k) === v) k++;
+      let k = 1; while (k < need && r + dr * k < rows && c + dc * k >= 0 && c + dc * k < cols && b[(r + dr * k) * cols + c + dc * k] === v) k++;
       if (k === need) return +v;
     }
   }
   return b.includes('.') ? null : 'draw';
 }
-// Connect 4: a piece dropped in column c lands in the lowest empty row
 const c4Drop = (b, c) => { for (let r = 5; r >= 0; r--) if (b[r * 7 + c] === '.') return r * 7 + c; return -1; };
-let game = null, gameSeen = null;
+
+const placeGame = (name, rows, cols, need, mark) => ({
+  name,
+  init: () => ({ board: '.'.repeat(rows * cols) }),
+  click(g, seat, i) {
+    const at = name === 'Four in a Row' ? c4Drop(g.board, i % cols) : i;
+    if (at < 0 || g.board[at] !== '.') return null;
+    const board = rep(g.board, at, String(seat));
+    return { g: { board, turn: 1 - seat, winner: lineWinner(board, rows, cols, need) } };
+  },
+  view: g => ({ cls: 'ggrid', cols, html: [...g.board].map((v, i) => cell(i, v === '.' ? '' : 'p' + v, v === '.' ? '' : mark[v])).join('') })
+});
+
+/* ---------- Checkers: forced captures, multi-jumps, kings. 'a'/'A' = seat 0 (bottom), 'b'/'B' = seat 1 ---------- */
+const own = (ch, p) => ch !== '.' && ch.toLowerCase() === 'ab'[p];
+function ckMoves(b, i, jumpsOnly) {
+  const p = own(b[i], 0) ? 0 : 1, king = b[i] === b[i].toUpperCase(), r = i >> 3, c = i & 7, out = [];
+  const dirs = king ? [-1, 1] : [p === 0 ? -1 : 1];
+  for (const dr of dirs) for (const dc of [-1, 1]) {
+    const r1 = r + dr, c1 = c + dc, r2 = r + 2 * dr, c2 = c + 2 * dc;
+    if (r2 >= 0 && r2 < 8 && c2 >= 0 && c2 < 8 && b[r1 * 8 + c1] !== '.' && !own(b[r1 * 8 + c1], p) && b[r2 * 8 + c2] === '.') out.push({ to: r2 * 8 + c2, over: r1 * 8 + c1 });
+    else if (!jumpsOnly && r1 >= 0 && r1 < 8 && c1 >= 0 && c1 < 8 && b[r1 * 8 + c1] === '.') out.push({ to: r1 * 8 + c1 });
+  }
+  return out;
+}
+const ckCanJump = (b, p) => [...b].some((ch, i) => own(ch, p) && ckMoves(b, i, true).length);
+const ckLegal = (b, i, p, chain) => (chain >= 0 && chain !== i) ? [] : ckMoves(b, i, chain >= 0 || ckCanJump(b, p));
+const ckHasMove = (b, p) => [...b].some((ch, i) => own(ch, p) && ckLegal(b, i, p, -1).length);
+const checkers = {
+  name: 'Checkers',
+  init: () => ({ board: [...Array(64)].map((_, i) => ((i >> 3) + (i & 7)) % 2 ? (i < 24 ? 'b' : i >= 40 ? 'a' : '.') : '.').join(''), chain: -1 }),
+  click(g, seat, i, ui) {
+    if (own(g.board[i], seat)) return ckLegal(g.board, i, seat, g.chain).length ? { ui: { sel: i } } : null;
+    const from = ui.sel; if (from == null) return null;
+    const mv = ckLegal(g.board, from, seat, g.chain).find(m => m.to === i); if (!mv) return null;
+    let b = rep(rep(g.board, i, g.board[from]), from, '.');
+    if (mv.over != null) b = rep(b, mv.over, '.');
+    const crowned = b[i] === 'ab'[seat] && (i >> 3) === (seat ? 7 : 0);
+    if (crowned) b = rep(b, i, 'AB'[seat]);
+    const more = mv.over != null && !crowned && ckMoves(b, i, true).length;
+    const next = more ? seat : 1 - seat;
+    const winner = !more && !ckHasMove(b, next) ? seat : null;
+    return { g: { board: b, chain: more ? i : -1, turn: next, winner } };
+  },
+  view(g, seat, ui) {
+    const marks = ui.sel != null ? ckLegal(g.board, ui.sel, seat, g.chain).map(m => m.to) : [];
+    return { cls: 'ggrid board8', cols: 8, html: [...g.board].map((ch, i) => cell(i, `${((i >> 3) + (i & 7)) % 2 ? 'dk' : 'lt'}${marks.includes(i) ? ' hint' : ''}`,
+      ch === '.' ? '' : `<span class="pc p${own(ch, 0) ? 0 : 1}">${ch === ch.toUpperCase() ? '♛' : ''}</span>`, ui.sel === i)).join('') };
+  }
+};
+
+/* ---------- Reversi: flip lines, pass when stuck, most discs wins ---------- */
+function rvFlips(b, i, p) {
+  if (b[i] !== '.') return [];
+  const r = i >> 3, c = i & 7, out = [];
+  for (const [dr, dc] of [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]]) {
+    const line = []; let rr = r + dr, cc = c + dc;
+    while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && b[rr * 8 + cc] === String(1 - p)) { line.push(rr * 8 + cc); rr += dr; cc += dc; }
+    if (line.length && rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && b[rr * 8 + cc] === String(p)) out.push(...line);
+  }
+  return out;
+}
+const rvCanMove = (b, p) => [...b].some((_, i) => rvFlips(b, i, p).length);
+const reversi = {
+  name: 'Reversi',
+  init: () => ({ board: rep(rep(rep(rep('.'.repeat(64), 27, '1'), 28, '0'), 35, '0'), 36, '1') }),
+  click(g, seat, i) {
+    const f = rvFlips(g.board, i, seat); if (!f.length) return null;
+    let b = rep(g.board, i, String(seat)); for (const j of f) b = rep(b, j, String(seat));
+    const next = rvCanMove(b, 1 - seat) ? 1 - seat : rvCanMove(b, seat) ? seat : null;   // a stuck player passes
+    const n0 = count(b, '0'), n1 = count(b, '1');
+    return { g: { board: b, turn: next ?? 1 - seat, winner: next === null ? (n0 === n1 ? 'draw' : n0 > n1 ? 0 : 1) : null } };
+  },
+  view: (g, seat) => ({ cls: 'ggrid board8 felt', cols: 8, info: `⚫ ${count(g.board, '0')} · ⚪ ${count(g.board, '1')}`,
+    html: [...g.board].map((ch, i) => cell(i, g.turn === seat && rvFlips(g.board, i, seat).length ? 'hint' : '', ch === '.' ? '' : `<span class="disc d${ch}"></span>`)).join('') })
+};
+
+/* ---------- Mancala (Kalah): pits 0-5 + store 6 for seat 0, pits 7-12 + store 13 for seat 1 ---------- */
+const mancala = {
+  name: 'Mancala',
+  init: () => ({ pits: [4, 4, 4, 4, 4, 4, 0, 4, 4, 4, 4, 4, 4, 0] }),
+  click(g, seat, i) {
+    const lo = seat ? 7 : 0; if (i < lo || i > lo + 5 || !g.pits[i]) return null;
+    const p = [...g.pits], skip = seat ? 6 : 13, store = seat ? 13 : 6;
+    let n = p[i], at = i; p[i] = 0;
+    while (n) { at = (at + 1) % 14; if (at === skip) continue; p[at]++; n--; }
+    if (at >= lo && at <= lo + 5 && p[at] === 1 && p[12 - at]) { p[store] += 1 + p[12 - at]; p[at] = p[12 - at] = 0; }   // capture
+    const side = s => p.slice(s ? 7 : 0, s ? 13 : 6).reduce((a, b) => a + b, 0);
+    let winner = null;
+    if (!side(0) || !side(1)) { p[6] += side(0); p[13] += side(1); for (const k of [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12]) p[k] = 0; winner = p[6] === p[13] ? 'draw' : p[6] > p[13] ? 0 : 1; }
+    return { g: { pits: p, turn: at === store ? seat : 1 - seat, winner } };
+  },
+  view(g, seat) {
+    // your pits along the bottom, theirs along the top (reversed so stones travel counterclockwise)
+    const mine = seat ? [7, 8, 9, 10, 11, 12] : [0, 1, 2, 3, 4, 5], theirs = seat ? [5, 4, 3, 2, 1, 0] : [12, 11, 10, 9, 8, 7];
+    const pit = k => cell(k, 'pit' + (mine.includes(k) && g.turn === seat && g.pits[k] ? ' hint' : ''), g.pits[k]);
+    return { cls: 'mancala', info: 'Your pits are on the bottom, your store is on the right', html: `<div class="store left" title="Their store">${g.pits[seat ? 6 : 13]}</div><div class="mrow top">${theirs.map(pit).join('')}</div><div class="store right" title="Your store">${g.pits[seat ? 13 : 6]}</div><div class="mrow bot">${mine.map(pit).join('')}</div>` };
+  }
+};
+
+/* ---------- Dots and Boxes: 4x4 boxes. edges 0-19 horizontal (r*4+c), 20-39 vertical (r*5+c) ---------- */
+const boxEdges = (r, c) => [r * 4 + c, (r + 1) * 4 + c, 20 + r * 5 + c, 21 + r * 5 + c];
+const dots = {
+  name: 'Dots and Boxes',
+  init: () => ({ edges: '.'.repeat(40), boxes: '.'.repeat(16) }),
+  click(g, seat, i) {
+    if (i < 0 || i > 39 || g.edges[i] !== '.') return null;
+    const edges = rep(g.edges, i, String(seat)); let boxes = g.boxes, made = 0;
+    for (let k = 0; k < 16; k++) if (boxes[k] === '.' && boxEdges(k >> 2, k & 3).every(e => edges[e] !== '.')) { boxes = rep(boxes, k, String(seat)); made++; }
+    const done = !boxes.includes('.'), n0 = count(boxes, '0'), n1 = count(boxes, '1');
+    return { g: { edges, boxes, turn: made ? seat : 1 - seat, winner: done ? (n0 === n1 ? 'draw' : n0 > n1 ? 0 : 1) : null } };
+  },
+  view(g) {
+    let html = '';
+    for (let R = 0; R < 9; R++) for (let C = 0; C < 9; C++) {
+      const r = R >> 1, c = C >> 1;
+      if (R % 2 === 0 && C % 2 === 0) html += '<i class="dot"></i>';
+      else if (R % 2 === 0) { const e = r * 4 + c; html += cell(e, `he${g.edges[e] === '.' ? '' : ' on p' + g.edges[e]}`); }
+      else if (C % 2 === 0) { const e = 20 + r * 5 + c; html += cell(e, `ve${g.edges[e] === '.' ? '' : ' on p' + g.edges[e]}`); }
+      else { const k = r * 4 + c; html += `<i class="box${g.boxes[k] === '.' ? '' : ' p' + g.boxes[k]}"></i>`; }
+    }
+    return { cls: 'dnb', info: `🟦 ${count(g.boxes, '0')} · 🟥 ${count(g.boxes, '1')}`, html };
+  }
+};
+
+/* ---------- Sea Battle: 8x8, fleets placed at random, a hit earns another shot ---------- */
+const FLEET = [4, 3, 3, 2, 2];
+function randomFleet(rand = Math.random) {
+  let b = '.'.repeat(64);
+  for (const len of FLEET) for (;;) {
+    const v = rand() < .5, r = Math.floor(rand() * (v ? 9 - len : 8)), c = Math.floor(rand() * (v ? 8 : 9 - len));
+    const cells = [...Array(len)].map((_, k) => (r + (v ? k : 0)) * 8 + c + (v ? 0 : k));
+    if (cells.every(i => b[i] === '.')) { for (const i of cells) b = rep(b, i, 's'); break; }
+  }
+  return b;
+}
+const sea = {
+  name: 'Sea Battle',
+  // shots[i] = shots fired at seat i's waters: 'h' hit, 'm' miss
+  init: () => ({ fleets: [randomFleet(), randomFleet()], shots: ['.'.repeat(64), '.'.repeat(64)] }),
+  click(g, seat, i) {
+    const t = 1 - seat; if (i < 0 || i > 63 || g.shots[t][i] !== '.') return null;
+    const hit = g.fleets[t][i] === 's', shots = [...g.shots]; shots[t] = rep(shots[t], i, hit ? 'h' : 'm');
+    const sunk = count(shots[t], 'h') === count(g.fleets[t], 's');
+    return { g: { shots, turn: hit && !sunk ? seat : t, winner: sunk ? seat : null } };
+  },
+  view(g, seat) {
+    const t = 1 - seat;
+    const theirs = [...g.shots[t]].map((s, i) => cell(i, s === 'h' ? 'hit' : s === 'm' ? 'miss' : 'sea', s === 'h' ? '💥' : s === 'm' ? '•' : '')).join('');
+    const mine = [...g.fleets[seat]].map((s, i) => `<i class="${g.shots[seat][i] === 'h' ? 'hit' : s === 's' ? 'ship' : g.shots[seat][i] === 'm' ? 'miss' : 'sea'}"></i>`).join('');
+    return { cls: 'seabattle', html: `<div class="cap">Their waters (tap to fire)</div><div class="ggrid board8" style="--cols:8">${theirs}</div><div class="cap">Your fleet</div><div class="mini8">${mine}</div>` };
+  }
+};
+
+/* ---------- Chess: rules from chess.js, loaded only when someone plays ---------- */
+let Chess = null;
+const loadChess = () => Chess ? Promise.resolve() : import('https://esm.sh/chess.js@1.0.0').then(m => { Chess = m.Chess; });
+const GLYPH = { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚' };
+const sq = i => 'abcdefgh'[i & 7] + (8 - (i >> 3));
+const chess = {
+  name: 'Chess',
+  init: () => ({ fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1' }),
+  click(g, seat, i, ui) {
+    if (!Chess) return null;
+    const game = new Chess(g.fen), piece = game.get(sq(i)), color = 'wb'[seat];
+    if (piece && piece.color === color) return { ui: { sel: i } };
+    if (ui.sel == null) return null;
+    let mv; try { mv = game.move({ from: sq(ui.sel), to: sq(i), promotion: 'q' }); } catch (e) { return null; }
+    if (!mv) return null;
+    const winner = game.isCheckmate() ? seat : game.isGameOver() ? 'draw' : null;
+    return { g: { fen: game.fen(), turn: 1 - seat, winner, check: game.inCheck() && !winner } };
+  },
+  view(g, seat, ui) {
+    if (!Chess) return { cls: 'loading', html: 'Loading chess…' };
+    const game = new Chess(g.fen), hints = ui.sel != null ? game.moves({ square: sq(ui.sel), verbose: true }).map(m => m.to) : [];
+    const order = [...Array(64).keys()]; if (seat === 1) order.reverse();   // your pieces at the bottom
+    return { cls: 'ggrid board8 chess', cols: 8, info: g.check ? 'Check!' : '', html: order.map(i => {
+      const p = game.get(sq(i));
+      return cell(i, `${((i >> 3) + (i & 7)) % 2 ? 'dk' : 'lt'}${hints.includes(sq(i)) ? ' hint' : ''}`, p ? `<span class="cp ${p.color}">${GLYPH[p.type]}</span>` : '', ui.sel === i);
+    }).join('') };
+  }
+};
+
+const GAMES = {
+  ttt: placeGame('Tic-tac-toe', 3, 3, 3, ['X', 'O']),
+  c4: placeGame('Four in a Row', 6, 7, 4, ['', '']),
+  gomoku: placeGame('Gomoku', 15, 15, 5, ['●', '○']),
+  checkers, reversi, chess, mancala, dots, sea
+};
+
+return { GAMES, loadChess };
+})();
+// how each side is shown in the "who vs who" line
+const SIDES = { ttt: ['X', 'O'], c4: ['🟡', '🔴'], gomoku: ['⚫', '⚪'], checkers: ['🔴', '⚫'], reversi: ['⚫', '⚪'], chess: ['♔ White', '♚ Black'], mancala: ['🔵', '🔴'], dots: ['🟦', '🟥'], sea: ['🚢', '⛴️'] };
+const GAME_ICONS = { ttt: '❌', c4: '🟡', gomoku: '⚫', checkers: '🔴', reversi: '⚪', chess: '♟️', mancala: '🫘', dots: '🔲', sea: '🚢' };
+let game = null, gameSeen = null, gameUi = {};
 const setGameOpen = on => { $('gamePanel').classList.toggle('hidden', !on); $('call').classList.toggle('gaming', on); if (on) paintGame(); };
 function onGameChange(g) {
   game = g || null;
   const key = g ? g.type + g.startedAt : null;
-  if (g && key !== gameSeen && g.by !== me.uid) { setGameOpen(true); toast(`${firstName(g.by)} started ${GAMES[g.type].name}`, 'Tap a square to play.'); }
+  if (key !== gameSeen) gameUi = {};
+  if (g && key !== gameSeen && g.by !== me.uid) { setGameOpen(true); toast(`${firstName(g.by)} started ${GAMES[g.type]?.name || 'a game'}`, 'Tap the board to play.'); }
   gameSeen = key; paintGame();
 }
 async function saveGame(g) { try { await updateDoc(doc(db, 'calls', call.id), { game: g ?? deleteField() }); } catch (e) { toast("Couldn't update the game", e.message); } }
-function startGame(type) { saveGame({ type, board: '.'.repeat(GAMES[type].cells), players: [me.uid, null], turn: 0, winner: null, by: me.uid, startedAt: Date.now() }); }
-function playMove(cell) {
-  const g = game; if (!g || g.winner !== null) return;
+function startGame(type) { saveGame({ type, ...GAMES[type].init(), players: [me.uid, null], turn: 0, winner: null, by: me.uid, startedAt: Date.now() }); }
+const mySeat = g => g.players[0] === me.uid ? 0 : g.players[1] === me.uid ? 1 : g.players[1] ? 0 : 1;   // watchers see seat 0
+function playMove(i) {
+  const g = game; if (!g || g.winner !== null || !GAMES[g.type]) return;
   const players = [...g.players];
   if (!players[1] && me.uid !== players[0]) players[1] = me.uid;   // first other person to move takes the second seat
   if (players[g.turn] !== me.uid) return toast(players[g.turn] ? `It's ${firstName(players[g.turn])}'s turn` : 'Waiting for someone to join');
-  const i = g.type === 'c4' ? c4Drop(g.board, cell) : cell;
-  if (i < 0 || g.board[i] !== '.') return;
-  const board = g.board.slice(0, i) + g.turn + g.board.slice(i + 1);
-  saveGame({ ...g, board, players, turn: 1 - g.turn, winner: gameWinner(g.type, board) });
+  const r = GAMES[g.type].click(g, g.turn, i, gameUi);
+  if (!r) return;
+  if (r.ui) { gameUi = r.ui; return paintGame(); }   // picked a piece: only on this screen
+  gameUi = {}; saveGame({ ...g, ...r.g, players });
 }
 function paintGame() {
   const body = $('gpBody'); if (!body) return;
   if (!game) {
-    body.innerHTML = `<h3>Play a game</h3><div class="gpick">${Object.entries(GAMES).map(([k, v]) => `<button data-g="${k}">${v.name}</button>`).join('')}</div>`;
+    body.innerHTML = `<h3>Play a game</h3><div class="gpick">${Object.entries(GAMES).map(([k, v]) => `<button data-g="${k}"><span>${GAME_ICONS[k]}</span>${v.name}</button>`).join('')}</div>`;
     body.querySelectorAll('[data-g]').forEach(b => b.onclick = () => startGame(b.dataset.g));
     return;
   }
-  const g = game, mark = g.type === 'ttt' ? ['X', 'O'] : ['', ''], who = i => g.players[i] ? (g.players[i] === me.uid ? 'You' : firstName(g.players[i])) : 'Waiting…';
+  const g = game, G = GAMES[g.type]; if (!G) return;
+  if (g.type === 'chess') loadChess().then(() => { if (game === g && body.querySelector('.loading')) paintGame(); }).catch(() => toast("Couldn't load chess", 'Check your internet and try again.'));
+  const who = i => g.players[i] ? (g.players[i] === me.uid ? 'You' : firstName(g.players[i])) : 'Waiting…';
   const stat = g.winner === 'draw' ? "It's a draw!" : g.winner !== null ? `${who(g.winner)} won! 🎉`
     : !g.players[1] && g.turn === 1 ? 'Waiting for someone to make a move' : `${who(g.turn)}${g.players[g.turn] === me.uid ? 'r' : "'s"} turn`;
-  const cells = [...g.board].map((v, i) => `<button data-i="${i}" class="${v === '.' ? '' : 'p' + v}" aria-label="Square ${i + 1}">${v === '.' ? '' : mark[v]}</button>`).join('');
-  body.innerHTML = `<h3>${GAMES[g.type].name}</h3><div class="gstat">${esc(who(0))} ${g.type === 'ttt' ? 'X' : '🟡'} vs ${esc(who(1))} ${g.type === 'ttt' ? 'O' : '🔴'}</div>
-    <div class="${g.type}">${cells}</div><div class="gstat">${esc(stat)}</div>
+  const v = G.view(g, mySeat(g), gameUi);
+  body.innerHTML = `<h3>${G.name}</h3><div class="gstat">${esc(who(0))} ${SIDES[g.type][0]} vs ${esc(who(1))} ${SIDES[g.type][1]}</div>
+    <div class="gb ${g.type} ${v.cls}" style="--cols:${v.cols || 8}">${v.html}</div>${v.info ? `<div class="gstat">${esc(v.info)}</div>` : ''}<div class="gstat">${esc(stat)}</div>
     <div class="gacts"><button id="gpAgain">New game</button><button id="gpPick">Other game</button><button id="gpEnd">End</button></div>`;
-  body.querySelectorAll('[data-i]').forEach(b => b.onclick = () => playMove(g.type === 'c4' ? +b.dataset.i % 7 : +b.dataset.i));
+  body.querySelectorAll('[data-i]').forEach(b => b.onclick = () => playMove(+b.dataset.i));
   $('gpAgain').onclick = () => startGame(g.type); $('gpPick').onclick = $('gpEnd').onclick = () => saveGame(null);
 }
 $('gamesBtn').onclick = () => setGameOpen($('gamePanel').classList.contains('hidden'));
