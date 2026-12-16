@@ -599,6 +599,25 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
   .sliders{grid-template-columns:1fr}
   .more-menu{left:auto;right:-60px;transform:none;animation:none}
 }
+
+/* ---------- clean monochrome look (inspo: black bubbles, gray cards, floating black dock) ---------- */
+:root{--bg:#fff;--surface:#fff;--surface2:#f4f4f5;--line:#efeff1;--bubble:#f2f2f4;--ink:#0f0f10;--ink-text:#fff;--dock:#0f0f10;--dock2:#232325}
+:root[data-theme=dark]{--bubble:#232325;--ink:#f5f5f7;--ink-text:#0f0f10;--dock:#0b0b0c;--dock2:#232325}
+:root[data-theme=dark] #composer{border:1px solid #2c2c2e}
+.icon-btn{color:var(--text)}
+.me .bubble{background:var(--ink);color:var(--ink-text);border-radius:18px 18px 6px 18px}
+.them .bubble{border-radius:18px 18px 18px 6px}
+.btn.primary{background:var(--ink);color:var(--ink-text)}.btn.primary:hover{background:var(--ink);opacity:.85}
+.row{border-radius:14px}.row.active{background:var(--surface2)}
+.chat-head{border-bottom:0;background:var(--surface);backdrop-filter:none}
+.chat-head .icon-btn{background:var(--surface2);color:var(--text)}
+.chat-head .icon-btn:hover{filter:brightness(.95)}
+#composer{margin:0 12px max(12px,env(safe-area-inset-bottom));padding:8px;border:0;border-radius:26px;background:var(--dock);align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.12)}
+#composer .icon-btn{color:#fff;background:var(--dock2)}
+#composer .pill{background:var(--dock2);border-color:var(--dock2);color:#fff}
+#composer input[type=text]{color:#fff}#composer input::placeholder{color:#8e8e93}
+#composer .send{background:#fff;color:#0f0f10}#composer .send:disabled{background:#48484a;color:#8e8e93}
+#composer .rec-time{color:#fff}
 </style>
 </head>
 <body>
