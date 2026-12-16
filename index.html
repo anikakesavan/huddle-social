@@ -2183,7 +2183,9 @@ function listenCalls() {
     }
     // stop ringing for calls that ended
     for (const id of Object.keys(ringing)) if (!liveIds.has(id)) ringing[id].close();
-    if (call && !snap.docs.find(d => d.id === call.id)?.data().active) leaveCall(false);
+    const mine = call && snap.docs.find(d => d.id === call.id);
+    if (call && !mine && !snap.metadata.fromCache) leaveCall(false);   // the call is really gone
+    else if (mine && !mine.data().active) updateDoc(mine.ref, { active: true, participants: arrayUnion(me.uid), ['seen.' + me.uid]: serverTimestamp() }).catch(() => {});
   }, e => console.warn('calls', e));
 }
 // re-check every 20s so stale "Live" labels disappear even when nothing else changes
@@ -2203,7 +2205,12 @@ async function joinCall(chatId, video) {
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); video = false; }
     catch (e2) { return toast('Microphone blocked', 'Allow mic access in your browser to call.'); }
   }
-  const existing = activeCalls[chatId];
+  let existing = activeCalls[chatId];
+  if (!existing && c.activeCall) {   // the live list can lag a few seconds behind; check the chat's call directly
+    const s = await getDoc(doc(db, 'calls', c.activeCall)).catch(() => null);
+    const d = s?.exists() ? { id: s.id, ...s.data() } : null;
+    if (d && (d.participants?.length || 0) > 0 && Date.now() - Math.max(0, ...Object.values(d.seen || {}).map(ms)) < HEARTBEAT_MS * 3) existing = d;
+  }
   let callId, startedNew = false;
   if (existing) {
     callId = existing.id;
@@ -2228,6 +2235,7 @@ async function joinCall(chatId, video) {
   }));
   call.unsubs.push(onSnapshot(doc(db, 'calls', callId), s => {
     const d = s.data(); if (!d || !call) return;
+    if (!d.participants.includes(me.uid) && !s.metadata.hasPendingWrites) updateDoc(s.ref, { participants: arrayUnion(me.uid), active: true }).catch(() => {});
     for (const uid of Object.keys(call.peers)) if (!d.participants.includes(uid)) dropPeer(uid);
     onListenChange(d.listen); onGameChange(d.game);
     const n = d.participants.length;
@@ -4448,8 +4456,9 @@ async function leaveCall(update = true) {
   try {
     const s = await getDoc(doc(db, 'calls', c.id));
     const left = (s.data()?.participants || []).filter(u => u !== me.uid);
-    await updateDoc(doc(db, 'calls', c.id), left.length ? { participants: arrayRemove(me.uid), ['seen.' + me.uid]: deleteField() } : { participants: [], active: false });
-    if (!left.length) { updateDoc(doc(db, 'chats', c.chatId), { activeCall: null }).catch(() => {}); sendMessage(c.chatId, 'Call ended', { sys: true }); }
+    // only ever remove yourself: a stale list here used to end the call for everyone still in it
+    await updateDoc(doc(db, 'calls', c.id), { participants: arrayRemove(me.uid), ['seen.' + me.uid]: deleteField() });
+    if (!left.length && !(await getDoc(doc(db, 'calls', c.id))).data()?.participants?.length) { updateDoc(doc(db, 'chats', c.chatId), { activeCall: null }).catch(() => {}); sendMessage(c.chatId, 'Call ended', { sys: true }); }
   } catch (e) {}
 }
 </script>
