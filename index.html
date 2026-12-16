@@ -1055,7 +1055,7 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getDatabase, ref as rref, set as rset, remove as rremove, onValue, onDisconnect } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
-import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInAnonymously, updateProfile, signOut, setPersistence, browserSessionPersistence } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInAnonymously, updateProfile, signOut, setPersistence, browserSessionPersistence } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, setDoc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, collection, query, where, onSnapshot, orderBy, limit, limitToLast, serverTimestamp, arrayUnion, arrayRemove, runTransaction, deleteField, increment, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const firebaseConfig = {
@@ -1203,20 +1203,39 @@ function toast(title, desc = '', opts = {}) {
 }
 
 /* ---------- auth ---------- */
-const showErr = e => $('loginErr').textContent = String(e.code || e.message || e).replace('auth/', '').replace(/-/g, ' ');
-$('googleBtn').onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(showErr);
-$('signInBtn').onclick = () => signInWithEmailAndPassword(auth, $('emailIn').value.trim(), $('passIn').value).catch(showErr);
-$('signUpBtn').onclick = async () => {
-  try {
+const AUTH_MSG = {
+  'email-already-in-use': 'That email already has an account. Tap Sign in instead.', 'invalid-email': 'Check the email address.',
+  'weak-password': 'Use a password with at least 6 characters.', 'missing-password': 'Type a password first.',
+  'invalid-credential': 'Email or password is wrong.', 'wrong-password': 'Email or password is wrong.', 'user-not-found': 'Email or password is wrong.',
+  'too-many-requests': 'Too many tries. Wait a minute, then try again.', 'network-request-failed': 'No internet connection. Check it and try again.',
+  'unauthorized-domain': 'Google sign-in isn\'t set up for this address yet.'
+};
+const showErr = e => { const c = String(e.code || '').replace('auth/', ''); $('loginErr').textContent = AUTH_MSG[c] || (c ? c.replace(/-/g, ' ') : String(e.message || e)); };
+// one sign-in attempt at a time: a double tap used to fail with "email already in use" right after it worked
+let authBusy = false;
+const authOnce = fn => async () => { if (authBusy) return; authBusy = true; $('loginErr').textContent = ''; try { await fn(); } catch (e) { showErr(e); } finally { authBusy = false; } };
+const inAppBrowser = /Instagram|FBAN|FBAV|Snapchat|TikTok|musical_ly|Line\//i.test(navigator.userAgent);
+$('googleBtn').onclick = authOnce(async () => {
+  if (inAppBrowser) return showErr('Google sign-in doesn\'t work inside this app\'s browser. Open this page in Safari or Chrome, or use email.');
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+  catch (e) {
+    if (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') return;   // they just closed it
+    if (e.code === 'auth/popup-blocked') return signInWithRedirect(auth, new GoogleAuthProvider());
+    throw e;
+  }
+});
+$('signInBtn').onclick = authOnce(() => signInWithEmailAndPassword(auth, $('emailIn').value.trim(), $('passIn').value));
+$('signUpBtn').onclick = authOnce(async () => {
+  {
     pendingName = $('nameIn').value.trim() || $('emailIn').value.split('@')[0];
     const c = await createUserWithEmailAndPassword(auth, $('emailIn').value.trim(), $('passIn').value);
     await updateProfile(c.user, { displayName: pendingName }); await saveProfile(c.user);
-  } catch (e) { showErr(e); }
-};
-$('guestBtn').onclick = async () => {
+  }
+});
+$('guestBtn').onclick = authOnce(async () => {
   const n = $('nameIn').value.trim(); if (!n) return showErr('Type your name first'); pendingName = n;
-  try { await setPersistence(auth, browserSessionPersistence); const c = await signInAnonymously(auth); await updateProfile(c.user, { displayName: n }); await saveProfile(c.user); } catch (e) { showErr(e); }
-};
+  await setPersistence(auth, browserSessionPersistence); const c = await signInAnonymously(auth); await updateProfile(c.user, { displayName: n }); await saveProfile(c.user);
+});
 $('outBtn').onclick = async () => { await setDoc(doc(db, 'users', me.uid), { online: false }, { merge: true }); await leaveCall(); signOut(auth); location.reload(); };
 
 async function saveProfile(u) {
@@ -1229,14 +1248,15 @@ async function saveProfile(u) {
 
 onAuthStateChanged(auth, async u => {
   if (!u) { $('login').classList.remove('hidden'); $('app').classList.add('hidden'); return; }
-  me = u; await saveProfile(u);
+  me = u; await saveProfile(u).catch(e => console.warn('profile', e));
   $('login').classList.add('hidden'); $('app').classList.remove('hidden');
   onSnapshot(doc(db, 'users', u.uid), s => {
     if (!s.exists()) return; users[u.uid] = s.data(); const d = s.data();
     setAvatar($('meAv'), d); setAvatar($('emptyAv'), d);
-    $('hello').textContent = `Hi, ${d.name.split(' ')[0]}`;
+    $('hello').textContent = `Hi, ${(d.name || '').split(' ')[0]}`;
     $('myHandle').textContent = d.username ? '@' + d.username : '';
-    if (!d.username) askUsername();
+    if (d.username) $('userModal').classList.add('hidden');
+    else if (!s.metadata.fromCache) askUsername();   // a cached copy can be old and missing the username
     renderList();
   });
   setInterval(() => setDoc(doc(db, 'users', u.uid), { online: true, lastSeen: serverTimestamp() }, { merge: true }), 60000);
@@ -1259,6 +1279,7 @@ $('userIn').onkeydown = e => { if (e.key === 'Enter') $('userOk').click(); };
 $('userOk').onclick = async () => {
   const name = $('userIn').value;
   if (!/^[a-z0-9._]{3,20}$/.test(name)) return $('userErr').textContent = 'Use 3 to 20 letters, numbers, dots or underscores.';
+  if ($('userOk').disabled) return; $('userOk').disabled = true;   // a 2nd tap used to say your own new name was taken
   try {
     await runTransaction(db, async tx => {
       const ref = doc(db, 'usernames', name);
@@ -1269,6 +1290,7 @@ $('userOk').onclick = async () => {
     $('userModal').classList.add('hidden');
     toast('You\'re @' + name, 'Friends can now find you by searching that.');
   } catch (e) { $('userErr').textContent = e.message === 'taken' ? `@${name} is taken. Try another.` : e.code === 'resource-exhausted' ? "Huddle hit its free daily limit. It resets at midnight Pacific time, so try again then." : 'Could not save, try again.'; }
+  finally { $('userOk').disabled = false; }
 };
 async function findUser(q) {
   q = q.trim().toLowerCase().replace(/^@/, '');
@@ -3059,19 +3081,41 @@ function rareTier(index, total) {
 }
 const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\+\+/g, 'pp').replace(/#/g, 'sharp')
   .replace(/^(the|a|an) /, '').replace(/[^a-z0-9]/g, '');
-const close1 = (a, b) => {   // at most one typo (swap, extra, missing or wrong letter)
-  if (Math.abs(a.length - b.length) > 1) return false;
-  let i = 0; while (i < a.length && a[i] === b[i]) i++;
-  return a.slice(i + 1) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i) || a.slice(i) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
-};
+// typo distance (insert, delete, swap letters, or wrong letter), stops early once it's past max
+function typos(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let pp = null, p = [...Array(b.length + 1).keys()];
+  for (let i = 1; i <= a.length; i++) {
+    const c = [i]; let best = i;
+    for (let j = 1; j <= b.length; j++) {
+      c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (pp && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) c[j] = Math.min(c[j], pp[j - 2] + 1);
+      best = Math.min(best, c[j]);
+    }
+    if (best > max) return max + 1;
+    pp = p; p = c;
+  }
+  return p[b.length];
+}
+const allowed = n => n >= 8 ? 2 : n >= 4 ? 1 : 0;   // longer words get more slack
+const forms = w => [...new Set([w, w.replace(/ies$/, 'y'), w.replace(/ves$/, 'f'), w.replace(/es$/, ''), w.replace(/s$/, '')])];
 // -> index of the answer in the list, or -1
 function rareMatch(input, list) {
   const w = norm(input); if (!w) return -1;
   const opts = list.split(',').map(a => a.split('|').map(norm));
-  const forms = [w, w.replace(/es$/, ''), w.replace(/s$/, '')];
-  let i = opts.findIndex(o => o.some(a => forms.includes(a) || forms.includes(a.replace(/s$/, ''))));
-  if (i < 0 && w.length >= 5) i = opts.findIndex(o => o.some(a => a.length >= 5 && close1(w, a)));
-  return i;
+  const mine = forms(w), same = a => forms(a).some(f => mine.includes(f));
+  const i = opts.findIndex(o => o.some(same));
+  if (i >= 0) return i;
+  // spelling fixer: the closest answer within the allowed number of typos
+  let best = -1, bestD = 9;
+  opts.forEach((o, k) => o.forEach(a => { const m = allowed(Math.min(w.length, a.length)), d = typos(w, a, m); if (d <= m && d < bestD) { best = k; bestD = d; } }));
+  if (best >= 0) return best;
+  // part of a longer answer ("golden" -> golden retriever) or an answer plus extra words ("texas state"), only if just one fits
+  if (w.length >= 4) {
+    const hits = opts.map((o, k) => o.some(a => a.length >= 4 && (a.startsWith(w) || w.startsWith(a) || w.endsWith(a))) ? k : -1).filter(k => k >= 0);
+    if (hits.length === 1) return hits[0];
+  }
+  return -1;
 }
 const pretty = a => a.split('|')[0].replace(/\b\w/g, l => l.toUpperCase());
 const rare = {
