@@ -1356,7 +1356,7 @@ function personRow(u, btnLabel, fn) {
 
 function renderList() {
   if (!me) return;
-  const L = $('list'); L.innerHTML = '';
+  const L = document.createElement('div');   // built off-screen, then only changed rows are swapped in (no flicker)
   const sec = t => { const s = document.createElement('div'); s.className = 'section'; s.textContent = t; L.appendChild(s); };
   const pins = users[me.uid]?.pins || [];
   let list = Object.values(chats).sort((a, b) => (pins.includes(b.id) - pins.includes(a.id)) || (ms(b.updatedAt) || 9e15) - (ms(a.updatedAt) || 9e15));
@@ -1387,6 +1387,9 @@ function renderList() {
     el.prepend(av); el.onclick = () => openChat(c.id); el.oncontextmenu = e => { e.preventDefault(); togglePin(c.id); }; L.appendChild(el);
   });
   if (!list.length && !searchQ && !L.children.length) { const e = document.createElement('div'); e.className = 'sub'; e.style.padding = '16px 10px'; e.innerHTML = 'No chats yet. Search a friend\'s <b>@username</b> above to add them.'; L.appendChild(e); }
+  const old = new Map([...$('list').children].map(n => [n.outerHTML, n]));
+  const next = [...L.children].map(n => { const k = n.outerHTML, o = old.get(k); if (o) { old.delete(k); o.onclick = n.onclick; o.oncontextmenu = n.oncontextmenu; const ob = o.querySelector('button'), nb = n.querySelector('button'); if (ob && nb) ob.onclick = nb.onclick; return o; } return n; });
+  const cur = $('list').children; if (next.length !== cur.length || next.some((n, i) => n !== cur[i])) $('list').replaceChildren(...next);
 }
 
 function renderHead() {
