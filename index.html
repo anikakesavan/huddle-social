@@ -2453,9 +2453,9 @@ function renderTiles() {
   if (call.screen && (!call.screenView || call.screenView.getVideoTracks()[0] !== call.screen)) call.screenView = new MediaStream([call.screen]);
   const want = call.screen ? call.screenView : call.stream, myCam = !!call.stream.getVideoTracks().find(t => t.enabled);
   if (v.srcObject !== want) v.srcObject = want;
-  v.classList.remove('mirror'); v.classList.toggle('contain', !!call.screen);   // you see yourself unflipped, like others see you
+  v.classList.toggle('mirror', !call.screen); v.classList.toggle('contain', !!call.screen);   // every camera is flipped like a mirror, screens never
   mine.classList.toggle('novideo', !(call.screen || myCam));
-  setPip(mine, call.screen && myCam ? call.stream : null, false);
+  setPip(mine, call.screen && myCam ? call.stream : null, true);
   const myMic = call.stream.getAudioTracks()[0]?.enabled;
   mine.querySelector('.label').innerHTML = (myMic ? '' : icon('mic-off')) + 'You' + badge(me.uid);
   $('tiles').appendChild(mine);
