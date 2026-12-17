@@ -2467,7 +2467,7 @@ function renderTiles() {
     const camOn = !!vt && vt.readyState === 'live' && (p.state ? p.state.cam : !vt.muted);
     const st0 = p.screenStream?.getVideoTracks()[0];
     const sharing = !!st0 && st0.readyState === 'live' && !st0.muted && (p.state ? p.state.screen !== false : true);
-    const main = sharing ? p.screenStream : p.remote;
+    const main = sharing ? withVoice(p) : p.remote;   // the screen feed has no sound, so add their voice or they go silent
     if (rv.srcObject !== main) rv.srcObject = main;
     rv.classList.toggle('contain', sharing);
     el.classList.toggle('novideo', !sharing && !camOn);
@@ -2487,6 +2487,12 @@ function renderTiles() {
   paintMini();
 }
 
+// their screen picture + their voice in one stream, reused until either track changes
+function withVoice(p) {
+  const v = p.screenStream.getVideoTracks()[0], a = p.remote.getAudioTracks(), m = p.mix;
+  if (!m || m.getVideoTracks()[0] !== v || a.length !== m.getAudioTracks().length || a.some(t => !m.getAudioTracks().includes(t))) p.mix = new MediaStream([v, ...a]);
+  return p.mix;
+}
 function setPip(el, stream, mirror) {   // small camera box in the corner while that person shares their screen
   const pv = el.querySelector('video.pip');
   if (!stream) { pv.classList.add('hidden'); if (pv.srcObject) pv.srcObject = null; return; }
