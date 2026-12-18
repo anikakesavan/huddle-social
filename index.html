@@ -2453,7 +2453,7 @@ function renderTiles() {
   if (call.screen && (!call.screenView || call.screenView.getVideoTracks()[0] !== call.screen)) call.screenView = new MediaStream([call.screen]);
   const want = call.screen ? call.screenView : call.stream, myCam = !!call.stream.getVideoTracks().find(t => t.enabled);
   if (v.srcObject !== want) v.srcObject = want;
-  v.classList.toggle('mirror', !call.screen); v.classList.toggle('contain', !!call.screen);   // every camera is flipped like a mirror, screens never
+  v.classList.toggle('mirror', !call.screen); v.classList.toggle('contain', !!call.screen);   // your own camera is mirrored, screens never
   mine.classList.toggle('novideo', !(call.screen || myCam));
   setPip(mine, call.screen && myCam ? call.stream : null, true);
   const myMic = call.stream.getAudioTracks()[0]?.enabled;
@@ -2469,9 +2469,9 @@ function renderTiles() {
     const sharing = !!st0 && st0.readyState === 'live' && !st0.muted && (p.state ? p.state.screen !== false : true);
     const main = sharing ? withVoice(p) : p.remote;   // the screen feed has no sound, so add their voice or they go silent
     if (rv.srcObject !== main) rv.srcObject = main;
-    rv.classList.toggle('contain', sharing); rv.classList.toggle('mirror', !sharing);   // other people's cameras are flipped like a mirror, screens never
+    rv.classList.toggle('contain', sharing); rv.classList.remove('mirror');   // other people show unflipped, the way they really look
     el.classList.toggle('novideo', !sharing && !camOn);
-    setPip(el, sharing && camOn ? p.remote : null, true);
+    setPip(el, sharing && camOn ? p.remote : null, false);
     const st = p.pc.connectionState;
     el.querySelector('.label').innerHTML = (p.state && !p.state.mic ? icon('mic-off') : '') + esc(u?.name || '…') + badge(uid) + (st === 'failed' ? ' · couldn\'t connect' : st !== 'connected' ? ' · connecting' : '');
     let box = el.querySelector('.admin');
@@ -4493,7 +4493,6 @@ function paintMini() {
   $('miniSub').textContent = n ? `${n + 1} in call · tap to open` : 'Waiting for others…';
   if (entry && entry[1].remote.getVideoTracks()[0] && (entry[1].state ? entry[1].state.cam : true)) {
     if ($('miniVideo').srcObject !== entry[1].remote) $('miniVideo').srcObject = entry[1].remote;
-    $('miniVideo').classList.add('mirror');
     $('miniVideo').classList.remove('hidden'); $('miniPh').classList.add('hidden');
   } else {
     $('miniVideo').classList.add('hidden'); $('miniPh').classList.remove('hidden');
