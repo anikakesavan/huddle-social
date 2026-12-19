@@ -2572,6 +2572,7 @@ const CALL_BGS = [
   { id: 'ocean', name: 'Ocean', grad: ['#4fd1ff', '#2f6bff', '#13235c'] },
   { id: 'mint', name: 'Mint', grad: ['#d7fbe8', '#7ee0b8', '#2c9c7a'] },
   { id: 'chicken', name: 'Dancing chicken', video: 'bg-chicken.mp4' },
+  { id: 'cat', name: 'Smiling cat', video: 'bg-cat.mp4', top: true },   // keep the grin in frame on wide cameras
   { id: 'mine', name: 'Your own' },
 ];
 let cbg = null, cbgMine = null, segmenterP = null;   // cbg: the running effect; cbgMine: {url, isVideo} from their upload (not saved)
@@ -2585,10 +2586,10 @@ function loadSegmenter() {
     try { return await ImageSegmenter.createFromOptions(files, opts('GPU')); } catch (e) { return await ImageSegmenter.createFromOptions(files, opts('CPU')); }
   })().catch(e => { segmenterP = null; throw e; });
 }
-function drawCover(ctx, src, sw, sh, W, H) {   // fill the frame like CSS object-fit: cover
+function drawCover(ctx, src, sw, sh, W, H, top) {   // fill the frame like CSS object-fit: cover
   if (!sw || !sh) return;
   const k = Math.max(W / sw, H / sh), w = sw * k, h = sh * k;
-  ctx.drawImage(src, (W - w) / 2, (H - h) / 2, w, h);
+  ctx.drawImage(src, (W - w) / 2, top ? 0 : (H - h) / 2, w, h);
 }
 function callBgMedia(id) {   // the video or picture behind you, or null for blur/colors
   const def = CALL_BGS.find(b => b.id === id), url = id === 'mine' ? cbgMine?.url : def?.video, isVideo = id === 'mine' ? cbgMine?.isVideo : !!def?.video;
@@ -2645,7 +2646,7 @@ function tickCallBg() {
     const def = CALL_BGS.find(x => x.id === b.id);
     if (b.id === 'blur') { ctx.filter = 'blur(14px)'; ctx.drawImage(b.cam, -20, -20, W + 40, H + 40); ctx.filter = 'none'; }
     else if (def?.grad) { const g = ctx.createLinearGradient(0, 0, W, H); def.grad.forEach((c, i) => g.addColorStop(i / (def.grad.length - 1), c)); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
-    else if (b.media) drawCover(ctx, b.media, b.media.videoWidth || b.media.naturalWidth, b.media.videoHeight || b.media.naturalHeight, W, H);
+    else if (b.media) drawCover(ctx, b.media, b.media.videoWidth || b.media.naturalWidth, b.media.videoHeight || b.media.naturalHeight, W, H, def?.top);
     else ctx.drawImage(b.cam, 0, 0, W, H);
     ctx.drawImage(b.person, 0, 0);
   });
