@@ -747,7 +747,7 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
           <div class="pacts"><button class="btn small" id="petBath">Bath</button><button class="btn small" id="petTrick">Trick</button><button class="btn small" id="petNap">Nap</button></div>
           <div class="pacts"><button class="btn small" id="petFetch">Fetch</button><button class="btn small hidden" id="petScoop">🧹 Clean up</button></div>
           <div class="pacts"><button class="btn small hidden" id="petMed">💊 Medicine</button><button class="btn small hidden" id="petVet">🏥 Vet (30 XP)</button></div>
-          <div id="petGone" class="hidden"><p id="petGoneText"></p><button class="btn small" id="petBury">Say goodbye</button></div>
+          <div id="petGone" class="hidden"><p id="petGoneText"></p><button class="btn small primary" id="petRevive">Revive</button> <button class="btn small" id="petBury">Say goodbye</button></div>
           <div class="pet-hint">Drag your pet anywhere in the chat. Double-tap to pet.</div>
           <div id="petLast"></div>
           <div id="petOwnerActs" class="hidden"><button class="btn small" id="petEdit">Customize</button><button class="btn small danger" id="petBye">Say goodbye</button></div>
@@ -3957,7 +3957,9 @@ function paintPet() {
   $('petSoundBtn').textContent = petSoundOn() ? '🔊' : '🔇';
   $('petMood').textContent = { happy: 'Feeling great', okay: 'Doing okay', hungry: 'Hungry!', bored: 'Bored, wants to play', lonely: 'Wants some love', dirty: 'Needs a bath', sleepy: 'Getting sleepy', sleeping: `Sleeping · energy ${Math.round(now.energy)}%`, sick: `${pet.name} ${SICKNESS[now.sick] || 'is not feeling well'}. ${CURE[now.sick] || ''}`, dead: 'Passed away' }[now.mood];
   $('petGone').classList.toggle('hidden', !now.dead); $('petCard').querySelectorAll('.pacts,.pbars,.pet-hint').forEach(el => el.classList.toggle('hidden', now.dead));
-  if (now.dead) $('petGoneText').textContent = `${pet.name} got too sick and passed away at level ${now.level}. Pets need food, baths and love, so check on the next one often.`;
+  const revLeft = Math.max(0, PET_REVIVES - (pet.revives || 0));
+  if (now.dead) $('petGoneText').textContent = `${pet.name} got too sick and passed away at level ${now.level}. ` + (revLeft ? `You can bring ${pet.name} back ${revLeft} more time${revLeft > 1 ? 's' : ''}.` : `${pet.name} has used all ${PET_REVIVES} revives.`);
+  $('petRevive').classList.toggle('hidden', !revLeft); $('petRevive').textContent = `Revive (${revLeft} left)`;
   $('petMed').classList.toggle('hidden', !now.sick || now.dead || !MEDICINE_CURES.includes(now.sick));
   $('petVet').classList.toggle('hidden', !now.sick || now.dead); $('petVet').disabled = (pet.xp || 0) - VET_XP < lvXp(now.level); $('petVet').title = $('petVet').disabled ? `Earn ${VET_XP} XP this level first` : '';
   $('petScoop').classList.toggle('hidden', !pet.poop || now.dead);
@@ -3966,7 +3968,7 @@ function paintPet() {
   $('petPlay').disabled = now.sleeping || tired; $('petFetch').disabled = now.sleeping || tired; $('petTrick').disabled = now.sleeping || tired; $('petBath').disabled = now.sleeping;
   $('petNap').textContent = now.sleeping ? 'Wake up' : 'Nap';
   const by = pet.actBy ? (pet.actBy === me.uid ? 'You' : (users[pet.actBy]?.name || 'Someone').split(' ')[0]) : '';
-  const P = pet.name, line = { vet: `took ${P} to the vet`, scoop: `cleaned up after ${P}`, fetch: `played fetch with ${P}`, medicine: `gave ${P} medicine`, feed: `fed ${P}`, play: `played with ${P}`, pet: `petted ${P}`, adopt: `adopted ${P}`, bath: `gave ${P} a bath`, nap: `put ${P} down for a nap`, wake: `woke ${P} up`, trick: `asked for a trick and ${P} ${TRICKS[pet.trick] || 'did a trick'}` }[pet.act];
+  const P = pet.name, line = { revive: `revived ${P}`, vet: `took ${P} to the vet`, scoop: `cleaned up after ${P}`, fetch: `played fetch with ${P}`, medicine: `gave ${P} medicine`, feed: `fed ${P}`, play: `played with ${P}`, pet: `petted ${P}`, adopt: `adopted ${P}`, bath: `gave ${P} a bath`, nap: `put ${P} down for a nap`, wake: `woke ${P} up`, trick: `asked for a trick and ${P} ${TRICKS[pet.trick] || 'did a trick'}` }[pet.act];
   $('petLast').textContent = by && line ? `${by} ${line}${ms(pet.actAt) ? ' · ' + when(pet.actAt) : ''}` : '';
   $('petOwnerActs').classList.toggle('hidden', !amPlus());
 }
@@ -4107,6 +4109,16 @@ $('petBtn').onclick = () => {
 };
 $('petEdit').onclick = () => openPetEditor(false);
 $('petBury').onclick = () => $('petBye').onclick();
+// each pet can come back 3 times, with half-full stats and no sickness
+const PET_REVIVES = 3;
+$('petRevive').onclick = async () => {
+  if (!pet || !petNow(pet).dead || (pet.revives || 0) >= PET_REVIVES || petBusy) return;
+  petBusy = true; setTimeout(() => petBusy = false, 1500);
+  const t = serverTimestamp(), up = { dead: false, diedAt: deleteField(), sick: deleteField(), health: 60, healthAt: t, poop: 0, revives: increment(1), act: 'revive', actBy: me.uid, actAt: t, actN: increment(1) };
+  for (const k of ['food', 'fun', 'love', 'clean', 'energy']) { up[k] = 60; up[k + 'At'] = t; }
+  try { await updateDoc(doc(db, 'chats', petChat, 'pet', 'main'), up); chatNote(petChat, `${firstName(me.uid)} revived ${pet.name} 💖`); petSfx('level'); }
+  catch (e) { toast("Couldn't revive", e.message); }
+};
 $('petBye').onclick = async () => {
   if (!confirm(`Say goodbye to ${pet.name}? Their progress will be gone for everyone in this chat.`)) return;
   try { await deleteDoc(doc(db, 'chats', petChat, 'pet', 'main')); sendMessage(petChat, `${users[me.uid].name} said goodbye to ${pet.name}`, { sys: true }); }
