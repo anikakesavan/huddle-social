@@ -601,7 +601,7 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
 }
 
 #viewerStk{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);background:#fff;color:#000}
-.tile .snap{position:absolute;top:8px;right:8px;width:34px;height:34px;border:0;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;display:grid;place-items:center;opacity:0;transition:opacity .15s;cursor:pointer}
+.tile .snap{position:absolute;top:10px;left:10px;z-index:3;width:34px;height:34px;border:0;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;display:grid;place-items:center;opacity:0;transition:opacity .15s;cursor:pointer}
 .tile:hover .snap{opacity:1}.tile.novideo .snap{display:none}
 @media (hover:none){.tile .snap{opacity:.85}}
 .tile.flash::after{content:"";position:absolute;inset:0;background:#fff;animation:flash .5s ease-out forwards;pointer-events:none}
@@ -2766,7 +2766,8 @@ async function snapTile(uid) {
   const v = tileEls[uid]?.querySelector('video:not(.pip)');
   if (!call || !v?.videoWidth) return toast('Their camera is off');
   const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
-  tileEls[uid].classList.remove('flash'); void tileEls[uid].offsetWidth; tileEls[uid].classList.add('flash');
+  const t = tileEls[uid]; t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash');
+  setTimeout(() => t.classList.remove('flash'), 600);   // otherwise it replays every time the tiles redraw
   const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .9)), file = new File([blob], 'huddle-photo.jpg', { type: 'image/jpeg' }), url = URL.createObjectURL(blob);
   chatNote(call.chatId, `📸 ${firstName(me.uid)} took a photo of ${firstName(uid)}`);   // like FaceTime: no secret photos
   toast('Photo taken', `of ${firstName(uid)}`, { actions: [
