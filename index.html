@@ -600,6 +600,12 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
   .more-menu{left:auto;right:-60px;transform:none;animation:none}
 }
 
+#viewerStk{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);background:#fff;color:#000}
+.tile .snap{position:absolute;top:8px;right:8px;width:34px;height:34px;border:0;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;display:grid;place-items:center;opacity:0;transition:opacity .15s;cursor:pointer}
+.tile:hover .snap{opacity:1}.tile.novideo .snap{display:none}
+@media (hover:none){.tile .snap{opacity:.85}}
+.tile.flash::after{content:"";position:absolute;inset:0;background:#fff;animation:flash .5s ease-out forwards;pointer-events:none}
+@keyframes flash{from{opacity:.9}to{opacity:0}}
 .bg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0 16px}
 .bg-opt{position:relative;aspect-ratio:16/10;border-radius:12px;border:2px solid transparent;overflow:hidden;background:var(--surface2);padding:0;cursor:pointer;display:flex;align-items:flex-end}
 .bg-opt.on{border-color:var(--ink,#0a84ff)}
@@ -932,7 +938,7 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
 <div id="stkModal" class="modal hidden">
   <div class="card">
     <h2>Make a sticker</h2>
-    <p class="sub">Trace around what you want to keep, like Snapchat's scissors. Don't trace anything to use the whole photo.</p>
+    <p class="sub" id="stkHint">Tap the thing you want, or trace around it. Do neither to use the whole photo.</p>
     <canvas id="stkCanvas"></canvas>
     <div style="display:flex;gap:8px"><button class="btn" id="stkRedo">Retrace</button><span style="flex:1"></span><button class="btn" id="stkCancel">Cancel</button><button class="btn primary" id="stkSave">Save sticker</button></div>
   </div>
@@ -1067,7 +1073,7 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
   </div>
 </div>
 
-<div id="viewer" class="viewer hidden"><img id="viewerImg" alt=""></div>
+<div id="viewer" class="viewer hidden"><img id="viewerImg" alt=""><button class="btn small" id="viewerStk">Make sticker</button></div>
 
 <script>if (new URLSearchParams(location.search).get('join')) document.getElementById('loginSub').textContent = "You've been invited to a Huddle chat. Sign in to join.";</script>
 
@@ -1535,6 +1541,7 @@ function addMsg(m, box, chatId, id) {
   box.scrollTop = 1e9;
 }
 $('viewer').onclick = () => $('viewer').classList.add('hidden');
+$('viewerStk').onclick = e => { e.stopPropagation(); openStickerMaker($('viewerImg').src); };
 
 /* ---------- small gray notes in the chat when you do something ---------- */
 const firstName = uid => (users[uid]?.name || 'Someone').split(' ')[0];
@@ -1921,16 +1928,50 @@ $('stkBtn').onclick = e => {
 addEventListener('pointerdown', e => { if ($('stkPanel') && !e.target.closest('#stkPanel,#stkBtn,#stkModal')) closeStickers(); });
 // maker: trace an outline on the photo; the inside becomes a sticker with a white edge
 let stkImg = null, stkPath = [];
-$('stkFile').onchange = async () => {
-  const f = $('stkFile').files[0]; $('stkFile').value = ''; if (!f?.type.startsWith('image/')) return;
-  stkImg = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(f); }).catch(() => null);
+let stkMask = null;   // tap-to-cut result: a canvas the size of stkCanvas, alpha = what you tapped
+$('stkFile').onchange = () => {
+  const f = $('stkFile').files[0]; $('stkFile').value = ''; if (f?.type.startsWith('image/')) openStickerMaker(URL.createObjectURL(f));
+};
+async function openStickerMaker(src) {   // any picture: your files, a chat photo, a call photo
+  if (myStickers.length >= STICKER_MAX) return toast(`You can keep ${STICKER_MAX} stickers`, 'Delete one to make room.');
+  stkImg = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }).catch(() => null);
   if (!stkImg) return toast("Couldn't open that photo");
   const c = $('stkCanvas'), k = Math.min(1, 900 / Math.max(stkImg.width, stkImg.height));
   c.width = Math.round(stkImg.width * k); c.height = Math.round(stkImg.height * k);
-  stkPath = []; drawStk(); closeStickers(); $('stkModal').classList.remove('hidden');
-};
+  stkPath = []; stkMask = null; drawStk(); closeStickers(); $('viewer').classList.add('hidden'); $('stkModal').classList.remove('hidden');
+}
+let cutterP = null;
+function loadCutter() {   // MediaPipe "magic touch": tap anything and it finds the edges
+  return cutterP ||= (async () => {
+    const v = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+    const { FilesetResolver, InteractiveSegmenter } = await import(v + '/vision_bundle.mjs');
+    const files = await FilesetResolver.forVisionTasks(v + '/wasm');
+    const opts = d => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/interactive_segmenter/magic_touch/float32/1/magic_touch.tflite', delegate: d }, outputConfidenceMasks: true, outputCategoryMask: false });
+    try { return await InteractiveSegmenter.createFromOptions(files, opts('GPU')); } catch (e) { return await InteractiveSegmenter.createFromOptions(files, opts('CPU')); }
+  })().catch(e => { cutterP = null; throw e; });
+}
+async function cutAt(x, y) {
+  const c = $('stkCanvas'); $('stkHint').textContent = 'Cutting it out…';
+  try {
+    const cut = await loadCutter();
+    cut.segment(c.__src || (c.__src = (() => { const t = document.createElement('canvas'); t.width = c.width; t.height = c.height; t.getContext('2d').drawImage(stkImg, 0, 0, c.width, c.height); return t; })()),
+      { keypoint: { x: x / c.width, y: y / c.height } }, r => {
+        const m = r.confidenceMasks?.[0]; if (!m) return;
+        const f = m.getAsFloat32Array(), w = m.width, h = m.height, img = new ImageData(w, h);
+        for (let i = 0; i < f.length; i++) img.data[i * 4 + 3] = f[i] > .5 ? 255 : 0;
+        const small = document.createElement('canvas'); small.width = w; small.height = h; small.getContext('2d').putImageData(img, 0, 0);
+        stkMask = document.createElement('canvas'); stkMask.width = c.width; stkMask.height = c.height; stkMask.getContext('2d').drawImage(small, 0, 0, c.width, c.height);
+      });
+    stkPath = []; drawStk(); $('stkHint').textContent = 'Got it! Save it, or tap something else.';
+  } catch (e) { $('stkHint').textContent = 'Couldn\'t cut that out. Try tracing around it instead.'; }
+}
 function drawStk() {
   const c = $('stkCanvas'), g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.drawImage(stkImg, 0, 0, c.width, c.height);
+  if (stkMask && stkPath.length < 2) {   // dim everything you didn't tap
+    const d = document.createElement('canvas'); d.width = c.width; d.height = c.height; const dg = d.getContext('2d');
+    dg.fillStyle = 'rgba(0,0,0,.55)'; dg.fillRect(0, 0, c.width, c.height); dg.globalCompositeOperation = 'destination-out'; dg.drawImage(stkMask, 0, 0);
+    g.drawImage(d, 0, 0); return;
+  }
   if (stkPath.length < 2) return;
   g.save(); g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.rect(0, 0, c.width, c.height); stkPath.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill('evenodd'); g.restore();
   g.strokeStyle = '#fff'; g.lineWidth = 3; g.setLineDash([8, 6]); g.beginPath(); stkPath.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); g.setLineDash([]);
@@ -1938,13 +1979,14 @@ function drawStk() {
 (() => {
   const c = $('stkCanvas'); let down = false;
   const pt = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; };
-  c.addEventListener('pointerdown', e => { down = true; c.setPointerCapture(e.pointerId); stkPath = [pt(e)]; drawStk(); });
-  c.addEventListener('pointermove', e => { if (down) { stkPath.push(pt(e)); drawStk(); } });
-  c.addEventListener('pointerup', () => { down = false; });
+  c.addEventListener('pointerdown', e => { down = true; c.setPointerCapture(e.pointerId); stkPath = [pt(e)]; });
+  c.addEventListener('pointermove', e => { if (down) { stkPath.push(pt(e)); if (stkPath.length > 3) { stkMask = null; drawStk(); } } });
+  c.addEventListener('pointerup', e => { down = false; if (stkPath.length <= 3) { const [x, y] = pt(e); stkPath = []; cutAt(x, y); } });   // a tap cuts out, a drag traces
 })();
-$('stkRedo').onclick = () => { stkPath = []; drawStk(); };
+$('stkRedo').onclick = () => { stkPath = []; stkMask = null; drawStk(); $('stkHint').textContent = 'Tap the thing you want, or trace around it.'; };
 $('stkCancel').onclick = () => $('stkModal').classList.add('hidden');
 $('stkSave').onclick = async () => {
+  if (stkMask && stkPath.length < 2) return saveSticker(maskSticker());
   const c = $('stkCanvas'), traced = stkPath.length > 8;
   const xs = traced ? stkPath.map(p => p[0]) : [0, c.width], ys = traced ? stkPath.map(p => p[1]) : [0, c.height];
   const x0 = Math.max(0, Math.min(...xs)), y0 = Math.max(0, Math.min(...ys)), w = Math.min(c.width, Math.max(...xs)) - x0, h = Math.min(c.height, Math.max(...ys)) - y0;
@@ -1954,8 +1996,26 @@ $('stkSave').onclick = async () => {
   const g = out.getContext('2d'), shape = () => { g.beginPath(); if (traced) { stkPath.forEach(([x, y], i) => (i ? g.lineTo : g.moveTo).call(g, (x - x0) * k + pad, (y - y0) * k + pad)); g.closePath(); } else g.roundRect(pad, pad, w * k, h * k, 28); };
   g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.lineWidth = 12; shape(); g.stroke();   // Snapchat-style white edge
   g.save(); shape(); g.clip(); g.drawImage(stkImg, pad - x0 * k, pad - y0 * k, c.width * k, c.height * k); g.restore();
+  saveSticker(out);
+};
+function maskSticker() {   // the tapped shape with a white edge, cropped tight
+  const c = $('stkCanvas'), mg = stkMask.getContext('2d'), a = mg.getImageData(0, 0, c.width, c.height).data;
+  let x0 = c.width, y0 = c.height, x1 = 0, y1 = 0;
+  for (let y = 0; y < c.height; y += 2) for (let x = 0; x < c.width; x += 2) if (a[(y * c.width + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const w = Math.max(20, x1 - x0), h = Math.max(20, y1 - y0), S = 240, k = S / Math.max(w, h), pad = 10;
+  const out = document.createElement('canvas'); out.width = Math.round(w * k) + pad * 2; out.height = Math.round(h * k) + pad * 2;
+  const g = out.getContext('2d'), place = (ctx, src) => ctx.drawImage(src, pad - x0 * k, pad - y0 * k, c.width * k, c.height * k);
+  const white = document.createElement('canvas'); white.width = out.width; white.height = out.height; const wg = white.getContext('2d');
+  place(wg, stkMask); wg.globalCompositeOperation = 'source-in'; wg.fillStyle = '#fff'; wg.fillRect(0, 0, out.width, out.height);
+  for (let t = 0; t < 16; t++) g.drawImage(white, Math.cos(t / 8 * Math.PI) * 6, Math.sin(t / 8 * Math.PI) * 6);   // Snapchat-style white edge
+  const cut = document.createElement('canvas'); cut.width = out.width; cut.height = out.height; const cg = cut.getContext('2d');
+  place(cg, stkImg); cg.globalCompositeOperation = 'destination-in'; place(cg, stkMask);
+  g.drawImage(cut, 0, 0);
+  return out;
+}
+async function saveSticker(out) {
   const url = out.toDataURL('image/webp', .85);
-  if (url.length > 120000) return toast('That sticker is too detailed', 'Try tracing a smaller part.');
+  if (url.length > 120000) return toast('That sticker is too detailed', 'Try a smaller part.');
   try { await setDoc(doc(db, 'stickers', me.uid), { items: [...myStickers, url].slice(-STICKER_MAX) }); $('stkModal').classList.add('hidden'); toast('Sticker saved', 'Find it under My stickers.'); }
   catch (e) { toast("Couldn't save sticker", e.message); }
 };
@@ -2331,7 +2391,7 @@ function newPeer(uid, offerer) {
   const peer = { pc, remote, pending: [] };
   call.peers[uid] = peer;
   if (offerer) {
-    peer.audioTx = pc.addTransceiver(call.stream.getAudioTracks()[0] || 'audio', { direction: 'sendrecv', streams: [call.stream] });
+    peer.audioTx = pc.addTransceiver(outAudio() || 'audio', { direction: 'sendrecv', streams: [call.stream] });
     peer.videoTx = pc.addTransceiver(call.stream.getVideoTracks()[0] || 'video', { direction: 'sendrecv', streams: [call.stream] });
     peer.screenTx = pc.addTransceiver(call.screen || 'video', { direction: 'sendrecv' });   // 2nd video line just for screen share
     preferVP8(peer.videoTx); preferVP8(peer.screenTx);
@@ -2382,7 +2442,7 @@ async function onSignal({ from, type, data }) {
     await p.pc.setRemoteDescription(data);
     for (const tx of p.pc.getTransceivers()) {
       tx.direction = 'sendrecv';
-      if (tx.receiver.track.kind === 'audio') { p.audioTx = tx; await tx.sender.replaceTrack(call.stream.getAudioTracks()[0] || null); tx.sender.setStreams?.(call.stream); }
+      if (tx.receiver.track.kind === 'audio') { p.audioTx = tx; await tx.sender.replaceTrack(outAudio() || null); tx.sender.setStreams?.(call.stream); }
       else if (!p.videoTx) { p.videoTx = tx; preferVP8(tx); await tx.sender.replaceTrack(call.stream.getVideoTracks()[0] || null); tx.sender.setStreams?.(call.stream); }
       else { p.screenTx = tx; preferVP8(tx); await tx.sender.replaceTrack(call.screen || null); }
     }
@@ -2458,7 +2518,9 @@ const tileEls = {};
 function tile(key) {
   if (!tileEls[key]) {
     const el = document.createElement('div'); el.className = 'tile novideo';
-    el.innerHTML = '<video autoplay playsinline></video><div class="av lg"></div><video class="pip hidden" autoplay playsinline muted></video><div class="label"></div>';
+    el.innerHTML = '<video autoplay playsinline></video><div class="av lg"></div><video class="pip hidden" autoplay playsinline muted></video><div class="label"></div>'
+      + (key === 'me' ? '' : '<button class="snap" title="Take a photo"><svg class="i"><use href="#i-camera"/></svg></button>');
+    el.querySelector('.snap')?.addEventListener('click', e => { e.stopPropagation(); snapTile(key); });
     tileEls[key] = el;
   }
   return tileEls[key];
@@ -2541,8 +2603,9 @@ $('screenBtn').onclick = async () => {
   if (call.screen) return stopScreen();
   if (!navigator.mediaDevices.getDisplayMedia) return toast('Screen sharing isn\'t supported on this device');
   try {
-    const s = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+    const s = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true, systemAudio: 'include' });
     call.screen = s.getVideoTracks()[0]; call.screen.onended = stopScreen;
+    mixScreenAudio(s.getAudioTracks()[0]);
     await setOutgoingScreen(call.screen); updateCtl(); renderTiles(); shareState();
     chatNote(call.chatId, `${firstName(me.uid)} started sharing their screen`);
     if (pipVideo() && document.pictureInPictureEnabled && !document.pictureInPictureElement) toast('You\'re sharing your screen', 'Pop out their video to keep seeing them.', { actions: [['Pop out', 'primary', popOut]] });
@@ -2684,9 +2747,37 @@ $('cbgFile').onchange = () => {
   if (cbg?.id === 'mine') cbg.id = null;   // reload the new file
   cbgChoice = 'mine'; paintCallBgPicker(); applyCallBg();
 };
+/* ---------- screen sound: mixed into your mic line, so people hear the video you share and you ----------
+   One audio line per person, so nothing has to be renegotiated. Muting your mic still mutes only your voice. */
+const outAudio = () => call?.mix?.track || call?.stream.getAudioTracks()[0];
+function mixScreenAudio(screenTrack) {
+  if (call?.mix) { call.mix.src.stop(); call.mix.ctx.close().catch(() => {}); call.mix = null; }
+  if (call && screenTrack) {
+    const ctx = new AudioContext(), dest = ctx.createMediaStreamDestination(), mic = call.stream.getAudioTracks()[0];
+    if (mic) ctx.createMediaStreamSource(new MediaStream([mic])).connect(dest);
+    ctx.createMediaStreamSource(new MediaStream([screenTrack])).connect(dest);
+    call.mix = { ctx, src: screenTrack, track: dest.stream.getAudioTracks()[0] };
+  }
+  if (call) for (const p of Object.values(call.peers)) p.audioTx?.sender.replaceTrack(outAudio() || null).catch(() => {});
+}
+
+/* ---------- call photos, like FaceTime: snap someone's tile; they get told ---------- */
+async function snapTile(uid) {
+  const v = tileEls[uid]?.querySelector('video:not(.pip)');
+  if (!call || !v?.videoWidth) return toast('Their camera is off');
+  const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
+  tileEls[uid].classList.remove('flash'); void tileEls[uid].offsetWidth; tileEls[uid].classList.add('flash');
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .9)), file = new File([blob], 'huddle-photo.jpg', { type: 'image/jpeg' }), url = URL.createObjectURL(blob);
+  chatNote(call.chatId, `📸 ${firstName(me.uid)} took a photo of ${firstName(uid)}`);   // like FaceTime: no secret photos
+  toast('Photo taken', `of ${firstName(uid)}`, { actions: [
+    ['Send', 'primary', () => sendImage(file, call?.chatId || activeChat)],
+    ['Sticker', '', () => openStickerMaker(url)],
+    ['Save', '', () => { const a = document.createElement('a'); a.href = url; a.download = 'huddle-photo.jpg'; a.click(); }]], ms: 12000 });
+}
+
 async function stopScreen() {
   if (!call?.screen) return;
-  call.screen.onended = null; call.screen.stop(); call.screen = null;
+  call.screen.onended = null; call.screen.stop(); call.screen = null; mixScreenAudio(null);
   chatNote(call.chatId, `${firstName(me.uid)} stopped sharing their screen`);
   await setOutgoingScreen(null); updateCtl(); renderTiles(); shareState();
 }
