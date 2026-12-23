@@ -720,7 +720,7 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
   <symbol id="i-user-plus" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5M19 8v6M16 11h6"/></symbol>
 </svg>
 
-<section id="login">
+<section id="login" class="hidden"><!-- shown only once Firebase says nobody is signed in, so signed-in people never see it flash -->
   <div class="card">
     <button class="icon-btn themeBtn" style="position:absolute;top:14px;right:14px" title="Light / dark mode"></button>
     <div class="logo"><div class="mark"><svg class="i"><use href="#i-chat"/></svg></div>Huddle</div>
@@ -1325,8 +1325,8 @@ async function saveProfile(u) {
 
 onAuthStateChanged(auth, async u => {
   if (!u) { $('login').classList.remove('hidden'); $('app').classList.add('hidden'); return; }
-  me = u; await saveProfile(u).catch(e => console.warn('profile', e));
-  $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+  me = u; $('login').classList.add('hidden'); $('app').classList.remove('hidden');   // show the app right away; the profile save used to hold it up for a second
+  await saveProfile(u).catch(e => console.warn('profile', e));
   onSnapshot(doc(db, 'users', u.uid), s => {
     if (!s.exists()) return; users[u.uid] = s.data(); const d = s.data();
     setAvatar($('meAv'), d); setAvatar($('emptyAv'), d);
