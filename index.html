@@ -606,6 +606,10 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
 @media (hover:none){.tile .snap{opacity:.85}}
 .tile.flash::after{content:"";position:absolute;inset:0;background:#fff;animation:flash .5s ease-out forwards;pointer-events:none}
 @keyframes flash{from{opacity:.9}to{opacity:0}}
+#haveAcct{display:none}
+#login.invite #googleBtn,#login.invite .divider,#login.invite #emailIn,#login.invite #passIn,#login.invite #authRow{display:none!important}
+#login.invite #haveAcct{display:block}
+#login.invite #guestBtn{background:var(--ink,#0a84ff)!important;color:var(--ink-text,#fff)!important}
 .bg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0 16px}
 .bg-opt{position:relative;aspect-ratio:16/10;border-radius:12px;border:2px solid transparent;overflow:hidden;background:var(--surface2);padding:0;cursor:pointer;display:flex;align-items:flex-end}
 .bg-opt.on{border-color:var(--ink,#0a84ff)}
@@ -700,8 +704,9 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
     <input class="field" id="nameIn" placeholder="Your name">
     <input class="field" id="emailIn" type="email" placeholder="Email">
     <input class="field" id="passIn" type="password" placeholder="Password (6+ characters)">
-    <div style="display:flex;gap:8px"><button class="btn" style="flex:1;height:42px" id="signInBtn">Sign in</button><button class="btn primary" style="flex:1;height:42px" id="signUpBtn">Create account</button></div>
+    <div style="display:flex;gap:8px" id="authRow"><button class="btn" style="flex:1;height:42px" id="signInBtn">Sign in</button><button class="btn primary" style="flex:1;height:42px" id="signUpBtn">Create account</button></div>
     <button class="btn" style="height:42px;background:none;color:var(--accent)" id="guestBtn">Continue as guest</button>
+    <button class="btn" style="height:36px;background:none;color:var(--muted)" id="haveAcct">I already have an account</button>
     <div class="err" id="loginErr"></div>
   </div>
 </section>
@@ -1075,7 +1080,16 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
 
 <div id="viewer" class="viewer hidden"><img id="viewerImg" alt=""><button class="btn small" id="viewerStk">Make sticker</button></div>
 
-<script>if (new URLSearchParams(location.search).get('join')) document.getElementById('loginSub').textContent = "You've been invited to a Huddle chat. Sign in to join.";</script>
+<script>
+// invite links: no account needed, just a name
+if (new URLSearchParams(location.search).get('join')) {
+  const L = document.getElementById('login'); L.classList.add('invite');
+  document.getElementById('loginSub').textContent = "You're invited to a Huddle chat. Type your name to join.";
+  document.getElementById('guestBtn').textContent = 'Join';
+  document.getElementById('haveAcct').onclick = () => { L.classList.remove('invite'); document.getElementById('guestBtn').textContent = 'Continue as guest'; };
+  document.getElementById('nameIn').addEventListener('keydown', e => { if (e.key === 'Enter' && L.classList.contains('invite')) document.getElementById('guestBtn').click(); });
+}
+</script>
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -1259,6 +1273,7 @@ $('signUpBtn').onclick = authOnce(async () => {
 });
 $('guestBtn').onclick = authOnce(async () => {
   const n = $('nameIn').value.trim(); if (!n) return showErr('Type your name first'); pendingName = n;
+  if ($('login').classList.contains('invite')) sessionStorage.setItem('joinedByLink', '1');
   await setPersistence(auth, browserSessionPersistence); const c = await signInAnonymously(auth); await updateProfile(c.user, { displayName: n }); await saveProfile(c.user);
 });
 $('outBtn').onclick = async () => { await setDoc(doc(db, 'users', me.uid), { online: false }, { merge: true }); await leaveCall(); signOut(auth); location.reload(); };
@@ -1281,7 +1296,8 @@ onAuthStateChanged(auth, async u => {
     $('hello').textContent = `Hi, ${(d.name || '').split(' ')[0]}`;
     $('myHandle').textContent = d.username ? '@' + d.username : '';
     if (d.username) $('userModal').classList.add('hidden');
-    else if (!s.metadata.fromCache) askUsername();   // a cached copy can be old and missing the username
+    else if (!s.metadata.fromCache) askUsername();
+    else setTimeout(async () => { const f = await getDoc(doc(db, 'users', me.uid)).catch(() => null); if (f && !f.data()?.username) askUsername(); }, 1500);   // a cached copy can be old, so ask the server before prompting
     renderList();
   });
   setInterval(() => setDoc(doc(db, 'users', u.uid), { online: true, lastSeen: serverTimestamp() }, { merge: true }), 60000);
@@ -1297,6 +1313,7 @@ function askUsername() {
   if (askedUser) return; askedUser = true;
   const base = (users[me.uid]?.name || 'user').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 14) || 'user';
   $('userIn').value = base + Math.floor(Math.random() * 90 + 10);
+  if (sessionStorage.getItem('joinedByLink')) return $('userOk').click();   // link guests only typed a name; give them a username quietly
   $('userModal').classList.remove('hidden'); $('userIn').focus(); $('userIn').select();
 }
 $('userIn').oninput = () => { $('userIn').value = $('userIn').value.toLowerCase().replace(/[^a-z0-9._]/g, ''); $('userErr').textContent = ''; };
@@ -2259,7 +2276,12 @@ async function handleInvite() {
   try { await updateDoc(doc(db, 'chats', id), { members: arrayUnion(me.uid), joinKey: k }); }
   catch (e) { return toast('That invite link is invalid or expired'); }
   for (let i = 0; i < 40 && !chats[id]; i++) await new Promise(r => setTimeout(r, 250));
-  if (chats[id]) openChat(id);
+  if (!chats[id]) return;
+  openChat(id);
+  // a call already going in this chat? the new member isn't on its list yet, so look it up directly
+  const cid = chats[id].activeCall, s = cid && await getDoc(doc(db, 'calls', cid)).catch(() => null), d = s?.data();
+  const fresh = d && d.participants?.length && Date.now() - Math.max(0, ...Object.values(d.seen || {}).map(ms)) < HEARTBEAT_MS * 3;
+  if (fresh && !call) toast('A call is going on', 'Tap Join to hop in.', { actions: [['Join', 'primary', () => joinCall(id, !!d.video)], ['Not now', '', () => {}]], ms: 60000 });
 }
 
 /* ---------- calls: discovery, ringing, heartbeat ---------- */
