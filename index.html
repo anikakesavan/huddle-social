@@ -4635,7 +4635,16 @@ const fmtLeft = ms => { const m = Math.max(1, Math.ceil(ms / 60000)); return m <
 // What you have to answer to turn the alarm off. Two-digit addition is hard enough that
 // you can't do it half asleep, easy enough that it doesn't take forever once you're up.
 function makeWakeChallenge() {
-  const a = 12 + Math.floor(Math.random() * 38), b = 12 + Math.floor(Math.random() * 38);
+  const n = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
+  // anyone named Kaushik gets the hard ones (a joke for one friend; still whole positive numbers so it's solvable)
+  const who = `${users[me?.uid]?.name || ''} ${users[me?.uid]?.username || ''} ${me?.displayName || ''}`.toLowerCase();
+  if (who.includes('kaushik')) {
+    const k = n(0, 2);
+    if (k === 0) { const a = n(123, 987), b = n(23, 97); return { q: `${a} × ${b} = ?`, a: a * b }; }
+    if (k === 1) { const a = n(21, 79), b = n(21, 79); return { q: `${a}² + ${b}² = ?`, a: a * a + b * b }; }
+    const a = n(34, 98), b = n(34, 98), c = n(101, 999); return { q: `${a} × ${b} − ${c} = ?`, a: a * b - c };
+  }
+  const a = n(12, 49), b = n(12, 49);
   return { q: `${a} + ${b} = ?`, a: a + b };
 }
 
