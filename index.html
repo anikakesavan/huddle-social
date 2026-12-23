@@ -610,6 +610,31 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
 #login.invite #googleBtn,#login.invite .divider,#login.invite #emailIn,#login.invite #passIn,#login.invite #authRow{display:none!important}
 #login.invite #haveAcct{display:block}
 #login.invite #guestBtn{background:var(--ink,#0a84ff)!important;color:var(--ink-text,#fff)!important}
+/* ---------- movie theater ---------- */
+#theater{display:none}
+#call.theater{background:#060608}
+#call.theater .call-body{display:grid;grid-template-columns:1fr auto;grid-template-rows:1fr auto}
+#call.theater #theater{display:flex;grid-column:1;grid-row:1}
+#call.theater #tiles{grid-column:1;grid-row:2;flex:none;display:flex;justify-content:center;gap:10px;overflow-x:auto;padding:8px 0}
+#call.theater .tile{flex:none;width:120px;height:82px;min-height:0;border-radius:14px}
+#call.theater .call-chat{grid-column:2;grid-row:1/3}
+#call.theater #gamePanel{display:none!important}
+#theater{position:relative;flex-direction:column;align-items:center;justify-content:center;min-height:0;border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#3a0d14 0%,#140708 55%,#060608 100%)}
+#theater::before,#theater::after{content:"";position:absolute;top:0;bottom:0;width:6%;background:repeating-linear-gradient(90deg,#6e0b16 0 9px,#9c1527 9px 18px);box-shadow:inset 0 0 30px rgba(0,0,0,.7);z-index:1}
+#theater::before{left:0}#theater::after{right:0}
+.th-screen{position:relative;width:min(80%,calc((100vh - 330px)*16/9));aspect-ratio:16/9;background:#000;border-radius:10px;box-shadow:0 0 90px rgba(255,214,170,.16);overflow:hidden;z-index:2}
+.th-screen iframe,.th-screen video{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:contain}
+.th-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:20px;color:#ddd}
+.th-empty h3{margin:0;font-size:22px;color:#fff}.th-empty p{margin:0 0 6px;max-width:420px;font-size:14px;opacity:.75}
+.th-empty form{display:flex;gap:8px;width:min(440px,92%)}
+.th-empty input{flex:1;height:42px;border-radius:12px;border:1px solid #333;background:#111;color:#fff;padding:0 14px;font:inherit}
+.th-bar{display:flex;gap:8px;align-items:center;margin-top:12px;z-index:2;flex-wrap:wrap;justify-content:center}
+.th-bar .r{font-size:22px;background:rgba(255,255,255,.08);border:0;border-radius:12px;width:44px;height:40px;cursor:pointer;margin:0 2px}
+.th-bar .r:hover{background:rgba(255,255,255,.16)}
+.th-bar .btn{background:rgba(255,255,255,.12);color:#fff}
+#thFloat{position:absolute;inset:0;pointer-events:none;z-index:30;overflow:hidden}
+.th-pop{position:absolute;bottom:120px;font-size:36px;animation:thUp 2.6s ease-out forwards}
+@keyframes thUp{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1;transform:translateY(-20px) scale(1)}100%{transform:translateY(-360px) scale(1.25);opacity:0}}
 .bg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0 16px}
 .bg-opt{position:relative;aspect-ratio:16/10;border-radius:12px;border:2px solid transparent;overflow:hidden;background:var(--surface2);padding:0;cursor:pointer;display:flex;align-items:flex-end}
 .bg-opt.on{border-color:var(--ink,#0a84ff)}
@@ -649,6 +674,7 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
   <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol>
   <symbol id="i-mic-off" viewBox="0 0 24 24"><path d="M15 10V6a3 3 0 0 0-5.7-1.3M9 9v2a3 3 0 0 0 4.6 2.5M5.5 11a6.5 6.5 0 0 0 10.3 5.3M18.5 11c0 .9-.2 1.8-.5 2.6M12 17.5V21M3 3l18 18"/></symbol>
   <symbol id="i-bg" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="2.5"/><circle cx="12" cy="10.5" r="2.6"/><path d="M7 20c.6-2.8 2.6-4.3 5-4.3s4.4 1.5 5 4.3"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></symbol>
   <symbol id="i-pip" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="15" rx="2.5"/><rect x="12" y="11" width="7" height="5.5" rx="1.2" fill="currentColor"/></symbol>
   <symbol id="i-screen" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2.5"/><path d="M8 21h8M12 17v4M9 10.5l3-3 3 3M12 7.5v6"/></symbol>
   <symbol id="i-end" viewBox="0 0 24 24"><path d="M3 14.5c5.3-4.7 12.7-4.7 18 0l-1.8 2.6-3.6-1.3v-2.6a12 12 0 0 0-7.2 0v2.6l-3.6 1.3z" fill="currentColor" stroke="none"/></symbol>
@@ -799,10 +825,20 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
 </section>
 
 <section id="call" class="hidden">
+  <div id="thFloat"></div>
   <div class="call-top"><div><div id="callTitle"></div><div class="s" id="callSub"></div></div></div>
   <div id="listenPanel" class="hidden" data-open="0"><button class="icon-btn" id="lpClose" title="Hide"><svg class="i"><use href="#i-x"/></svg></button><div id="lpBody"></div></div>
   <div class="call-body">
     <div id="tiles"></div>
+    <div id="theater">
+      <div class="th-screen">
+        <div id="thYTwrap"></div>
+        <video id="thShare" autoplay playsinline muted class="hidden"></video>
+        <div class="th-empty" id="thEmpty"><div style="font-size:44px">🎬</div><h3>Movie theater</h3><p>Paste a YouTube link to watch together. Play, pause and skipping stay in sync for everyone. Or share your screen to show anything else.</p>
+          <form id="thForm"><input id="thUrl" placeholder="YouTube link" autocomplete="off"><button class="btn primary">Play</button></form></div>
+      </div>
+      <div class="th-bar"><span id="thReacts"></span><button class="btn small" id="thStop">Stop movie</button><button class="btn small" id="thExit">Leave theater</button></div>
+    </div>
     <div id="gamePanel" class="hidden"><button class="icon-btn" id="gpClose" title="Hide"><svg class="i"><use href="#i-x"/></svg></button><div id="gpBody"></div></div>
     <aside class="call-chat" id="callChat">
       <div class="hd"><span>Chat</span><button class="icon-btn" style="color:#fff" id="closeCallChat"><svg class="i"><use href="#i-x"/></svg></button></div>
@@ -818,6 +854,7 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
     <div class="more-wrap">
       <button class="cbtn" id="moreBtn" data-tip="More"><svg class="i"><use href="#i-more"/></svg><span class="b hidden" id="moreBadge">0</span></button>
       <div class="more-menu hidden" id="moreMenu">
+        <button class="mi" id="theaterBtn"><svg class="i"><use href="#i-film"/></svg><span>Movie theater</span></button>
         <button class="mi" id="cbgBtn"><svg class="i"><use href="#i-bg"/></svg><span>Background</span></button>
         <button class="mi" id="pipBtn"><svg class="i"><use href="#i-pip"/></svg><span>Pop out video</span></button>
         <button class="mi" id="chatToggle"><svg class="i"><use href="#i-chat"/></svg><span>Chat</span><span class="b hidden" id="chatBadge">0</span></button>
@@ -2380,7 +2417,7 @@ async function joinCall(chatId, video) {
     const d = s.data(); if (!d || !call) return;
     if (!d.participants.includes(me.uid) && !s.metadata.hasPendingWrites) updateDoc(s.ref, { participants: arrayUnion(me.uid), active: true }).catch(() => {});
     for (const uid of Object.keys(call.peers)) if (!d.participants.includes(uid)) dropPeer(uid);
-    onListenChange(d.listen); onGameChange(d.game);
+    onListenChange(d.listen); onGameChange(d.game); onMovieChange(d.movie || null);
     const n = d.participants.length;
     $('callSub').textContent = n <= 1 ? 'Waiting for others to join…' : `${n} people`;
     renderTiles();
@@ -2455,6 +2492,7 @@ async function onSignal({ from, type, data }) {
   if (!call) return;
   if (type === 'cmd') return onCommand(from, data.what, data);
   if (type === 'buzz') return onBuzz(from);
+  if (type === 'emoji') return floatEmoji(data?.e);
   if (type === 'buzzack') return toast(`${users[from]?.name || 'They'} is up`, 'They turned off the wake-up alarm.', { user: users[from] });
   if (type === 'state') { const p = call.peers[from]; if (p) { p.state = data; renderTiles(); } return; }
   if (type === 'offer') {
@@ -2547,7 +2585,9 @@ function tile(key) {
   }
   return tileEls[key];
 }
+let theaterShare = null;   // someone's screen share, shown on the big screen in theater mode
 function renderTiles() {
+  theaterShare = null; queueMicrotask(() => paintTheater());   // after the tiles know who's sharing
   if (!call) { $('tiles').innerHTML = ''; for (const k in tileEls) delete tileEls[k]; return; }
   const c = chats[call.chatId], amAdmin = isAdmin(c);
   const keep = new Set(['me']);
@@ -2572,6 +2612,7 @@ function renderTiles() {
     const st0 = p.screenStream?.getVideoTracks()[0];
     const sharing = !!st0 && st0.readyState === 'live' && !st0.muted && (p.state ? p.state.screen !== false : true);
     const main = sharing ? withVoice(p) : p.remote;   // the screen feed has no sound, so add their voice or they go silent
+    if (sharing) theaterShare = p.screenStream;
     if (rv.srcObject !== main) rv.srcObject = main;
     rv.classList.toggle('contain', sharing); rv.classList.remove('mirror');   // other people show unflipped, the way they really look
     el.classList.toggle('novideo', !sharing && !camOn);
@@ -2797,6 +2838,89 @@ async function snapTile(uid) {
     ['Sticker', '', () => openStickerMaker(url)],
     ['Save', '', () => { const a = document.createElement('a'); a.href = url; a.download = 'huddle-photo.jpg'; a.click(); }]], ms: 12000 });
 }
+
+/* ---------- movie theater: a YouTube movie in sync for everyone, faces as the audience, reactions ----------
+   The call record keeps { vid, playing, pos, at }: whoever plays, pauses or skips writes it; everyone else follows. */
+let theaterOn = false, movie = null, ytP = null, ytPlayer = null, movieQuietUntil = 0;
+const TH_REACTS = ['🍿', '😂', '😱', '😭', '❤️', '👏'];
+$('thReacts').innerHTML = TH_REACTS.map(e => `<button class="r" data-e="${e}">${e}</button>`).join('');
+$('thReacts').onclick = e => { const em = e.target.closest('[data-e]')?.dataset.e; if (!em || !call) return; floatEmoji(em); for (const uid of Object.keys(call.peers)) signal(uid, 'emoji', { e: em }).catch(() => {}); };
+function floatEmoji(e) {
+  if (!TH_REACTS.includes(e)) return;
+  const d = document.createElement('div'); d.className = 'th-pop'; d.textContent = e; d.style.left = (15 + Math.random() * 70) + '%';
+  $('thFloat').appendChild(d); setTimeout(() => d.remove(), 2700);
+}
+const ytId = u => (String(u).match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/) || String(u).trim().match(/^([\w-]{11})$/) || [])[1];
+const loadYT = () => ytP ||= new Promise(res => { if (window.YT?.Player) return res(); window.onYouTubeIframeAPIReady = res; const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(sc); });
+function setTheater(on) {
+  theaterOn = on; $('call').classList.toggle('theater', on); $('theaterBtn').classList.toggle('on', on);
+  if (on) setGameOpen(false); else { ytPlayer?.destroy?.(); ytPlayer = null; $('thShare').srcObject = null; }
+  paintTheater();
+}
+function paintTheater() {
+  if (!theaterOn) return;
+  const share = !movie && theaterShare;
+  $('thEmpty').classList.toggle('hidden', !!(movie || share));
+  $('thShare').classList.toggle('hidden', !share); if ($('thShare').srcObject !== (share || null)) $('thShare').srcObject = share || null;
+  $('thStop').classList.toggle('hidden', !movie);
+  syncMovie();
+}
+async function syncMovie() {
+  if (!theaterOn || !movie) { ytPlayer?.destroy?.(); ytPlayer = null; return; }
+  await loadYT(); if (!theaterOn || !movie) return;
+  if (!ytPlayer || ytPlayer.vid !== movie.vid) {
+    ytPlayer?.destroy?.(); $('thYTwrap').innerHTML = '<div id="thYT"></div>';
+    const vid = movie.vid;
+    ytPlayer = new YT.Player('thYT', { videoId: vid, playerVars: { autoplay: 1, playsinline: 1, rel: 0 }, events: {
+      onReady: () => followMovie(),
+      onStateChange: e => {   // you played or paused: tell everyone
+        const prev = ytState; ytState = e.data;
+        if (Date.now() < movieQuietUntil || !call || !movie || (e.data !== 1 && e.data !== 2)) return;
+        if (e.data === 1 && movie.playing) { if (prev === -1 || prev === 5) followMovie(); return; }   // after an ad or on first load: just line up
+        if (e.data === 2 && !movie.playing) return;
+        pushMovie(e.data === 1);
+      } } });
+    ytPlayer.vid = vid; return;
+  }
+  // same movie already loaded: nothing to do here. Re-syncing on every redraw used to undo people's skips
+}
+function pushMovie(playing) {
+  if (!ytPlayer?.getCurrentTime || !movie) return;
+  updateDoc(callRef(), { movie: { vid: movie.vid, playing, pos: ytPlayer.getCurrentTime(), at: Date.now(), by: me.uid } }).catch(() => {});
+}
+// skips don't fire an event, so check once a second whether you've moved away from the shared spot
+let ytState = -1;
+setInterval(() => {
+  if (!ytPlayer?.getCurrentTime || !movie || !call || Date.now() < movieQuietUntil) return;
+  const st = ytPlayer.getPlayerState(), cur = ytPlayer.getCurrentTime();
+  const here = movie.pos + (movie.playing ? (Date.now() - movie.recvAt) / 1000 : 0);   // own clock only: other phones' clocks can be seconds off
+  if (st === 1 && movie.playing && Math.abs(cur - here) > 5) pushMovie(true);
+  if (st === 2 && !movie.playing && Math.abs(cur - movie.pos) > 2) pushMovie(false);
+}, 1000);
+function followMovie() {   // match the shared play/pause and position (skipped if already within 2 seconds)
+  if (!ytPlayer?.getCurrentTime || !movie) return;
+  const target = movie.playing ? movie.pos + Math.min(6 * 3600, Math.max(0, (Date.now() - movie.at) / 1000)) : movie.pos;
+  movieQuietUntil = Date.now() + 1500;
+  if (Math.abs(ytPlayer.getCurrentTime() - target) > 2) ytPlayer.seekTo(target, true);
+  if (movie.playing) ytPlayer.playVideo(); else ytPlayer.pauseVideo();
+}
+function onMovieChange(m) {
+  const before = movie;
+  if (m && before && m.vid === before.vid && m.at === before.at && m.pos === before.pos && m.playing === before.playing) return;   // just a heartbeat, the movie didn't change
+  movie = m && { ...m, recvAt: Date.now() };
+  if (m && ytPlayer?.vid === m.vid) followMovie();   // someone played, paused or skipped
+  if (m && m.vid !== before?.vid && m.by !== me.uid && !theaterOn) toast(`🎬 ${firstName(m.by)} started a movie`, 'Join them in the theater.', { actions: [['Watch', 'primary', () => setTheater(true)]], ms: 20000 });
+  paintTheater();
+}
+$('theaterBtn').onclick = () => { setTheater(!theaterOn); $('moreMenu').classList.add('hidden'); };
+$('thExit').onclick = () => setTheater(false);
+$('thStop').onclick = () => call && updateDoc(callRef(), { movie: deleteField() }).catch(() => {});
+$('thForm').onsubmit = e => {
+  e.preventDefault(); const vid = ytId($('thUrl').value); if (!vid) return toast('Paste a YouTube link', 'Like youtube.com/watch?v=… or youtu.be/…');
+  $('thUrl').value = '';
+  updateDoc(callRef(), { movie: { vid, playing: true, pos: 0, at: Date.now(), by: me.uid } }).catch(err => toast("Couldn't start the movie", err.message));
+  chatNote(call.chatId, `🎬 ${firstName(me.uid)} started a movie`);
+};
 
 async function stopScreen() {
   if (!call?.screen) return;
@@ -3434,7 +3558,7 @@ Object.assign(GAMES, ARCADE);
 const SIDES = { hunt: ['🔤', '🔤'], anagrams: ['🔀', '🔀'], wordle: ['🟩', '🟩'], rare: ['🦐', '🦐'], pool: ['🎱', '🎱'], ttt: ['X', 'O'], c4: ['🟡', '🔴'], gomoku: ['⚫', '⚪'], checkers: ['🔴', '⚫'], reversi: ['⚫', '⚪'], chess: ['♔ White', '♚ Black'], mancala: ['🔵', '🔴'], dots: ['🟦', '🟥'], sea: ['🚢', '⛴️'] };
 const GAME_ICONS = { hunt: '🔤', anagrams: '🔀', wordle: '🟩', rare: '🦐', pool: '🎱', ttt: '❌', c4: '🟡', gomoku: '⚫', checkers: '🔴', reversi: '⚪', chess: '♟️', mancala: '🫘', dots: '🔲', sea: '🚢' };
 let game = null, gameSeen = null, gameUi = {}, arcadeOn = null;   // arcadeOn: the live canvas/round for arcade games
-const setGameOpen = on => { if (!on && !call) { arcadeOn?.inst?.destroy(); arcadeOn = null; } $('gamePanel').classList.toggle('hidden', !on); $('call').classList.toggle('gaming', on); if (on) paintGame(); };
+const setGameOpen = on => { if (on && theaterOn) setTheater(false); if (!on && !call) { arcadeOn?.inst?.destroy(); arcadeOn = null; } $('gamePanel').classList.toggle('hidden', !on); $('call').classList.toggle('gaming', on); if (on) paintGame(); };
 function onGameChange(g) {
   game = g || null;
   const key = g ? g.type + g.startedAt : null;
@@ -4806,7 +4930,7 @@ async function leaveCall(update = true) {
   setGameOpen(false); gameSeen = null;
   if (!call) return;
   if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
-  stopCallBg(false);
+  stopCallBg(false); setTheater(false); movie = null;
   const c = call;
   if (listen?.host === me.uid) updateDoc(doc(db, 'calls', c.id), { listen: deleteField() }).catch(() => {});
   listen = null; listenJoined = false; stopListenLoops(); listenHidden = false; $('listenPanel').dataset.open = '0';
