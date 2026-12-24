@@ -4778,9 +4778,9 @@ function makeWakeChallenge() {
   const who = `${users[me?.uid]?.name || ''} ${users[me?.uid]?.username || ''} ${me?.displayName || ''}`.toLowerCase();
   if (who.includes('kaushik')) {
     const k = n(0, 2);
-    if (k === 0) { const a = n(123, 987), b = n(23, 97); return { q: `${a} × ${b} = ?`, a: a * b }; }
-    if (k === 1) { const a = n(21, 79), b = n(21, 79); return { q: `${a}² + ${b}² = ?`, a: a * a + b * b }; }
-    const a = n(34, 98), b = n(34, 98), c = n(101, 999); return { q: `${a} × ${b} − ${c} = ?`, a: a * b - c };
+    if (k === 0) { const a = n(12, 99), b = n(3, 9); return { q: `${a} × ${b} = ?`, a: a * b }; }   // toned down: still harder than everyone else's
+    if (k === 1) { const a = n(11, 20), b = n(2, 9); return { q: `${a}² + ${b} = ?`, a: a * a + b }; }
+    const a = n(6, 12), b = n(6, 12), c = n(10, 99); return { q: `${a} × ${b} + ${c} = ?`, a: a * b + c };
   }
   const a = n(12, 49), b = n(12, 49);
   return { q: `${a} + ${b} = ?`, a: a + b };
