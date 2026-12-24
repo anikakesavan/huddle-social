@@ -2381,7 +2381,7 @@ async function joinCall(chatId, video) {
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: true, video }); }
   catch (e) {
-    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); video = false; }
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); if (video) camToast(e); video = false; }
     catch (e2) { return toast('Microphone blocked', 'Allow mic access in your browser to call.'); }
   }
   let existing = activeCalls[chatId];
@@ -2649,12 +2649,26 @@ function setPip(el, stream, mirror) {   // small camera box in the corner while 
 function updateCtl() {
   const a = call.stream.getAudioTracks()[0], vt = call.stream.getVideoTracks()[0];
   $('micBtn').innerHTML = icon(a?.enabled ? 'mic' : 'mic-off'); $('micBtn').classList.toggle('off', !a?.enabled); $('micBtn').dataset.tip = a?.enabled ? 'Mute' : 'Unmute';
-  $('camBtn').classList.toggle('hidden', !vt);
-  $('camBtn').innerHTML = icon(vt?.enabled ? 'video' : 'video-off'); $('camBtn').classList.toggle('off', vt && !vt.enabled);
+  $('camBtn').innerHTML = icon(vt?.enabled ? 'video' : 'video-off'); $('camBtn').classList.toggle('off', !vt?.enabled);   // no camera yet shows as off
   $('screenBtn').classList.toggle('off', !!call.screen); $('screenBtn').dataset.tip = call.screen ? 'Stop sharing' : 'Share screen';
 }
 $('micBtn').onclick = () => { const a = call.stream.getAudioTracks()[0]; if (a) a.enabled = !a.enabled; updateCtl(); renderTiles(); shareState(); };
-$('camBtn').onclick = () => { const vt = call.stream.getVideoTracks()[0]; if (vt) vt.enabled = !vt.enabled; updateCtl(); renderTiles(); shareState(); };
+$('camBtn').onclick = async () => {
+  let vt = call.stream.getVideoTracks()[0];
+  if (vt) vt.enabled = !vt.enabled;
+  else {   // joined by voice, or the camera failed at the start: turn it on now
+    try { vt = (await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 } } })).getVideoTracks()[0]; }
+    catch (e) { return camToast(e); }
+    call.stream.addTrack(vt); await sendCamTrack(vt);
+  }
+  updateCtl(); renderTiles(); shareState();
+};
+function camToast(e) {   // say why, so people aren't left guessing
+  const why = { NotAllowedError: 'Camera is blocked. Click the lock or camera icon by the address bar and allow it, then tap the camera button.',
+    NotReadableError: 'Another app is using your camera. Close Zoom, FaceTime, Teams or other camera tabs, then tap the camera button.',
+    NotFoundError: "No camera found on this device." }[e?.name] || 'Could not start your camera. Tap the camera button to try again.';
+  toast("Camera didn't start", why);
+}
 async function setOutgoingScreen(track) {   // camera keeps going on its own line; screen uses the second line
   for (const p of Object.values(call.peers)) {
     const tx = p.screenTx || p.videoTx;   // someone on an old version only has one video line
