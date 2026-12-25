@@ -904,6 +904,7 @@ label.lbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-6px}
 <div id="buzzRing" class="hidden">
   <div class="big" id="buzzWho"></div>
   <div style="font-size:20px;font-weight:600;opacity:.9">is waking you up!</div>
+  <div id="buzzYTwrap" style="border-radius:14px;overflow:hidden;line-height:0"></div>
   <div style="font-size:22px;font-weight:700" id="buzzQ"></div>
   <input class="field" id="buzzA" inputmode="numeric" autocomplete="off" placeholder="Answer to stop it" style="max-width:240px;text-align:center;font-size:22px;height:52px;color:#1d1d1f;background:#fff">
   <button class="btn" id="buzzOk">I'm up</button>
@@ -2491,7 +2492,7 @@ async function makeOffer(uid) {
 async function onSignal({ from, type, data }) {
   if (!call) return;
   if (type === 'cmd') return onCommand(from, data.what, data);
-  if (type === 'buzz') return onBuzz(from);
+  if (type === 'buzz') return onBuzz(from, data);
   if (type === 'emoji') return floatEmoji(data?.e);
   if (type === 'buzzack') return toast(`${users[from]?.name || 'They'} is up`, 'They turned off the wake-up alarm.', { user: users[from] });
   if (type === 'state') { const p = call.peers[from]; if (p) { p.state = data; renderTiles(); } return; }
@@ -4737,28 +4738,42 @@ function playSiren(seconds = 15) {
   siren = { out, oscs };
 }
 function stopSiren() { if (!siren) return; siren.oscs.forEach(o => { try { o.stop(); } catch (e) {} }); siren.out.disconnect(); siren = null; }
-function onBuzz(from) {
+const WAKE_VIDEO = 'AtyswM8Qvfw';   // "Wakey wakey cmon it's time to wake up"
+let buzzYT = null;
+function playWakeVideo() {   // full player volume, loops; falls back to the siren if the browser blocks it
+  $('buzzYTwrap').innerHTML = '<div id="buzzYT"></div>';
+  loadYT().then(() => {
+    if ($('buzzRing').classList.contains('hidden')) return;
+    buzzYT = new YT.Player('buzzYT', { videoId: WAKE_VIDEO, width: 280, height: 158, playerVars: { autoplay: 1, controls: 0, playsinline: 1, rel: 0 },
+      events: { onReady: e => { e.target.unMute(); e.target.setVolume(100); e.target.playVideo(); }, onStateChange: e => { if (e.data === 0) e.target.seekTo(0); } } });
+    setTimeout(() => { if (![1, 3].includes(buzzYT?.getPlayerState?.()) && !siren && !$('buzzRing').classList.contains('hidden')) playSiren(BUZZ_MAX_S); }, 4000);
+  }).catch(() => playSiren(BUZZ_MAX_S));
+}
+function onBuzz(from, data) {
   buzzFrom = from; $('buzzWho').textContent = users[from]?.name || 'Someone';
-  if (siren) return;   // already going, a second press doesn't restart it
+  if (!$('buzzRing').classList.contains('hidden')) return;   // already going, a second press doesn't restart it
   buzzQ = makeWakeChallenge(); $('buzzQ').textContent = buzzQ.q; $('buzzA').value = '';
-  $('buzzRing').classList.remove('hidden'); playSiren(BUZZ_MAX_S);
+  $('buzzRing').classList.remove('hidden'); if (data?.sound === 'video') playWakeVideo(); else playSiren(BUZZ_MAX_S);
   const vibe = () => navigator.vibrate?.([900, 150, 900, 150]); vibe(); buzzVibe = setInterval(vibe, 2100);
   clearTimeout(sirenTimer); sirenTimer = setTimeout(endBuzz, BUZZ_MAX_S * 1000);
   setTimeout(() => $('buzzA').focus(), 50);
 }
-function endBuzz() { clearTimeout(sirenTimer); clearInterval(buzzVibe); stopSiren(); navigator.vibrate?.(0); $('buzzRing').classList.add('hidden'); }
+function endBuzz() { clearTimeout(sirenTimer); clearInterval(buzzVibe); stopSiren(); buzzYT?.destroy?.(); buzzYT = null; $('buzzYTwrap').innerHTML = ''; navigator.vibrate?.(0); $('buzzRing').classList.add('hidden'); }
 $('buzzOk').onclick = () => {
   if (+$('buzzA').value.trim() === buzzQ?.a && call) chatNote(call.chatId, `${firstName(me.uid)} is up`);
   if (+$('buzzA').value.trim() !== buzzQ?.a) { $('buzzA').value = ''; $('buzzA').classList.remove('shake'); void $('buzzA').offsetWidth; $('buzzA').classList.add('shake'); $('buzzA').focus(); return; }
   endBuzz(); if (call && buzzFrom) signal(buzzFrom, 'buzzack', {}).catch(() => {});
 };
 $('buzzA').onkeydown = e => { if (e.key === 'Enter') $('buzzOk').click(); };
-$('wakeBtn').onclick = async () => {
+$('wakeBtn').onclick = () => {
   if (!call) return;
-  const targets = Object.keys(call.peers);
-  if (!targets.length) return toast('No one to wake up', 'Nobody else is in the call yet.');
+  if (!Object.keys(call.peers).length) return toast('No one to wake up', 'Nobody else is in the call yet.');
+  toast('Wake them up with…', '', { actions: [['Siren', 'primary', () => sendBuzz('siren')], ['Wakey wakey', '', () => sendBuzz('video')]], ms: 15000 });
+};
+async function sendBuzz(sound) {
+  const targets = Object.keys(call?.peers || {}); if (!targets.length) return;
   $('wakeBtn').disabled = true; setTimeout(() => $('wakeBtn').disabled = false, 10000);   // 10s cooldown so it can't be spammed
-  await Promise.all(targets.map(uid => signal(uid, 'buzz', {}).catch(() => {})));
+  await Promise.all(targets.map(uid => signal(uid, 'buzz', { sound }).catch(() => {})));
   chatNote(call.chatId, `${firstName(me.uid)} is waking up ${targets.length === 1 ? firstName(targets[0]) : 'everyone'} with a loud alarm`);
 };
 
