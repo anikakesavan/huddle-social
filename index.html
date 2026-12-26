@@ -1317,7 +1317,9 @@ $('guestBtn').onclick = authOnce(async () => {
 $('outBtn').onclick = async () => { await setDoc(doc(db, 'users', me.uid), { online: false }, { merge: true }); await leaveCall(); signOut(auth); location.reload(); };
 
 async function saveProfile(u) {
-  const ref = doc(db, 'users', u.uid), base = { email: u.email || '', emailLower: (u.email || '').toLowerCase(), online: true, lastSeen: serverTimestamp() };
+  // emails stay out of the public profile (anyone signed in can read profiles); a private lookup lets friends find you only if they already know your exact email
+  const ref = doc(db, 'users', u.uid), base = { email: deleteField(), emailLower: deleteField(), online: true, lastSeen: serverTimestamp() };
+  if (u.email) setDoc(doc(db, 'emails', u.email.toLowerCase()), { uid: u.uid }).catch(e => console.warn('email lookup', e));
   const snap = await getDoc(ref).catch(() => null);
   if (snap?.exists() && snap.data().name && snap.data().name !== 'Guest') return setDoc(ref, base, { merge: true });   // keep their customized profile
   const name = u.displayName || pendingName || (u.email ? u.email.split('@')[0] : 'Guest');
@@ -1375,7 +1377,11 @@ $('userOk').onclick = async () => {
 async function findUser(q) {
   q = q.trim().toLowerCase().replace(/^@/, '');
   if (!q) return null;
-  const r = await getDocs(query(collection(db, 'users'), where(q.includes('@') ? 'emailLower' : 'username', '==', q), limit(1)));
+  if (q.includes('@')) {
+    const e = await getDoc(doc(db, 'emails', q)).catch(() => null), uid = e?.data()?.uid; if (!uid) return null;
+    const u = await getDoc(doc(db, 'users', uid)).catch(() => null); return u?.exists() ? { uid, ...u.data() } : null;
+  }
+  const r = await getDocs(query(collection(db, 'users'), where('username', '==', q), limit(1)));
   return r.empty ? null : { uid: r.docs[0].id, ...r.docs[0].data() };
 }
 
