@@ -2547,7 +2547,7 @@ async function adminAction(what, chatId, uid, callId = activeCalls[chatId]?.id |
   if (!callId) return;
   try {
     await adminCmd(callId, uid, what);
-    toast(what === 'mute' ? `Muted ${name}` : what === 'camoff' ? `Turned off ${name}'s camera` : `Removed ${name} from the call`);
+    toast(what === 'askunmute' ? `Asked ${name} to unmute` : what === 'mute' ? `Muted ${name}` : what === 'camoff' ? `Turned off ${name}'s camera` : `Removed ${name} from the call`);
     if (what === 'kick') sendMessage(chatId, `${users[me.uid].name} removed ${name} from the call`, { sys: true });
   } catch (e) { toast('That didn\'t work', 'Only the group admin can do that.'); }
 }
@@ -2556,6 +2556,7 @@ async function onCommand(from, what, data = {}) {
   if (!isAdmin(c, from)) return;   // groups: only the admin. 1:1: either person.
   const by = users[from]?.name || 'The admin';
   if (what === 'mute') { call.stream.getAudioTracks().forEach(t => t.enabled = false); updateCtl(); shareState(); toast(`${by} muted you`); }
+  if (what === 'askunmute') toast(`${by} is asking you to unmute`, '', { user: users[from], ms: 20000, actions: [['Unmute', 'primary', () => { call?.stream.getAudioTracks().forEach(t => t.enabled = true); updateCtl(); renderTiles(); shareState(); }], ['Stay muted', '', () => {}]] });   // they choose; nobody can turn your mic on for you
   if (what === 'camoff') { call.stream.getVideoTracks().forEach(t => t.enabled = false); if (call.screen) await stopScreen(); updateCtl(); renderTiles(); shareState(); toast(`${by} turned off your camera`); }
   if (what === 'kick') { await leaveCall(); toast(`${by} removed you from the call`); }
   if (what === 'emergency') {
@@ -2624,9 +2625,13 @@ function renderTiles() {
     if (amAdmin && !box) {
       box = document.createElement('div'); box.className = 'admin';
       box.innerHTML = `<button data-a="mute" title="Mute">${icon('mic-off')}</button><button data-a="camoff" title="Turn off camera">${icon('video-off')}</button>` + (c.isGroup ? `<button data-a="kick" title="Remove from call">${icon('remove')}</button>` : '');
-      box.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { e.stopPropagation(); adminAction(b.dataset.a, call.chatId, uid, call.id); } });
+      box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation();
+        const a = b.dataset.a === 'mute' && call.peers[uid]?.state?.mic === false ? 'askunmute' : b.dataset.a;   // already muted: ask them instead
+        adminAction(a, call.chatId, uid, call.id); });
       el.appendChild(box);
     } else if (!amAdmin && box) box.remove();
+    const mb = box?.querySelector('[data-a="mute"]'), off = p.state?.mic === false;
+    if (mb) { mb.innerHTML = icon(off ? 'mic' : 'mic-off'); mb.title = off ? 'Ask to unmute' : 'Mute'; }
     $('tiles').appendChild(el);
   }
   for (const k in tileEls) if (!keep.has(k)) { tileEls[k].remove(); delete tileEls[k]; }
@@ -3071,8 +3076,8 @@ const mancala = {
   view(g, seat) {
     // your pits along the bottom, theirs along the top (reversed so stones travel counterclockwise)
     const mine = seat ? [7, 8, 9, 10, 11, 12] : [0, 1, 2, 3, 4, 5], theirs = seat ? [5, 4, 3, 2, 1, 0] : [12, 11, 10, 9, 8, 7];
-    const pit = k => cell(k, 'pit' + (mine.includes(k) && g.turn === seat && g.pits[k] ? ' hint' : ''), g.pits[k]);
-    return { cls: 'mancala', info: 'Your pits are on the bottom, your store is on the right', html: `<div class="store left" title="Their store">${g.pits[seat ? 6 : 13]}</div><div class="mrow top">${theirs.map(pit).join('')}</div><div class="store right" title="Your store">${g.pits[seat ? 13 : 6]}</div><div class="mrow bot">${mine.map(pit).join('')}</div>` };
+    const pit = k => cell(k, 'pit' + (mine.includes(k) && g.turn === seat && g.pits[k] ? ' hint' : ''), +g.pits[k] || 0);   // numbers only: game data is shared, so never paste it in raw
+    return { cls: 'mancala', info: 'Your pits are on the bottom, your store is on the right', html: `<div class="store left" title="Their store">${+g.pits[seat ? 6 : 13] || 0}</div><div class="mrow top">${theirs.map(pit).join('')}</div><div class="store right" title="Your store">${+g.pits[seat ? 13 : 6] || 0}</div><div class="mrow bot">${mine.map(pit).join('')}</div>` };
   }
 };
 
@@ -3206,7 +3211,7 @@ function roundShell(el, ctx, game) {
   const inst = { update(nc) { c = nc; if (!run) idle(); }, destroy() { run?.stop(); run = null; } };
   function results() {
     const r = [c.g.r0, c.g.r1];
-    return `<div class="gres">${[0, 1].map(i => `<div><b>${esc(c.who(i))}</b><span>${r[i] ? r[i].score : '…'}</span>${r[i]?.words ? `<small>${r[i].words.slice().sort((a, b) => b.length - a.length).slice(0, 8).map(esc).join(', ')}</small>` : ''}</div>`).join('')}</div>`;
+    return `<div class="gres">${[0, 1].map(i => `<div><b>${esc(c.who(i))}</b><span>${r[i] ? +r[i].score || 0 : '…'}</span>${r[i]?.words ? `<small>${r[i].words.slice().sort((a, b) => b.length - a.length).slice(0, 8).map(esc).join(', ')}</small>` : ''}</div>`).join('')}</div>`;
   }
   function idle() {
     const s = c.seat, mine = s != null ? c.g['r' + s] : null;
@@ -3245,7 +3250,7 @@ const wordHunt = {
     async play(el, c, done) {
       const dict = await loadWords(), grid = c.g.grid.toLowerCase();
       let score = 0, path = [], dragging = false; const found = [];
-      el.innerHTML = `<div class="wh-top"><b class="wh-score">0</b><span class="wh-word"></span></div><div class="wh-grid">${[...grid].map((l, i) => `<div class="wh-t" data-t="${i}">${l.toUpperCase()}</div>`).join('')}</div><div class="wh-found"></div>`;
+      el.innerHTML = `<div class="wh-top"><b class="wh-score">0</b><span class="wh-word"></span></div><div class="wh-grid">${[...grid].map((l, i) => `<div class="wh-t" data-t="${i}">${esc(l.toUpperCase())}</div>`).join('')}</div><div class="wh-found"></div>`;
       const tiles = [...el.querySelectorAll('.wh-t')], word = el.querySelector('.wh-word');
       const paint = cls => { tiles.forEach((t, i) => t.className = 'wh-t' + (path.includes(i) ? ' on' + (cls ? ' ' + cls : '') : '')); word.textContent = path.map(i => grid[i]).join('').toUpperCase(); };
       const tileAt = e => { const t = document.elementFromPoint(e.clientX, e.clientY)?.closest('.wh-t'); return t ? +t.dataset.t : -1; };
@@ -3280,7 +3285,7 @@ const anagrams = {
       const dict = await loadWords(); let letters = c.g.letters, pick = [], score = 0; const found = [];
       el.innerHTML = `<div class="wh-top"><b class="wh-score">0</b><span class="wh-word"></span></div><div class="an-row"></div><div class="an-acts"><button data-a="back">⌫</button><button data-a="mix">Shuffle</button><button data-a="go" class="go">Enter</button></div><div class="wh-found"></div>`;
       const row = el.querySelector('.an-row'), word = el.querySelector('.wh-word');
-      const paint = cls => { row.innerHTML = [...letters].map((l, i) => `<button class="an-t${pick.includes(i) ? ' used' : ''}" data-t="${i}">${l.toUpperCase()}</button>`).join(''); word.textContent = pick.map(i => letters[i]).join('').toUpperCase(); word.className = 'wh-word ' + (cls || ''); };
+      const paint = cls => { row.innerHTML = [...letters].map((l, i) => `<button class="an-t${pick.includes(i) ? ' used' : ''}" data-t="${i}">${esc(l.toUpperCase())}</button>`).join(''); word.textContent = pick.map(i => letters[i]).join('').toUpperCase(); word.className = 'wh-word ' + (cls || ''); };
       const submit = () => {
         const w = pick.map(i => letters[i]).join(''), ok = w.length >= 3 && dict.has(w) && !found.includes(w);
         if (ok) { found.push(w); score += ANA_PTS[w.length]; el.querySelector('.wh-score').textContent = score; el.querySelector('.wh-found').textContent = found.map(x => x.toUpperCase()).join('  '); }
@@ -4612,7 +4617,7 @@ function paintListen() {
   $('lpBody').innerHTML = `<div class="lp-now">
       ${t.art ? `<img class="lp-art" src="${esc(t.art)}" alt="">` : '<div class="lp-art"></div>'}
       <div class="lp-meta"><div class="lp-title">${esc(t.name || 'Nothing playing')}</div><div class="lp-sub">${esc(t.artists || '')}</div>
-      ${t.url ? `<a class="lp-link" href="${esc(t.url)}" target="_blank" rel="noopener">Open in Spotify</a>` : ''}</div></div>
+      ${safeUrl(t.url) ? `<a class="lp-link" href="${esc(safeUrl(t.url))}" target="_blank" rel="noopener">Open in Spotify</a>` : ''}</div></div>
     <div class="lp-bar"><i id="lpFill"></i></div><div class="lp-times"><span id="lpPos">0:00</span><span>${fmtDur((t.durationMs || 0) / 1000)}</span></div>
     <div class="lp-ctl">${inIt ? `<button id="lpPrev" title="Previous">${icon('prev')}</button><button id="lpToggle" class="big" title="${listen.paused ? 'Play' : 'Pause'}">${icon(listen.paused ? 'play' : 'pause')}</button><button id="lpNext" title="Next">${icon('next')}</button>` : ''}</div>
     <div class="lp-foot"><span class="lp-who">${who.map(u => `<span class="av xs" data-u="${u}"></span>`).join('')}${who.length} listening</span>
